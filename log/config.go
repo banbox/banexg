@@ -24,6 +24,8 @@ type FileLogConfig struct {
 
 // Config serializes log related config in toml/json.
 type Config struct {
+	// DisplayLocation overrides the process display timezone for this logger.
+	DisplayLocation *time.Location `toml:"-" json:"-"`
 	// Log level.
 	Level string `toml:"level" json:"level"`
 	// Log format. one of json, text, or console.

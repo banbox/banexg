@@ -10,3 +10,10 @@ log.SetupByArgs(true, "D:/test.log")
 log.Debugf("debug msg")
 log.Infof("debug msg")
 ```
+### Display timezone
+
+Text and JSON logs format timestamps and time fields with a numeric UTC offset.
+The default is the host timezone captured at initialization. Applications can
+call `log.SetDisplayLocation` to change the process default, or set
+`log.Config.DisplayLocation` for one logger. Timezone conversion happens at
+output. Exchange timestamps and symbol expiry dates use UTC.

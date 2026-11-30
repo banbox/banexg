@@ -12,17 +12,30 @@ import (
 	"unicode/utf8"
 )
 
-// DefaultTimeEncoder serializes time.Time to a human-readable formatted string
+// DefaultTimeEncoder formats timestamps in the process display timezone.
 func DefaultTimeEncoder(t time.Time, enc zapcore.PrimitiveArrayEncoder) {
-	//s := t.Format("2006/01/02 15:04:05.000 -07:00")
-	s := t.Format("2006/01/02 15:04:05.000")
+	encodeDisplayTime(t, enc, DisplayLocation())
+}
+
+// NewDisplayTimeEncoder formats timestamps in location. A nil location follows
+// the process display timezone, including changes made after logger creation.
+func NewDisplayTimeEncoder(location *time.Location) zapcore.TimeEncoder {
+	if location == nil {
+		return DefaultTimeEncoder
+	}
+	return func(t time.Time, enc zapcore.PrimitiveArrayEncoder) {
+		encodeDisplayTime(t, enc, location)
+	}
+}
+
+func encodeDisplayTime(t time.Time, enc zapcore.PrimitiveArrayEncoder, location *time.Location) {
+	const layout = "2006/01/02 15:04:05.000 -07:00"
+	t = t.In(location)
 	if e, ok := enc.(*TextEncoder); ok {
-		for _, c := range []byte(s) {
-			e.Buf.AppendByte(c)
-		}
+		e.Buf.AppendString(t.Format(layout))
 		return
 	}
-	enc.AppendString(s)
+	enc.AppendString(t.Format(layout))
 }
 
 // ShortCallerEncoder serializes a caller in file:line format.
@@ -102,6 +115,7 @@ func NewEncoderConfig() *zapcore.EncoderConfig {
 // appropriately escapes all field keys and values.
 func NewTextEncoderByConfig(cfg *Config) zapcore.Encoder {
 	cc := NewEncoderConfig()
+	cc.EncodeTime = NewDisplayTimeEncoder(cfg.DisplayLocation)
 	if cfg.DisableTimestamp {
 		cc.TimeKey = ""
 	}

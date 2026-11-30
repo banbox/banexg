@@ -9,14 +9,14 @@ import (
 )
 
 /*
-YMD 将13位时间戳转为日期
+YMD 将13位时间戳转为 UTC 日期
 
 separator 年月日的间隔字符
 fullYear 年是否使用4个数字
 */
 func YMD(timestamp int64, separator string, fullYear bool) string {
 	// 将13位时间戳转换为Time对象
-	t := time.Unix(0, timestamp*int64(time.Millisecond))
+	t := time.UnixMilli(timestamp).UTC()
 
 	yearFormat := "2006"
 	if !fullYear {
@@ -30,8 +30,9 @@ func YMD(timestamp int64, separator string, fullYear bool) string {
 	return t.Format(layout)
 }
 
+// ISO8601 returns an RFC3339 timestamp in UTC for exchange data.
 func ISO8601(millis int64) string {
-	t := time.UnixMilli(millis)
+	t := time.UnixMilli(millis).UTC()
 	return t.Format(time.RFC3339)
 }
 

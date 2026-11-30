@@ -3,6 +3,7 @@ package utils
 import (
 	"fmt"
 	"github.com/banbox/banexg/errs"
+	"github.com/banbox/banexg/log"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -125,8 +126,7 @@ func ReadCacheFile(key string) (string, *errs.Error) {
 	}
 	content := fileText[sepIdx+1:]
 	if expireMS > 0 && expireMS < time.Now().UnixMilli() {
-		stamp := time.UnixMilli(expireMS)
-		expDate := stamp.Format("2006-01-02 15:04:05")
+		expDate := time.UnixMilli(expireMS).In(log.DisplayLocation()).Format(time.RFC3339)
 		return content, errs.NewMsg(errs.CodeExpired, "expired at: %v", expDate)
 	}
 	return content, nil
