@@ -27,6 +27,7 @@ BanExg 是一个用Go语言开发的多交易所统一SDK类库，旨在为加�
 #### 业务逻辑实现
 - **biz.go**: Exchange通用业务逻辑，Init初始化（HttpClient/代理解析/速率控制/重试策略/录制回放/环境切换/市场筛选/调试开关等配置项），SafeCurrency币种安全获取
 - **biz_account.go**: 账户访问权限，AccountAccess结构（TradeAllowed/WithdrawAllowed/PosMode/AcctMode等），FetchAccountAccess权限提取，FillAccountAccessFromInfo权限解析，NormalizePosMode持仓模式标准化
+- **margin_mode.go**: 可选能力接口MarginModeSetter（SetMarginMode(symbol, mode, params)，不在BanExchange内，调用方需类型断言；binance/bybit/okx实现，其余视为不支持），NormalizeMarginMode模式标准化，ErrMarginModeUnsupported统一不支持错误（CodeApiNotSupport）
 - **common.go**: 通用工具函数，Balances.Init余额初始化，OrderBook订单簿操作（Update/SetSide/AvgPrice等），IsOrderDone订单状态判断，GetHostRetryWait重试等待，SetBoolArg参数格式化
 - **base.go**: 基础功能，ExgHosts.GetHost主机获取（TestNet/Prod/Test自动切换），Credential.CheckFilled凭证校验（ApiKey/Secret/UID/Password必填检查），IsContract市场类型判断（future/swap/linear/inverse）
 
@@ -71,7 +72,7 @@ BanExg 是一个用Go语言开发的多交易所统一SDK类库，旨在为加�
 - **entry.go**: 交易所入口，New构造函数（ExgInfo基础信息，RateLimit=50ms，Hosts双环境配置，Fees四种市场费率，Apis路由表600+条），支持Spot/Margin/Linear/Inverse/Option五大市场，HTTP和WebSocket端点按市场类型分离
 - **data.go**: Host类型常量24个（HostPublic/HostPrivate/HostFApi/HostDApi/HostSApi等），订单状态常量（OdStatusNew/OdStatusFilled/OdStatusCanceled等），Method方法名常量600+个（按MethodSapi/MethodPublic/MethodFapi/MethodDapi等分类），命名规范Method+ApiType+Action
 - **types.go**: Binance主结构体（RecvWindow/streamBySubHash/LeverageBrackets等），Bnb前缀原始响应结构体（BnbMarket/BnbTicker/BnbOrder/BnbPosition等），SpotAccount/LinearAccount账户结构
-- **biz.go**: 业务逻辑入口，Init初始化（Exchange.Init/RecvWindow/streamLimits/CalcRateLimiterCost/markRiskyApis等），markRiskyApis标记危险API，makeSign签名（HMAC-SHA256/X-MBX-APIKEY/账户权限检查）
+- **biz.go**: 业务逻辑入口，Init初始化（Exchange.Init/RecvWindow/streamLimits/CalcRateLimiterCost/markRiskyApis等），markRiskyApis标记危险API，makeSign签名（HMAC-SHA256/X-MBX-APIKEY/账户权限检查），SetLeverage设置杠杆，SetMarginMode设置U本位/币本位合约保证金模式（marginType ISOLATED/CROSSED，-4046已是该模式视为成功，有仓位/挂单时交易所拒绝）
 - **account_access.go**: FetchAccountAccess提取账户权限（canTrade/canWithdraw/dualSidePosition/permissions字段）
 - **biz_account.go**: FetchAccounts查询账户列表
 - **biz_balance.go**: FetchBalance资产余额（Spot/Margin/Linear/Inverse统一处理），parseBalance余额解析，FetchPositions持仓查询
@@ -94,6 +95,7 @@ BanExg 是一个用Go语言开发的多交易所统一SDK类库，旨在为加�
 - **biz_order.go**: CreateOrder/EditOrder/CancelOrder订单操作，FetchOrder/FetchOrders/FetchOpenOrders订单查询，按市场类型路由到V5接口
 - **biz_ticker.go**: FetchTicker/FetchTickers行情查询，FetchOHLCV K线，FetchOrderBook订单簿，FetchFundingRate资金费率
 - **biz_leverage.go**: LoadLeverageBrackets加载杠杆档位，GetLeverage获取杠杆，SetLeverage设置杠杆，CalcMaintMargin维持保证金计算
+- **biz_margin_mode.go**: SetMarginMode设置统一账户保证金模式（v5/account/set-margin-mode，cross=REGULAR_MARGIN，isolated=ISOLATED_MARGIN，账户级，仅线性/反向合约），模式已一致视为成功
 - **biz_data.go**: FetchLastPrices最新价，数据查询相关接口
 - **ws_biz.go**: makeHandleWsMsg消息路由，handleTicker/handleTrade/handleOrderBook/handleKline处理器
 - **ws_client.go**: WebSocket连接管理，订阅管理，重连逻辑
@@ -110,6 +112,7 @@ BanExg 是一个用Go语言开发的多交易所统一SDK类库，旨在为加�
 - **biz_order_algo.go**: 算法订单创建（条件单/止盈止损/跟踪单），算法订单查询取消
 - **biz_ticker.go**: FetchTicker/FetchTickers行情，FetchOHLCV K线，FetchOrderBook订单簿，FetchFundingRate资金费率
 - **biz_leverage.go**: LoadLeverageBrackets杠杆档位，GetLeverage获取杠杆，SetLeverage设置杠杆，CalcMaintMargin维持保证金
+- **biz_margin_mode.go**: SetMarginMode仅内存记录合约(swap/futures)的tdMode（OKX无账户级接口，下单按单设置），作为CreateOrder/算法单/SetLeverage在未显式传ParamMarginMode时的默认值
 - **biz_account_history.go**: FetchIncomeHistory账单流水（支持archive归档查询）
 - **common.go**: marketToInstType市场类型映射，parseInstrument品种解析，parseOrder/parseTicker转换
 - **ws_biz.go**: makeHandleWsMsg消息路由（trades/books/balance_and_position/orders/mark-price/candle等），WatchOrderBooks/WatchTrades/WatchOHLCVs/WatchMarkPrices公有订阅，WatchMyTrades/WatchBalance/WatchPositions私有订阅，wsLogin认证

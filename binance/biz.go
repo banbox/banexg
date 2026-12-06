@@ -796,6 +796,57 @@ func (e *Binance) SetLeverage(leverage float64, symbol string, params map[string
 	return res, nil
 }
 
+/*
+SetMarginMode
+set the margin mode (cross/isolated) of a USD-M or COIN-M contract symbol.
+Already being in the requested mode (-4046) counts as success.
+
+	:see: https://binance-docs.github.io/apidocs/futures/en/#change-margin-type-trade
+	:param str symbol: unified market symbol
+	:param str mode: banexg.MarginCross or banexg.MarginIsolated
+*/
+func (e *Binance) SetMarginMode(symbol, mode string, params map[string]interface{}) (map[string]interface{}, *errs.Error) {
+	if symbol == "" {
+		return nil, errs.NewMsg(errs.CodeParamRequired, "symbol is required for %v.SetMarginMode", e.Name)
+	}
+	mode, err := banexg.NormalizeMarginMode(mode)
+	if err != nil {
+		return nil, err
+	}
+	args, market, err := e.LoadArgsMarket(symbol, params)
+	if err != nil {
+		return nil, err
+	}
+	var method string
+	if market.Linear {
+		method = MethodFapiPrivatePostMarginType
+	} else if market.Inverse {
+		method = MethodDapiPrivatePostMarginType
+	} else {
+		return nil, banexg.ErrMarginModeUnsupported(e.Name, "linear and inverse contracts only")
+	}
+	args["symbol"] = market.ID
+	if mode == banexg.MarginIsolated {
+		args["marginType"] = "ISOLATED"
+	} else {
+		args["marginType"] = "CROSSED"
+	}
+	tryNum := e.GetRetryNum("SetMarginMode", 1)
+	rsp := e.RequestApiRetry(context.Background(), method, args, tryNum)
+	if rsp.Error != nil {
+		if rsp.Error.Code == errs.CodeNoChange {
+			return map[string]interface{}{"code": 200, "msg": "no change"}, nil
+		}
+		return nil, rsp.Error
+	}
+	var res = make(map[string]interface{})
+	err2 := utils.UnmarshalString(rsp.Content, &res, utils.JsonNumAuto)
+	if err2 != nil {
+		return nil, errs.New(errs.CodeUnmarshalFail, err2)
+	}
+	return res, nil
+}
+
 func (e *Binance) LoadLeverageBrackets(reload bool, params map[string]interface{}) *errs.Error {
 	if len(e.LeverageBrackets) > 0 && !reload {
 		return nil

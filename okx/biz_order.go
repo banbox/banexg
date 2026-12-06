@@ -92,7 +92,7 @@ func (e *OKX) CreateOrder(symbol, odType, side string, amount, price float64, pa
 	if market.Type == banexg.MarketSpot {
 		args[FldTdMode] = TdModeCash
 	} else {
-		mgnMode := utils.PopMapVal(args, banexg.ParamMarginMode, banexg.MarginCross)
+		mgnMode := utils.PopMapVal(args, banexg.ParamMarginMode, e.defaultMarginMode(args, market.Symbol))
 		args[FldTdMode] = mgnMode
 	}
 	if clOrdId := utils.PopMapVal(args, banexg.ParamClientOrderId, ""); clOrdId != "" {

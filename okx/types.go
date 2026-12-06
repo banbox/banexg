@@ -20,6 +20,9 @@ type OKX struct {
 	// LeverageBrackets caches leverage tiers by symbol or instFamily.
 	LeverageBrackets     map[string]*banexg.SymbolLvgBrackets
 	LeverageBracketsLock deadlock.Mutex
+	// marginModes remembers the mode chosen by SetMarginMode per account and symbol.
+	marginModes    map[string]string
+	marginModeLock deadlock.Mutex
 	// WsAuthDone tracks login completion channels per client key.
 	// Each channel receives nil on success or an error on failure.
 	WsAuthDone map[string]chan *errs.Error

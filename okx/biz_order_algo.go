@@ -210,7 +210,7 @@ func (e *OKX) createAlgoOrder(market *banexg.Market, odType, side string, amount
 		if market.Type == banexg.MarketSpot {
 			args[FldTdMode] = TdModeCash
 		} else {
-			mgnMode := utils.PopMapVal(args, banexg.ParamMarginMode, banexg.MarginCross)
+			mgnMode := utils.PopMapVal(args, banexg.ParamMarginMode, e.defaultMarginMode(args, market.Symbol))
 			args[FldTdMode] = mgnMode
 		}
 	}

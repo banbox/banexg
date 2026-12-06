@@ -36,7 +36,11 @@ func (e *OKX) SetLeverage(leverage float64, symbol string, params map[string]int
 		}
 		args[FldCcy] = ccy
 	}
-	mgnMode := utils.PopMapVal(args, banexg.ParamMarginMode, banexg.MarginCross)
+	defMode := banexg.MarginCross
+	if market != nil {
+		defMode = e.defaultMarginMode(args, market.Symbol)
+	}
+	mgnMode := utils.PopMapVal(args, banexg.ParamMarginMode, defMode)
 	args[FldMgnMode] = mgnMode
 	args[FldLever] = strconv.FormatFloat(leverage, 'f', -1, 64)
 
