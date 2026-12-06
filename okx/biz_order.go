@@ -144,11 +144,7 @@ func (e *OKX) CreateOrder(symbol, odType, side string, amount, price float64, pa
 	} else {
 		// For contract markets, convert coin amount to contracts
 		// OKX derivatives API expects sz in contract units
-		szAmount := amount
-		if market.Contract && market.ContractSize > 0 && market.ContractSize != 1 {
-			szAmount = amount / market.ContractSize
-		}
-		precAmt, err := e.PrecAmount(market, szAmount)
+		precAmt, err := e.PrecAmount(market, coinsToContracts(market, amount))
 		if err != nil {
 			return nil, err
 		}
@@ -166,6 +162,10 @@ func (e *OKX) CreateOrder(symbol, odType, side string, amount, price float64, pa
 		return e.createAlgoOrder(market, odType, side, amount, price, args, stopLossPrice, takeProfitPrice)
 	}
 
+	if _, ok := args[FldTgtCcy]; !ok && ordType == "market" && market.Spot {
+		// OKX defaults a spot market buy to quote_ccy, which would read the base amount as cost
+		args[FldTgtCcy] = TgtCcyBase
+	}
 	tryNum := e.GetRetryNum("CreateOrder", 1)
 	res := requestRetry[[]OrderResult](e, MethodTradePostOrder, args, tryNum)
 	if res.Error != nil {
@@ -201,11 +201,7 @@ func (e *OKX) EditOrder(symbol, orderId, side string, amount, price float64, par
 	}
 	if amount > 0 {
 		// For contract markets, convert coin amount to contracts
-		szAmount := amount
-		if market.Contract && market.ContractSize > 0 && market.ContractSize != 1 {
-			szAmount = amount / market.ContractSize
-		}
-		precAmt, err := e.PrecAmount(market, szAmount)
+		precAmt, err := e.PrecAmount(market, coinsToContracts(market, amount))
 		if err != nil {
 			return nil, err
 		}
@@ -539,6 +535,15 @@ func parseOrder(e *OKX, item *Order, info map[string]interface{}, marketType str
 	if amount > 0 {
 		remaining = amount - filled
 	}
+	orderCost := 0.0
+	if item.TgtCcy == TgtCcyQuote {
+		// sz is the quote cost (spot market order by quote), not a base amount
+		orderCost = amount
+		amount, remaining = 0, 0
+		if status == banexg.OdStatusFilled {
+			amount = filled
+		}
+	}
 	ts := parseInt(item.CTime)
 	lastUpdate := parseInt(item.UTime)
 	lastTrade := int64(0)
@@ -554,7 +559,7 @@ func parseOrder(e *OKX, item *Order, info map[string]interface{}, marketType str
 	if market != nil {
 		symbol = market.Symbol
 		// For contract markets, convert contracts to coins
-		if market.Contract && market.ContractSize > 0 && market.ContractSize != 1 {
+		if scaledByCtVal(market) {
 			amount = amount * market.ContractSize
 			filled = filled * market.ContractSize
 			remaining = remaining * market.ContractSize
@@ -593,6 +598,7 @@ func parseOrder(e *OKX, item *Order, info map[string]interface{}, marketType str
 		Price:               price,
 		Average:             avgPx,
 		Amount:              amount,
+		Cost:                orderCost,
 		Filled:              filled,
 		Remaining:           remaining,
 		PostOnly:            postOnly,

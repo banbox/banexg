@@ -49,20 +49,15 @@ func (e *Binance) FetchBalance(params map[string]interface{}) (*banexg.Balances,
 		method = MethodSapiGetMarginIsolatedAccount
 		symbols := utils.GetMapVal(args, "symbols", []string{})
 		if len(symbols) > 0 {
-			b := strings.Builder{}
-			notFirst := false
+			ids := make([]string, 0, len(symbols))
 			for _, s := range symbols {
 				mid, err := e.GetMarketID(s)
 				if err != nil {
 					return nil, err
 				}
-				if notFirst {
-					b.WriteString(",")
-					notFirst = true
-				}
-				b.WriteString(mid)
+				ids = append(ids, mid)
 			}
-			args["symbols"] = b.String()
+			args["symbols"] = strings.Join(ids, ",")
 		}
 	} else if marketType == banexg.MarketMargin || marginMode == banexg.MarginCross {
 		method = MethodSapiGetMarginAccount
@@ -208,9 +203,16 @@ func (e *Binance) FetchIncomeHistory(inType string, symbol string, since int64, 
 	if !banexg.IsContract(marketType) {
 		return nil, errs.NewMsg(errs.CodeUnsupportMarket, "FetchIncomeHistory support future market only")
 	}
-	args["startTime"] = since
-	args["limit"] = limit
-	args["incomeType"] = inType
+	// zero values must stay unsent: startTime=0 / limit=0 / incomeType= are not "unset" for the venue
+	if since > 0 {
+		args["startTime"] = since
+	}
+	if limit > 0 {
+		args["limit"] = limit
+	}
+	if inType != "" {
+		args["incomeType"] = inType
+	}
 	var method string
 	if marketType == banexg.MarketLinear {
 		method = MethodFapiPrivateGetIncome
@@ -758,9 +760,13 @@ func (a *FutureAsset) ToStdAsset(getCurrCode func(string) string) *banexg.Asset 
 	total, _ := strconv.ParseFloat(a.MarginBalance, 64)
 	uPol, _ := strconv.ParseFloat(a.UnrealizedProfit, 64)
 	balance, _ := strconv.ParseFloat(a.WalletBalance, 64)
+	free := balance - used
+	if a.AvailableBalance != "" {
+		free, _ = strconv.ParseFloat(a.AvailableBalance, 64)
+	}
 	return &banexg.Asset{
 		Code:  code,
-		Free:  balance - used,
+		Free:  free,
 		Used:  used,
 		Total: total,
 		UPol:  uPol,

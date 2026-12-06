@@ -427,9 +427,12 @@ func TestBybitTimeFrameFromInterval(t *testing.T) {
 	if got := bybitTimeFrameFromInterval("240"); got != "4h" {
 		t.Fatalf("expected 4h, got %q", got)
 	}
-	got := bybitTimeFrameFromInterval("D")
-	if got != "D" && got != "1d" {
-		t.Fatalf("expected D or 1d, got %q", got)
+	for i := 0; i < 50; i++ {
+		for itv, want := range map[string]string{"D": "1d", "W": "1w", "M": "1M"} {
+			if got := bybitTimeFrameFromInterval(itv); got != want {
+				t.Fatalf("interval %s: expected %s, got %q", itv, want, got)
+			}
+		}
 	}
 	if got := bybitTimeFrameFromInterval(""); got != "" {
 		t.Fatalf("expected empty interval to return empty, got %q", got)
@@ -502,5 +505,14 @@ func TestBybitWsTradeTopics(t *testing.T) {
 	}
 	if _, err := bybitWsTradeTopics(exg, []string{"ETH/USDT"}); err == nil {
 		t.Fatal("expected error for missing market")
+	}
+}
+
+func TestParseBybitWsTradeItemInverseCost(t *testing.T) {
+	exg := mustNewBybit(t, "Bybit")
+	seedMarket(exg, "BTCUSD", "BTC/USD:BTC", banexg.MarketInverse)
+	trade := parseBybitWsTradeItem(exg, map[string]interface{}{"s": "BTCUSD", "S": "Buy", "v": "200", "p": "100", "i": "t1"}, banexg.MarketInverse)
+	if trade == nil || trade.Cost != 2 {
+		t.Fatalf("inverse cost should be qty/price=2, got %+v", trade)
 	}
 }

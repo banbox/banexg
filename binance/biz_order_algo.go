@@ -61,6 +61,9 @@ func (e *Binance) createAlgoOrder(market *banexg.Market, args map[string]interfa
 				args[banexg.ParamActivationPrice] = pStr
 			}
 		}
+		// the algo endpoint names it activatePrice; activationPrice is silently ignored
+		args["activatePrice"] = args[banexg.ParamActivationPrice]
+		delete(args, banexg.ParamActivationPrice)
 	}
 
 	rsp := e.RequestApiRetry(context.Background(), algoMethod(market.Linear, MethodFapiPrivatePostAlgoOrder, MethodDapiPrivatePostAlgoOrder), args, tryNum)

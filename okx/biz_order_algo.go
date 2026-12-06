@@ -148,7 +148,7 @@ func parseAlgoOrder(e *OKX, info map[string]interface{}, marketType string) *ban
 	if market != nil {
 		symbol = market.Symbol
 		// For contract markets, convert contracts to coins
-		if market.Contract && market.ContractSize > 0 && market.ContractSize != 1 {
+		if scaledByCtVal(market) {
 			amount = amount * market.ContractSize
 		}
 	}
@@ -294,11 +294,7 @@ func (e *OKX) createAlgoOrder(market *banexg.Market, odType, side string, amount
 			}
 		} else {
 			// For contract markets, convert coin amount to contracts
-			szAmount := amount
-			if market.Contract && market.ContractSize > 0 && market.ContractSize != 1 {
-				szAmount = amount / market.ContractSize
-			}
-			precAmt, err := e.PrecAmount(market, szAmount)
+			precAmt, err := e.PrecAmount(market, coinsToContracts(market, amount))
 			if err != nil {
 				return nil, err
 			}

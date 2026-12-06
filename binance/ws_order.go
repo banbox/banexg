@@ -443,15 +443,21 @@ func (e *Binance) handleOrderBook(client *banexg.WsClient, msg map[string]string
 			}
 		}
 	}
+	// nonce/cache are shared with applyOdBookSnapshot (which replays then clears the cache under
+	// OdBookLock); take the lock so a buffered event can't be lost between replay and clear
+	e.OdBookLock.Lock()
 	nonce := book.Nonce // 上一次的u
 	if nonce == 0 {
 		book.Cache = append(book.Cache, msg)
-		if len(book.Cache) == 1 {
+		first := len(book.Cache) == 1
+		e.OdBookLock.Unlock()
+		if first {
 			// new order book, refresh from rest
 			go refresh()
 		}
 		return
 	}
+	e.OdBookLock.Unlock()
 	var zero = int64(0)
 	U, _ := utils.SafeMapVal(msg, "U", zero) // 上次推送至今新增的第一个id，应恰好等于上一次u+1
 	u, _ := utils.SafeMapVal(msg, "u", zero) // 上次推送至今新增的最后一个id
@@ -647,7 +653,12 @@ func parseMyTrade(msg map[string]string) banexg.MyTrade {
 		QuoteCost: feeCost,
 	}
 	if strings.HasPrefix(res.Symbol, feeCurr) {
-		res.Fee.QuoteCost *= res.Average
+		// spot executionReport carries no "ap"; the fee belongs to this fill, so fall back to its price
+		feePrice := res.Average
+		if feePrice == 0 {
+			feePrice = res.Price
+		}
+		res.Fee.QuoteCost *= feePrice
 	}
 	return res
 }

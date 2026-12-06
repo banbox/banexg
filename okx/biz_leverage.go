@@ -180,7 +180,8 @@ func (e *OKX) CalcMaintMargin(symbol string, cost float64) (float64, *errs.Error
 		if cost < row.Floor {
 			break
 		}
-		maintMargin = row.MaintMarginRatio*cost - row.Cum
+		// OKX applies the matching tier's mmr to the whole position (no maintenance deduction)
+		maintMargin = row.MaintMarginRatio * cost
 		if row.Capacity > 0 && cost <= row.Capacity {
 			break
 		}
@@ -213,7 +214,7 @@ func (e *OKX) fetchCurrentLeverage(market *banexg.Market) (float64, *errs.Error)
 	}
 	args := map[string]interface{}{
 		FldInstId:  market.ID,
-		FldMgnMode: banexg.MarginCross,
+		FldMgnMode: e.defaultMarginMode(nil, market.Symbol),
 	}
 	tryNum := e.GetRetryNum("GetLeverage", 1)
 	res := requestRetry[[]map[string]interface{}](e, MethodAccountGetLeverageInfo, args, tryNum)
@@ -265,7 +266,6 @@ func buildLeverageBrackets(tiers []PositionTier) map[string]*banexg.SymbolLvgBra
 			return parseFloat(items[i].MinSz) < parseFloat(items[j].MinSz)
 		})
 		brackets := make([]*banexg.LvgBracket, 0, len(items))
-		cum := 0.0
 		for i, item := range items {
 			floor := parseFloat(item.MinSz)
 			capacity := parseFloat(item.MaxSz)
@@ -280,14 +280,10 @@ func buildLeverageBrackets(tiers []PositionTier) map[string]*banexg.SymbolLvgBra
 					Bracket:          tierNum,
 					InitialLeverage:  int(math.Round(lev)),
 					MaintMarginRatio: mmr,
-					Cum:              cum,
 				},
 				Floor:    floor,
 				Capacity: capacity,
 			})
-			if capacity > floor {
-				cum += (capacity - floor) * mmr
-			}
 		}
 		result[key] = &banexg.SymbolLvgBrackets{
 			Symbol:   key,

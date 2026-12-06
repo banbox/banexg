@@ -177,6 +177,7 @@ type Order struct {
 	PosSide   string `json:"posSide"`
 	OrdType   string `json:"ordType"`
 	TdMode    string `json:"tdMode"`
+	TgtCcy    string `json:"tgtCcy"`
 	State     string `json:"state"`
 	AvgPx     string `json:"avgPx"`
 	AccFillSz string `json:"accFillSz"`

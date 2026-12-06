@@ -114,6 +114,12 @@ func TestMapBybitRetCode(t *testing.T) {
 		{110001, errs.CodeOrderNotFound},
 		{110004, errs.CodeInsufficientFunds},
 		{3100326, errs.CodeParamRequired},
+		{10018, errs.CodeRateLimit},
+		{170222, errs.CodeRateLimit},
+		{170007, errs.CodeTimeout},
+		{170033, errs.CodeInsufficientFunds},
+		{110051, errs.CodeInsufficientMargin},
+		{110053, errs.CodeInsufficientMargin},
 	}
 	for _, tc := range cases {
 		err := mapBybitRetCode(tc.retCode, "msg")

@@ -438,8 +438,16 @@ func (e *Binance) EditOrder(symbol, orderId, side string, amount, price float64,
 	clientOrderId := utils.PopMapVal(args, banexg.ParamClientOrderId, "")
 	args["symbol"] = market.ID
 	args["side"] = strings.ToUpper(side)
-	args["quantity"] = amount
-	args["price"] = price
+	amtStr, err := e.PrecAmount(market, amount)
+	if err != nil {
+		return nil, err
+	}
+	priceStr, err := e.PrecPrice(market, price)
+	if err != nil {
+		return nil, err
+	}
+	args["quantity"] = amtStr
+	args["price"] = priceStr
 	if clientOrderId != "" {
 		args["origClientOrderId"] = clientOrderId
 	} else {
@@ -575,6 +583,9 @@ var orderStateMap = map[string]string{
 	OdStatusReject:          banexg.OdStatusRejected,
 	OdStatusExpired:         banexg.OdStatusExpired,
 	OdStatusExpiredInMatch:  banexg.OdStatusExpired,
+	// algo order statuses: the triggered order is placed and may still be live
+	"TRIGGERING": banexg.OdStatusOpen,
+	"TRIGGERED":  banexg.OdStatusOpen,
 }
 
 func mapOrderStatus(status string) string {
@@ -748,6 +759,15 @@ func (o *AlgoOrder) ToStdOrder(mapSymbol func(string) string, info map[string]in
 	price, _ := strconv.ParseFloat(o.Price, 64)
 	amount, _ := strconv.ParseFloat(o.Quantity, 64)
 	orderType := strings.ToLower(o.OrderType)
+	status := mapOrderStatus(o.AlgoStatus)
+	if o.AlgoStatus == "FINISHED" {
+		// finished with a filled triggered order (actualPrice > 0) is filled, otherwise nothing executed
+		actualPrice, _ := strconv.ParseFloat(o.ActualPrice, 64)
+		status = banexg.OdStatusCanceled
+		if o.ActualOrderId != "" && actualPrice > 0 {
+			status = banexg.OdStatusFilled
+		}
+	}
 	return &banexg.Order{
 		ID:                  fmt.Sprintf("algo:%d", o.AlgoId),
 		ClientOrderID:       o.ClientAlgoId,
@@ -758,7 +778,7 @@ func (o *AlgoOrder) ToStdOrder(mapSymbol func(string) string, info map[string]in
 		Side:                strings.ToLower(o.Side),
 		Price:               price,
 		Amount:              amount,
-		Status:              mapOrderStatus(o.AlgoStatus),
+		Status:              status,
 		Symbol:              mapSymbol(o.Symbol),
 		ReduceOnly:          o.ReduceOnly,
 		TriggerPrice:        stopPrice,

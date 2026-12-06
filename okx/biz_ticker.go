@@ -90,19 +90,20 @@ func (e *OKX) FetchOHLCV(symbol, timeframe string, since int64, limit int, param
 	method := MethodMarketGetCandles
 	// history-candles 用于获取历史K线，当指定since且数据较老时使用
 	// 对于最近的数据（1天内），使用regular candles以获取最新数据
-	if since > 0 {
-		nowMs := time.Now().UnixMilli()
-		// 如果since在1天以前，使用history-candles
-		if nowMs-since > 86400000 {
-			method = MethodMarketGetHistoryCandles
-		}
+	// candles only keeps the latest 1440 bars, so an old since or an old until-only window needs history-candles
+	edge := since
+	if edge <= 0 {
+		edge = until
+	}
+	if edge > 0 && time.Now().UnixMilli()-edge > 86400000 {
+		method = MethodMarketGetHistoryCandles
 	}
 	tryNum := e.GetRetryNum("FetchOHLCV", 1)
 	res := requestRetry[[][]string](e, method, args, tryNum)
 	if res.Error != nil {
 		return nil, res.Error
 	}
-	return parseOHLCV(res.Result), nil
+	return parseOHLCV(res.Result, market.Contract), nil
 }
 
 func (e *OKX) fetchPriceOHLCV(market *banexg.Market, price, timeframe string, since int64, limit int, args map[string]interface{}) ([]*banexg.Kline, *errs.Error) {
@@ -312,6 +313,16 @@ func parseTicker(e *OKX, item *Ticker, info map[string]interface{}, marketType s
 	low := parseFloat(item.Low24h)
 	vol := parseFloat(item.Vol24h)
 	quoteVol := parseFloat(item.VolCcy24h)
+	if strings.Count(item.InstId, "-") >= 2 { // spot/margin ids have a single dash
+		// derivatives: vol24h is in contracts and volCcy24h in base coins
+		market := getMarketByIDAny(e, item.InstId, marketType)
+		baseVol := quoteVol
+		quoteVol = baseVol * last
+		if market != nil && market.Inverse {
+			quoteVol = vol * market.ContractSize
+		}
+		vol = baseVol
+	}
 	ts := parseInt(item.Ts)
 	change := last - open
 	pct := 0.0
@@ -354,7 +365,8 @@ func parseOrderBook(market *banexg.Market, ob *OrderBook, limit int) *banexg.Ord
 	}
 }
 
-func parseOHLCV(rows [][]string) []*banexg.Kline {
+// parseOHLCV parses candle rows; for derivatives row[5] counts contracts, so base volume (row[6]) is used.
+func parseOHLCV(rows [][]string, contract bool) []*banexg.Kline {
 	if len(rows) == 0 {
 		return nil
 	}
@@ -372,6 +384,9 @@ func parseOHLCV(rows [][]string) []*banexg.Kline {
 		low := parseFloat(row[3])
 		closeP := parseFloat(row[4])
 		vol := parseFloat(row[5])
+		if contract && len(row) > 6 {
+			vol = parseFloat(row[6])
+		}
 		info := 0.0
 		if len(row) > 7 {
 			info = parseFloat(row[7])

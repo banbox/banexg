@@ -109,6 +109,12 @@ func parseBybitTimeInForce(tif string) string {
 	switch strings.TrimSpace(tif) {
 	case "PostOnly":
 		return banexg.TimeInForcePO
+	case "GoodTillCancel":
+		return banexg.TimeInForceGTC
+	case "ImmediateOrCancel":
+		return banexg.TimeInForceIOC
+	case "FillOrKill":
+		return banexg.TimeInForceFOK
 	case banexg.TimeInForceGTC, banexg.TimeInForceIOC, banexg.TimeInForceFOK:
 		return tif
 	default:
@@ -185,7 +191,7 @@ func parseBybitOrderType(orderType, stopOrderType string, triggerPrice float64) 
 
 func parseBybitOrderStatus(status string) string {
 	switch strings.TrimSpace(status) {
-	case "New", "Untriggered", "Triggered":
+	case "New", "Untriggered", "Triggered", "Created", "PendingCancel", "Active":
 		return banexg.OdStatusOpen
 	case "PartiallyFilled":
 		return banexg.OdStatusPartFilled
@@ -1184,8 +1190,7 @@ func (e *Bybit) FetchOpenOrders(symbol string, since int64, limit int, params ma
 		settleCoins = nil
 	}
 	if len(settleCoins) > 1 {
-		result := make([]*banexg.Order, 0)
-		seen := make(map[string]struct{})
+		var result []*banexg.Order
 		for _, coin := range settleCoins {
 			reqArgs := utils.SafeParams(args)
 			reqArgs["settleCoin"] = coin
@@ -1193,22 +1198,10 @@ func (e *Bybit) FetchOpenOrders(symbol string, since int64, limit int, params ma
 			if err != nil {
 				return nil, err
 			}
-			for _, od := range orders {
-				key := od.ID
-				if key == "" {
-					key = od.ClientOrderID
-				}
-				if key != "" {
-					key = od.Symbol + ":" + key
-				} else {
-					key = od.Symbol
-				}
-				if _, ok := seen[key]; ok {
-					continue
-				}
-				seen[key] = struct{}{}
-				result = append(result, od)
-			}
+			result = mergeBybitOrders(result, orders)
+		}
+		if result == nil {
+			result = []*banexg.Order{}
 		}
 		if fullSnapshot && limit > 0 && len(result) > limit {
 			return nil, errs.NewMsg(errs.CodeRunTime, "open order snapshot exceeds limit: %d", limit)
@@ -1229,7 +1222,51 @@ func (e *Bybit) FetchOpenOrders(symbol string, since int64, limit int, params ma
 			}
 		}
 	}
-	return e.fetchOpenOrdersOnce(symbol, marketType, limit, args, fullSnapshot)
+	orders, err := e.fetchOpenOrdersOnce(symbol, marketType, limit, args, fullSnapshot)
+	if err != nil || category != banexg.MarketSpot {
+		return orders, err
+	}
+	if _, ok := args["orderFilter"]; ok {
+		return orders, nil
+	}
+	// Spot conditional orders are only reliably listed with orderFilter=StopOrder.
+	stopArgs := utils.SafeParams(args)
+	stopArgs["orderFilter"] = "StopOrder"
+	stopOrders, err := e.fetchOpenOrdersOnce(symbol, marketType, limit, stopArgs, fullSnapshot)
+	if err != nil {
+		return nil, err
+	}
+	result := mergeBybitOrders(orders, stopOrders)
+	if fullSnapshot && limit > 0 && len(result) > limit {
+		return nil, errs.NewMsg(errs.CodeRunTime, "open order snapshot exceeds limit: %d", limit)
+	}
+	return result, nil
+}
+
+// mergeBybitOrders appends orders from extra that are not already in base (by symbol and order/client ID).
+func mergeBybitOrders(base, extra []*banexg.Order) []*banexg.Order {
+	seen := make(map[string]struct{}, len(base)+len(extra))
+	key := func(od *banexg.Order) string {
+		id := od.ID
+		if id == "" {
+			id = od.ClientOrderID
+		}
+		if id == "" {
+			return od.Symbol
+		}
+		return od.Symbol + ":" + id
+	}
+	for _, od := range base {
+		seen[key(od)] = struct{}{}
+	}
+	for _, od := range extra {
+		if _, ok := seen[key(od)]; ok {
+			continue
+		}
+		seen[key(od)] = struct{}{}
+		base = append(base, od)
+	}
+	return base
 }
 
 func (e *Bybit) fetchOpenOrdersOnce(symbol, marketType string, limit int, args map[string]interface{}, fullSnapshot bool) ([]*banexg.Order, *errs.Error) {

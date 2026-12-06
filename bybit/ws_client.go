@@ -230,7 +230,7 @@ func (e *Bybit) writeWsLogin(client *banexg.WsClient, acc *banexg.Account, connI
 	if err != nil {
 		return err
 	}
-	expires := time.Now().UnixMilli() + 10000
+	expires := e.MilliSeconds() + 10000
 	payload := "GET/realtime" + strconv.FormatInt(expires, 10)
 	sign, err2 := utils.Signature(payload, creds.Secret, "hmac", "sha256", "hex")
 	if err2 != nil {

@@ -379,9 +379,14 @@ func parseFundingRateHistory(e *OKX, item *FundingRateHistory, info map[string]i
 	if marketType != "" {
 		symbol = e.SafeSymbol(item.InstId, "", marketType)
 	}
+	// fundingRate is the predicted rate; realizedRate is the one actually settled
+	rate := item.RealizedRate
+	if rate == "" {
+		rate = item.FundingRate
+	}
 	return &banexg.FundingRate{
 		Symbol:      symbol,
-		FundingRate: parseFloat(item.FundingRate),
+		FundingRate: parseFloat(rate),
 		Timestamp:   parseInt(item.FundingTime),
 		Info:        info,
 	}

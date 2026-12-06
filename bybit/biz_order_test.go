@@ -3887,3 +3887,37 @@ func TestCreateOrderOptionMarketSlippageTolerance(t *testing.T) {
 		t.Fatalf("CreateOrder option slippage failed: %v", err)
 	}
 }
+
+func TestFetchOpenOrdersSpotMergesStopOrders(t *testing.T) {
+	exg := newBybitWithMarket("BTCUSDT", "BTC/USDT", banexg.MarketSpot)
+	var filters []interface{}
+	setBybitTestRequestWithEndpoint(t, MethodPrivateGetV5OrderRealtime, func(params map[string]interface{}) *banexg.HttpRes {
+		filters = append(filters, params["orderFilter"])
+		id := "plain"
+		if params["orderFilter"] == "StopOrder" {
+			id = "stop"
+		}
+		body := fmt.Sprintf(`{"retCode":0,"retMsg":"OK","result":{"list":[{"orderId":"%s","symbol":"BTCUSDT","side":"Buy","orderType":"Limit","orderStatus":"New","qty":"1","leavesQty":"1"},{"orderId":"dup","symbol":"BTCUSDT","side":"Buy","orderType":"Limit","orderStatus":"New","qty":"1","leavesQty":"1"}],"nextPageCursor":""}}`, id)
+		return &banexg.HttpRes{Status: 200, Content: body}
+	})
+	orders, err := exg.FetchOpenOrders("BTC/USDT", 0, 50, map[string]interface{}{banexg.ParamMarket: banexg.MarketSpot})
+	if err != nil {
+		t.Fatalf("FetchOpenOrders failed: %v", err)
+	}
+	if len(orders) != 3 || len(filters) != 2 || filters[1] != "StopOrder" {
+		t.Fatalf("expected merged deduped 3 orders from 2 requests, got %d orders filters=%v", len(orders), filters)
+	}
+}
+
+func TestBybitStatusAndTimeInForceLongForms(t *testing.T) {
+	for _, s := range []string{"Created", "PendingCancel", "Active"} {
+		if got := parseBybitOrderStatus(s); got != banexg.OdStatusOpen {
+			t.Fatalf("status %q expected open, got %q", s, got)
+		}
+	}
+	for in, want := range map[string]string{"GoodTillCancel": banexg.TimeInForceGTC, "ImmediateOrCancel": banexg.TimeInForceIOC, "FillOrKill": banexg.TimeInForceFOK} {
+		if got := parseBybitTimeInForce(in); got != want {
+			t.Fatalf("tif %q expected %q, got %q", in, want, got)
+		}
+	}
+}

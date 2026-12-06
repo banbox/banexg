@@ -152,12 +152,15 @@ func bybitTimeFrameFromInterval(interval string) string {
 	if interval == "" {
 		return interval
 	}
+	// timeFrameMap has aliases (1d/D, 1w/W, 1M/M); map iteration order is random, so
+	// always return the canonical "<n><unit>" form (the one starting with a digit).
+	res := interval
 	for tf, itv := range timeFrameMap {
-		if itv == interval {
-			return tf
+		if itv == interval && (res == interval || (tf[0] >= '0' && tf[0] <= '9')) {
+			res = tf
 		}
 	}
-	return interval
+	return res
 }
 
 func bybitMarketTypeFromCategory(category string) string {
@@ -356,13 +359,17 @@ func parseBybitWsTradeItem(e *Bybit, item map[string]interface{}, marketType str
 	} else if side == "sell" {
 		side = banexg.OdSideSell
 	}
+	cost := price * amount
+	if m := e.GetMarketById(marketID, marketType); m != nil && m.Inverse && price > 0 {
+		cost = amount / price // inverse: qty is USD contracts, cost is in coin
+	}
 	trade := &banexg.Trade{
 		ID:        bybitWsString(item["i"]),
 		Symbol:    symbol,
 		Side:      side,
 		Amount:    amount,
 		Price:     price,
-		Cost:      price * amount,
+		Cost:      cost,
 		Timestamp: parseBybitInt(item["T"]),
 		Info:      item,
 	}

@@ -286,13 +286,14 @@ func buildBybitLeverageBrackets(e *Bybit, marketType string, items []RiskLimitIn
 		})
 		brackets := make([]*banexg.LvgBracket, 0, len(rows))
 		floor := 0.0
-		cum := 0.0
 		for i, row := range rows {
 			capacity := parseBybitNum(row.RiskLimitValue)
 			if capacity <= 0 {
 				continue
 			}
-			mmr := parseBybitPct(row.MaintenanceMargin)
+			// maintenanceMargin is already a decimal rate (0.005 = 0.5%); mmDeduction is Bybit's own tier deduction.
+			mmr := parseBybitNum(row.MaintenanceMargin)
+			cum := parseBybitNum(row.MmDeduction)
 			lev := parseBybitNum(row.MaxLeverage)
 			tier := row.ID
 			if tier == 0 {
@@ -301,7 +302,7 @@ func buildBybitLeverageBrackets(e *Bybit, marketType string, items []RiskLimitIn
 			brackets = append(brackets, &banexg.LvgBracket{
 				BaseLvgBracket: banexg.BaseLvgBracket{
 					Bracket:          tier,
-					InitialLeverage:  int(math.Round(lev)),
+					InitialLeverage:  int(math.Floor(lev + 1e-9)), // e.g. 66.67 must not round up above the exchange max
 					MaintMarginRatio: mmr,
 					Cum:              cum,
 				},
@@ -309,7 +310,6 @@ func buildBybitLeverageBrackets(e *Bybit, marketType string, items []RiskLimitIn
 				Capacity: capacity,
 			})
 			if capacity > floor {
-				cum += (capacity - floor) * mmr
 				floor = capacity
 			}
 		}

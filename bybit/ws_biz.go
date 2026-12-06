@@ -337,6 +337,15 @@ func (e *Bybit) handleWsWallet(client *banexg.WsClient, base *wsBaseMsg) {
 	}
 	if acc, err := e.GetAccount(client.AccName); err == nil {
 		acc.LockBalance.Lock()
+		// the wallet topic only pushes coins that changed; keep the other cached coins
+		if prev := acc.MarBalances[client.MarketType]; prev != nil {
+			for code, asset := range prev.Assets {
+				if _, ok := balances.Assets[code]; !ok {
+					balances.Assets[code] = asset
+				}
+			}
+			balances.Init()
+		}
 		acc.MarBalances[client.MarketType] = balances
 		acc.LockBalance.Unlock()
 	}
@@ -360,7 +369,8 @@ func (e *Bybit) handleWsPositions(client *banexg.WsClient, base *wsBaseMsg) {
 		acc = a
 	}
 	accConfigs := updateBybitAccLeveragesFromWsPositions(e, acc, arr)
-	positions := make([]*banexg.Position, 0, len(arr))
+	changed := make([]*banexg.Position, 0, len(arr))
+	closedKeys := make(map[string]struct{})
 	for i := range arr {
 		item := arr[i]
 		marketType := bybitMarketTypeFromCategory(item.Category)
@@ -368,20 +378,35 @@ func (e *Bybit) handleWsPositions(client *banexg.WsClient, base *wsBaseMsg) {
 			marketType = banexg.MarketLinear
 		}
 		pos := parseBybitPosition(e, &item.PositionInfo, items[i], marketType)
-		if pos != nil {
-			positions = append(positions, pos)
+		if pos != nil && pos.Contracts > 0 {
+			changed = append(changed, pos)
+			continue
 		}
+		// a closed position is pushed with size 0 (side may be empty); drop it from the cache
+		side := ""
+		switch item.PositionIdx {
+		case 1:
+			side = banexg.PosSideLong
+		case 2:
+			side = banexg.PosSideShort
+		}
+		closedKeys[bybitPositionKey(bybitSafeSymbol(e, item.Symbol, marketType), item.PositionIdx != 0, side)] = struct{}{}
 	}
-	if len(positions) == 0 && len(accConfigs) == 0 {
+	if len(changed) == 0 && len(closedKeys) == 0 && len(accConfigs) == 0 {
 		return
 	}
-	if acc != nil && len(positions) > 0 {
+	// the position topic only pushes changed positions, so merge them into the cached full list
+	var positions []*banexg.Position
+	if acc != nil {
 		acc.LockPos.Lock()
+		positions = mergeBybitWsPositions(acc.MarPositions[client.MarketType], changed, closedKeys)
 		acc.MarPositions[client.MarketType] = positions
 		acc.LockPos.Unlock()
+	} else {
+		positions = changed
 	}
 	client.SetSubsKeyStamp(base.Topic, bntp.UTCStamp())
-	if len(positions) > 0 {
+	if len(changed) > 0 || len(closedKeys) > 0 {
 		chanKey := client.Prefix("positions")
 		banexg.WriteOutChan(e.Exchange, chanKey, positions, true)
 	}
@@ -418,4 +443,32 @@ func (e *Bybit) handleWsExecutions(client *banexg.WsClient, base *wsBaseMsg) {
 	for _, trade := range trades {
 		banexg.WriteOutChan(e.Exchange, chanKey, trade, true)
 	}
+}
+
+func bybitPositionKey(symbol string, hedged bool, side string) string {
+	if hedged {
+		return symbol + "|" + side
+	}
+	return symbol
+}
+
+// mergeBybitWsPositions applies changed and closed positions onto the cached full position list.
+func mergeBybitWsPositions(cache, changed []*banexg.Position, closedKeys map[string]struct{}) []*banexg.Position {
+	keyOf := func(p *banexg.Position) string { return bybitPositionKey(p.Symbol, p.Hedged, p.Side) }
+	replaced := make(map[string]struct{}, len(changed))
+	for _, p := range changed {
+		replaced[keyOf(p)] = struct{}{}
+	}
+	result := make([]*banexg.Position, 0, len(cache)+len(changed))
+	for _, p := range cache {
+		key := keyOf(p)
+		if _, ok := replaced[key]; ok {
+			continue
+		}
+		if _, ok := closedKeys[key]; ok {
+			continue
+		}
+		result = append(result, p)
+	}
+	return append(result, changed...)
 }

@@ -102,7 +102,7 @@ func mapBybitRetCode(retCode int, retMsg string) *errs.Error {
 	switch retCode {
 	case -1, 10002:
 		code = errs.CodeExpired
-	case 10000:
+	case 10000, 170007:
 		code = errs.CodeTimeout
 	case 10001:
 		if strings.Contains(msg, "position idx") || strings.Contains(msg, "position mode") {
@@ -122,7 +122,7 @@ func mapBybitRetCode(retCode int, retMsg string) *errs.Error {
 		code = errs.CodeSignFail
 	case 10005, 10007:
 		code = errs.CodeUnauthorized
-	case 10006, 10429, 20003, 429:
+	case 10006, 10018, 170222, 10429, 20003, 429:
 		code = errs.CodeRateLimit
 	case 10008, 10009, 10010, 10024, 10028, 100028:
 		code = errs.CodeForbidden
@@ -144,19 +144,19 @@ func mapBybitRetCode(retCode int, retMsg string) *errs.Error {
 		code = errs.CodeInvalidRequest
 	case 10016:
 		code = errs.CodeServerError
-	case 10027, 176009, 182021, 170033:
+	case 10027, 176009, 182021:
 		code = errs.CodeAccountRestricted
 	case 110001, 170213:
 		code = errs.CodeOrderNotFound
 	case 110031, 110034:
 		code = errs.CodeDataNotFound
-	case 110004, 110007, 110012, 110044:
+	case 110004, 110007, 110012, 110044, 170033:
 		code = errs.CodeInsufficientFunds
-	case 110006, 110014, 110045, 110046:
+	case 110006, 110014, 110045, 110046, 110051, 110052, 110053:
 		code = errs.CodeInsufficientMargin
 	case 110011, 110039, 110040:
 		code = errs.CodeOrderWouldTrigger
-	case 110013, 110016, 110020, 110021, 110022, 110047, 110048, 110051, 110052, 110053, 110066, 110070, 110074, 170346, 170360:
+	case 110013, 110016, 110020, 110021, 110022, 110047, 110048, 110066, 110070, 110074, 170346, 170360:
 		code = errs.CodeRiskLimit
 	case 110023:
 		code = errs.CodeReduceOnlyRejected

@@ -219,8 +219,8 @@ func TestFetchPositionsStub(t *testing.T) {
 func TestBuildBybitLeverageBrackets(t *testing.T) {
 	exg := newBybitWithMarket("BTCUSDT", "BTC/USDT:USDT", banexg.MarketLinear)
 	items := []RiskLimitInfo{
-		{ID: 1, Symbol: "BTCUSDT", RiskLimitValue: "100", MaintenanceMargin: "1", MaxLeverage: "10"},
-		{ID: 2, Symbol: "BTCUSDT", RiskLimitValue: "200", MaintenanceMargin: "2", MaxLeverage: "5"},
+		{ID: 1, Symbol: "BTCUSDT", RiskLimitValue: "100", MaintenanceMargin: "0.01", MaxLeverage: "10"},
+		{ID: 2, Symbol: "BTCUSDT", RiskLimitValue: "200", MaintenanceMargin: "0.02", MaxLeverage: "5", MmDeduction: "1"},
 	}
 	brackets := buildBybitLeverageBrackets(exg, banexg.MarketLinear, items)
 	info := brackets["BTC/USDT:USDT"]
@@ -246,8 +246,8 @@ func TestBuildBybitLeverageBrackets(t *testing.T) {
 func TestCalcMaintMargin(t *testing.T) {
 	exg := newBybitWithMarket("BTCUSDT", "BTC/USDT:USDT", banexg.MarketLinear)
 	items := []RiskLimitInfo{
-		{ID: 1, Symbol: "BTCUSDT", RiskLimitValue: "100", MaintenanceMargin: "1", MaxLeverage: "10"},
-		{ID: 2, Symbol: "BTCUSDT", RiskLimitValue: "200", MaintenanceMargin: "2", MaxLeverage: "5"},
+		{ID: 1, Symbol: "BTCUSDT", RiskLimitValue: "100", MaintenanceMargin: "0.01", MaxLeverage: "10"},
+		{ID: 2, Symbol: "BTCUSDT", RiskLimitValue: "200", MaintenanceMargin: "0.02", MaxLeverage: "5", MmDeduction: "1"},
 	}
 	exg.LeverageBrackets = buildBybitLeverageBrackets(exg, banexg.MarketLinear, items)
 
@@ -261,6 +261,28 @@ func TestCalcMaintMargin(t *testing.T) {
 
 	if _, err := exg.CalcMaintMargin("UNKNOWN", 100); err == nil {
 		t.Fatal("expected error for missing bracket")
+	}
+}
+
+// Real Bybit risk-limit rows: maintenanceMargin is a decimal rate and mmDeduction is supplied by the API.
+func TestCalcMaintMargin_BybitRiskLimitRows(t *testing.T) {
+	exg := newBybitWithMarket("BTCUSDT", "BTC/USDT:USDT", banexg.MarketLinear)
+	items := []RiskLimitInfo{
+		{ID: 1, Symbol: "BTCUSDT", RiskLimitValue: "300000", MaintenanceMargin: "0.0033", MaxLeverage: "150.00", MmDeduction: ""},
+		{ID: 2, Symbol: "BTCUSDT", RiskLimitValue: "2000000", MaintenanceMargin: "0.005", MaxLeverage: "100.00", MmDeduction: "510"},
+	}
+	exg.LeverageBrackets = buildBybitLeverageBrackets(exg, banexg.MarketLinear, items)
+	mm, err := exg.CalcMaintMargin("BTC/USDT:USDT", 1000000)
+	if err != nil {
+		t.Fatalf("CalcMaintMargin failed: %v", err)
+	}
+	if math.Abs(mm-(1000000*0.005-510)) > 1e-6 {
+		t.Fatalf("unexpected maint margin: %v", mm)
+	}
+	items[1].MaxLeverage = "66.67"
+	br := buildBybitLeverageBrackets(exg, banexg.MarketLinear, items)["BTC/USDT:USDT"]
+	if br.Brackets[1].InitialLeverage != 66 {
+		t.Fatalf("max leverage 66.67 must not round up, got %d", br.Brackets[1].InitialLeverage)
 	}
 }
 

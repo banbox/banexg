@@ -23,7 +23,7 @@ func TestBuildLeverageBrackets(t *testing.T) {
 	if info.Brackets[0].Cum != 0 {
 		t.Fatalf("unexpected cum for first bracket: %v", info.Brackets[0].Cum)
 	}
-	if info.Brackets[1].Cum != 1 {
+	if info.Brackets[1].Cum != 0 {
 		t.Fatalf("unexpected cum for second bracket: %v", info.Brackets[1].Cum)
 	}
 }
@@ -42,7 +42,7 @@ func TestCalcMaintMargin(t *testing.T) {
 	if err != nil {
 		t.Fatalf("CalcMaintMargin error: %v", err)
 	}
-	if margin != 2 {
+	if margin != 3 { // whole position at the tier-2 rate
 		t.Fatalf("unexpected maint margin: %v", margin)
 	}
 }

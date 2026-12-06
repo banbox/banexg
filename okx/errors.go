@@ -37,6 +37,8 @@ func newOKXError(nativeCode, message string) *errs.Error {
 		code = errs.CodeInsufficientFunds
 	case nativeCode == "51008_1001" || nativeCode == "51008_1003" || nativeCode == "51008_1009" || nativeCode == "51008_1010":
 		code = errs.CodeInsufficientMargin
+	case base == 50102:
+		code = errs.CodeExpired
 	case base >= 50101 && base <= 50114 || base == 50119 || base >= 60004 && base <= 60009 || base == 60024 || base == 60032:
 		code = errs.CodeAccKeyError
 	case base == 50030 || base == 50035 || base == 50120 || base == 50121 || base == 64003 ||

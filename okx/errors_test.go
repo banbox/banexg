@@ -21,6 +21,7 @@ func TestMapOKXErrorUsesNeutralCodes(t *testing.T) {
 		{"59113", "KYC level 2 or above is required for placing orders", errs.CodeForbidden},
 		{"54094", "Order rejected. The cool-off period is active for the current instId.", errs.CodeForbidden},
 		{"54109", "You haven't activated trading for this pair.", errs.CodeForbidden},
+		{"50102", "Timestamp request expired", errs.CodeExpired},
 		{"99999", "New exchange failure", errs.CodeExchangeError},
 	}
 	for _, test := range tests {

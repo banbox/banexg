@@ -181,6 +181,22 @@ func TestHandleWsWallet(t *testing.T) {
 	}
 }
 
+func TestHandleWsWalletKeepsUnchangedCoins(t *testing.T) {
+	exg, client := newBybitWsTestWithClient(t, "BTCUSDT", "BTC/USDT:USDT", banexg.MarketLinear, wsPrivate)
+	out := wsOutChan[*banexg.Balances](exg, client, "balance")
+	push := func(coin, bal string) *banexg.Balances {
+		items := []map[string]interface{}{{"accountType": "UNIFIED", "coin": []map[string]interface{}{
+			{"coin": coin, "walletBalance": bal, "equity": bal}}}}
+		exg.handleWsWallet(client, &wsBaseMsg{Topic: "wallet", Data: mustJSON(t, items)})
+		return readChan(t, out)
+	}
+	push("USDT", "10")
+	bal := push("BTC", "1")
+	if bal.Assets["USDT"] == nil || bal.Total["USDT"] != 10 || bal.Assets["BTC"] == nil {
+		t.Fatalf("unchanged coin dropped: %+v", bal.Assets)
+	}
+}
+
 func TestHandleWsPositions(t *testing.T) {
 	exg, client := newBybitWsTestWithClient(t, "BTCUSDT", "BTC/USDT:USDT", banexg.MarketLinear, wsPrivate)
 	client.SubscribeKeys["position"] = 0
@@ -212,6 +228,35 @@ func TestHandleWsPositions(t *testing.T) {
 	acc, err := exg.GetAccount(client.AccName)
 	if err != nil || len(acc.MarPositions[client.MarketType]) == 0 {
 		t.Fatalf("account positions not updated: %v", err)
+	}
+}
+
+func TestHandleWsPositionsMergesPartialUpdates(t *testing.T) {
+	exg, client := newBybitWsTestWithClient(t, "BTCUSDT", "BTC/USDT:USDT", banexg.MarketLinear, wsPrivate)
+	seedMarket(exg, "ETHUSDT", "ETH/USDT:USDT", banexg.MarketLinear)
+	client.SubscribeKeys["position"] = 0
+	out := wsOutChan[[]*banexg.Position](exg, client, "positions")
+	item := func(symbol, side, size string) map[string]interface{} {
+		return map[string]interface{}{"category": "linear", "symbol": symbol, "side": side, "size": size,
+			"avgPrice": "100", "leverage": "5", "positionIdx": 0, "updatedTime": "1700000000000"}
+	}
+	push := func(items ...map[string]interface{}) []*banexg.Position {
+		exg.handleWsPositions(client, &wsBaseMsg{Topic: "position", Data: mustJSON(t, items)})
+		return readChan(t, out)
+	}
+	push(item("BTCUSDT", "Buy", "1"))
+	// ETH update must not evict the untouched BTC position
+	if got := push(item("ETHUSDT", "Sell", "2")); len(got) != 2 {
+		t.Fatalf("expected merged 2 positions, got %d", len(got))
+	}
+	// closing BTC is pushed with size 0 and empty side
+	got := push(item("BTCUSDT", "", "0"))
+	if len(got) != 1 || got[0].Symbol != "ETH/USDT:USDT" {
+		t.Fatalf("closed position not removed: %+v", got)
+	}
+	acc, _ := exg.GetAccount(client.AccName)
+	if len(acc.MarPositions[client.MarketType]) != 1 {
+		t.Fatalf("cache not merged: %+v", acc.MarPositions[client.MarketType])
 	}
 }
 

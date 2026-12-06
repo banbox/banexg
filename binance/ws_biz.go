@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"maps"
+	"math"
 	neturl "net/url"
 	"strconv"
 	"strings"
@@ -809,6 +810,14 @@ type WSContractPosition struct {
 /*
 处理U本位合约，币本位合约，期权账户更新消息
 */
+// wsPosKey keys one-way (net) positions by symbol only so a long/short flip replaces the entry.
+func wsPosKey(symbol string, hedged bool, side string) string {
+	if !hedged {
+		side = banexg.PosSideBoth
+	}
+	return symbol + "#" + side
+}
+
 func (e *Binance) handleAccountUpdate(client *banexg.WsClient, msg map[string]string) {
 	updBalance := false
 	updPosition := false
@@ -835,7 +844,7 @@ func (e *Binance) handleAccountUpdate(client *banexg.WsClient, msg map[string]st
 	acc.LockPos.Unlock()
 	posMap := make(map[string]*banexg.Position)
 	for _, p := range positions {
-		posMap[p.Symbol+"#"+p.Side] = p
+		posMap[wsPosKey(p.Symbol, p.Hedged, p.Side)] = p
 	}
 	evtTime, _ := utils.SafeMapVal(msg, "E", int64(0))
 	balances.TimeStamp = evtTime
@@ -871,23 +880,33 @@ func (e *Binance) handleAccountUpdate(client *banexg.WsClient, msg map[string]st
 			if symbol == "" {
 				continue
 			}
-			side := strings.ToLower(pos.PositionSide)
-			key := symbol + "#" + side
+			rawSide := strings.ToLower(pos.PositionSide)
+			hedged := rawSide != banexg.PosSideBoth
+			key := wsPosKey(symbol, hedged, rawSide)
 			p, ok := posMap[key]
 			if !ok {
 				p = &banexg.Position{
 					Info:       posList[i],
 					Symbol:     symbol,
-					Side:       side,
-					Hedged:     side != banexg.PosSideBoth,
+					Hedged:     hedged,
 					MarginMode: pos.MarginType,
 				}
 				posMap[key] = p
 			}
+			// same convention as REST: Side is long/short and Contracts is unsigned
+			amt, _ := strconv.ParseFloat(pos.PosAmount, 64)
+			p.Side = rawSide
+			if !hedged {
+				if amt > 0 {
+					p.Side = banexg.PosSideLong
+				} else if amt < 0 {
+					p.Side = banexg.PosSideShort
+				}
+			}
+			p.Contracts = math.Abs(amt)
 			p.TimeStamp = evtTime
 			p.EntryPrice, _ = strconv.ParseFloat(pos.EntryPrice, 64)
 			p.UnrealizedPnl, _ = strconv.ParseFloat(pos.UnrealizedPnl, 64)
-			p.Contracts, _ = strconv.ParseFloat(pos.PosAmount, 64)
 		}
 		positions = make([]*banexg.Position, 0, len(posMap))
 		for _, p := range posMap {

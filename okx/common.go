@@ -128,7 +128,7 @@ func parsePosition(e *OKX, item *Position, info map[string]interface{}) *banexg.
 	}
 	notional := 0.0
 	if entry > 0 && contractSize > 0 {
-		notional = math.Abs(posVal) * entry * contractSize
+		notional = contractCost(market, entry, contractsToCoins(market, math.Abs(posVal)))
 	}
 	return &banexg.Position{
 		ID:               item.PosId,
@@ -149,6 +149,38 @@ func parsePosition(e *OKX, item *Position, info map[string]interface{}) *banexg.
 		MarginRatio:      mgnRatio,
 		Info:             info,
 	}
+}
+
+// scaledByCtVal reports whether the order size must be scaled by ctVal between coins and contracts.
+// Inverse contracts have ctVal in quote currency (USD), so their amount stays in contracts.
+func scaledByCtVal(market *banexg.Market) bool {
+	return market != nil && market.Contract && !market.Inverse && market.ContractSize > 0 && market.ContractSize != 1
+}
+
+// contractsToCoins converts OKX contracts to the banexg amount unit (coins; contracts for inverse).
+func contractsToCoins(market *banexg.Market, sz float64) float64 {
+	if scaledByCtVal(market) {
+		return sz * market.ContractSize
+	}
+	return sz
+}
+
+// contractCost returns the quote value of an OKX size: inverse contracts are worth sz*ctVal,
+// linear ones price*amount (amount already in coins).
+func contractCost(market *banexg.Market, price, amount float64) float64 {
+	if market != nil && market.Contract && market.Inverse && market.ContractSize > 0 {
+		return amount * market.ContractSize
+	}
+	return price * amount
+}
+
+// coinsToContracts converts a coin amount to OKX contracts; the rounding drops float noise
+// (0.3/0.1 = 2.9999999999999996) that PrecAmount would otherwise truncate to one contract less.
+func coinsToContracts(market *banexg.Market, amount float64) float64 {
+	if scaledByCtVal(market) {
+		return math.Round(amount/market.ContractSize*1e10) / 1e10
+	}
+	return amount
 }
 
 func getMarketByIDAny(e *OKX, marketId, marketType string) *banexg.Market {

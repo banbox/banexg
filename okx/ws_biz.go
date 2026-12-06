@@ -230,22 +230,29 @@ func (e *OKX) UnWatchOrderBooks(symbols []string, params map[string]interface{})
 	if err != nil {
 		return err
 	}
-	channel := WsChanBooks
-	argsList := make([]map[string]interface{}, 0, len(symbols))
-	keys := make([]string, 0, len(symbols))
+	// WatchOrderBooks subscribes books5 for limit<=5 and books otherwise; unsubscribe the one in use
+	argsByChan := make(map[string][]map[string]interface{})
+	keysByChan := make(map[string][]string)
+	symsByChan := make(map[string][]string)
 	for _, sym := range symbols {
 		id, err := e.GetMarketID(sym)
 		if err != nil {
 			return err
 		}
-		argsList = append(argsList, map[string]interface{}{FldChannel: channel, FldInstId: id})
-		keys = append(keys, buildWsKey(channel, id))
+		channel := WsChanBooks
+		if client.HasSubKeyPrefix(buildWsKey(WsChanBooks5, id)) {
+			channel = WsChanBooks5
+		}
+		argsByChan[channel] = append(argsByChan[channel], map[string]interface{}{FldChannel: channel, FldInstId: id})
+		keysByChan[channel] = append(keysByChan[channel], buildWsKey(channel, id))
+		symsByChan[channel] = append(symsByChan[channel], sym)
 	}
-	if err := e.writeWsArgs(client, 0, false, keys, argsList); err != nil {
-		return err
+	for channel, argsList := range argsByChan {
+		if err := e.writeWsArgs(client, 0, false, keysByChan[channel], argsList); err != nil {
+			return err
+		}
+		e.DelWsChanRefs(client.Prefix(channel), symsByChan[channel]...)
 	}
-	chanKey := client.Prefix(channel)
-	e.DelWsChanRefs(chanKey, symbols...)
 	return nil
 }
 
@@ -819,22 +826,57 @@ func (e *OKX) writeWsArgsMode(client *banexg.WsClient, connID int, isSub bool, k
 	if client == nil {
 		return errs.NewMsg(errs.CodeParamInvalid, "ws client required")
 	}
+	if !isSub {
+		return e.writeWsUnsub(client, keys, args)
+	}
 	_, conn := client.UpdateSubs(connID, isSub, keys)
 	if conn == nil {
 		return errs.NewMsg(errs.CodeRunTime, "get ws conn fail")
 	}
-	op := "subscribe"
-	if !isSub {
-		op = "unsubscribe"
-	}
 	req := map[string]interface{}{
-		"op":   op,
+		"op":   "subscribe",
 		"args": args,
 	}
 	if recovery {
 		return client.WriteRecoveryFor(conn, generation, req, nil)
 	}
 	return client.Write(conn, req, nil)
+}
+
+// writeWsUnsub unsubscribes keys on the connections that own them. UpdateSubs returns no
+// connection for an unsubscribe, so the owner is looked up from the client's subscription keys.
+func (e *OKX) writeWsUnsub(client *banexg.WsClient, keys []string, args []map[string]interface{}) *errs.Error {
+	argByKey := make(map[string]map[string]interface{}, len(keys))
+	for i, key := range keys {
+		if i < len(args) {
+			argByKey[key] = args[i]
+		}
+	}
+	connMap, lock := client.LockConns()
+	conns := make(map[int]*banexg.AsyncConn, len(connMap))
+	for id, conn := range connMap {
+		conns[id] = conn
+	}
+	lock.Unlock()
+	for connID, conn := range conns {
+		var useKeys []string
+		var useArgs []map[string]interface{}
+		for _, key := range client.GetSubKeys(connID) {
+			if arg, ok := argByKey[key]; ok {
+				useKeys = append(useKeys, key)
+				useArgs = append(useArgs, arg)
+			}
+		}
+		if len(useKeys) == 0 {
+			continue
+		}
+		client.UpdateSubs(connID, false, useKeys)
+		req := map[string]interface{}{"op": "unsubscribe", "args": useArgs}
+		if err := client.Write(conn, req, nil); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func (e *OKX) handleWsTrades(client *banexg.WsClient, msg map[string]interface{}, arg map[string]interface{}) {
@@ -982,17 +1024,16 @@ func (e *OKX) handleWsOHLCV(client *banexg.WsClient, msg map[string]interface{},
 		return
 	}
 	symbol := instId
+	contract := false
 	if market := getMarketByIDAny(e, instId, ""); market != nil {
 		symbol = market.Symbol
+		contract = market.Contract
 	}
-	tf := strings.TrimPrefix(channel, "candle")
-	if tf == channel {
-		tf = ""
-	}
+	tf := e.timeFrameFromBar(strings.TrimPrefix(channel, WsChanCandlePrefix))
 	client.SetSubsKeyStamp(buildWsKey(channel, instId), bntp.UTCStamp())
 	chanKey := client.Prefix("candle")
 	for _, item := range items {
-		kline := parseWsCandleItem(item)
+		kline := parseWsCandleItem(item, contract)
 		if kline == nil {
 			continue
 		}
@@ -1144,7 +1185,8 @@ func parseWsTradeItem(e *OKX, item map[string]interface{}) *banexg.Trade {
 		return nil
 	}
 	symbol := instId
-	if market := getMarketByIDAny(e, instId, ""); market != nil {
+	market := getMarketByIDAny(e, instId, "")
+	if market != nil {
 		symbol = market.Symbol
 	}
 	price := parseFloat(getMapString(item, "px"))
@@ -1154,7 +1196,7 @@ func parseWsTradeItem(e *OKX, item map[string]interface{}) *banexg.Trade {
 		Symbol:    symbol,
 		Price:     price,
 		Amount:    amount,
-		Cost:      price * amount,
+		Cost:      contractCost(market, price, amount),
 		Timestamp: parseInt(getMapString(item, "ts")),
 		Side:      strings.ToLower(getMapString(item, "side")),
 		Info:      item,
@@ -1258,7 +1300,7 @@ func parseWsFullPosition(e *OKX, item map[string]interface{}) *banexg.Position {
 	}
 	notional := 0.0
 	if entry > 0 && contractSize > 0 {
-		notional = math.Abs(posVal) * entry * contractSize
+		notional = contractCost(market, entry, contractsToCoins(market, math.Abs(posVal)))
 	}
 	return &banexg.Position{
 		ID:               getMapString(item, "posId"),
@@ -1302,6 +1344,26 @@ func parseWsPositions(e *OKX, items []map[string]interface{}) []*banexg.Position
 	return res
 }
 
+// dedupWsFill drops repeated pushes of the same fill (keyed by instId+tradeId only, so a later cancel
+// push repeating the last fillSz/tradeId is never counted twice). The first done-state push of an
+// already seen fill is still forwarded, with the fill amount zeroed, so order completion is not lost.
+func (e *OKX) dedupWsFill(item map[string]interface{}, trade *banexg.MyTrade) bool {
+	instId := getMapString(item, "instId")
+	isNew := trade.ID == "" || e.wsFillSeen.add(instId+"|"+trade.ID)
+	if !banexg.IsOrderDone(trade.State) {
+		return isNew
+	}
+	newState := e.wsFillSeen.add(instId + "|" + trade.Order + "|state|" + trade.State)
+	if isNew {
+		return true
+	}
+	if !newState {
+		return false
+	}
+	trade.Amount, trade.Cost, trade.Fee = 0, 0, nil
+	return true
+}
+
 func (e *OKX) handleWsOrders(client *banexg.WsClient, msg map[string]interface{}, arg map[string]interface{}) {
 	items := getMapSlice(msg, "data")
 	if len(items) == 0 {
@@ -1314,9 +1376,7 @@ func (e *OKX) handleWsOrders(client *banexg.WsClient, msg map[string]interface{}
 		if trade == nil {
 			continue
 		}
-		// the order channel may push the same fill repeatedly; state is part of the key so that a
-		// later state change of the order (e.g. canceled after a partial fill) is never dropped
-		if trade.ID != "" && !e.wsFillSeen.add(getMapString(item, "instId")+"|"+trade.ID+"|"+getMapString(item, "state")) {
+		if !e.dedupWsFill(item, trade) {
 			continue
 		}
 		subKey := buildWsKeyWithType("orders", instType, "")
@@ -1404,7 +1464,7 @@ func parseWsMyTrade(e *OKX, item map[string]interface{}, instType string) *banex
 	if market != nil {
 		symbol = market.Symbol
 		// For contract markets, convert contracts to coins
-		if market.Contract && market.ContractSize > 0 && market.ContractSize != 1 {
+		if scaledByCtVal(market) {
 			fillSz = fillSz * market.ContractSize
 		}
 	} else if marketType != "" {
@@ -1430,7 +1490,7 @@ func parseWsMyTrade(e *OKX, item map[string]interface{}, instType string) *banex
 	}
 	accFillSz := parseFloat(ord.AccFillSz)
 	// For contract markets, convert contracts to coins
-	if market != nil && market.Contract && market.ContractSize > 0 && market.ContractSize != 1 {
+	if scaledByCtVal(market) {
 		accFillSz = accFillSz * market.ContractSize
 	}
 	// For triggered algo orders, prefer AlgoClOrdId over ClOrdId
@@ -1446,7 +1506,7 @@ func parseWsMyTrade(e *OKX, item map[string]interface{}, instType string) *banex
 			Type:      orderType,
 			Amount:    fillSz,
 			Price:     price,
-			Cost:      price * fillSz,
+			Cost:      contractCost(market, price, fillSz),
 			Order:     ord.OrdId,
 			Timestamp: ts,
 			Fee:       fee,
@@ -1493,7 +1553,7 @@ func parseWsAlgoOrder(e *OKX, item map[string]interface{}, instType string) *ban
 	actualSz := parseFloat(ord.ActualSz)
 	sz := parseFloat(ord.Sz)
 	// For contract markets, convert contracts to coins
-	if market != nil && market.Contract && market.ContractSize > 0 && market.ContractSize != 1 {
+	if scaledByCtVal(market) {
 		actualSz = actualSz * market.ContractSize
 		sz = sz * market.ContractSize
 	}
@@ -1555,11 +1615,21 @@ func parseWsAlgoOrder(e *OKX, item map[string]interface{}, instType string) *ban
 	return trade
 }
 
+// timeFrameFromBar maps an OKX bar (1H, 1Dutc) back to the banexg timeframe (1h, 1d).
+func (e *OKX) timeFrameFromBar(bar string) string {
+	for tf, b := range e.TimeFrames {
+		if b == bar {
+			return tf
+		}
+	}
+	return bar
+}
+
 func okxCandleChannel(timeframe string) string {
 	return "candle" + timeframe
 }
 
-func parseWsCandleItem(item map[string]interface{}) *banexg.Kline {
+func parseWsCandleItem(item map[string]interface{}, contract bool) *banexg.Kline {
 	if item == nil {
 		return nil
 	}
@@ -1569,6 +1639,9 @@ func parseWsCandleItem(item map[string]interface{}) *banexg.Kline {
 	low := parseFloat(getMapString(item, "3"))
 	closeP := parseFloat(getMapString(item, "4"))
 	vol := parseFloat(getMapString(item, "5"))
+	if v6 := getMapString(item, "6"); contract && v6 != "" {
+		vol = parseFloat(v6) // contracts count -> base volume
+	}
 	info := 0.0
 	if val := getMapString(item, "7"); val != "" {
 		info = parseFloat(val)

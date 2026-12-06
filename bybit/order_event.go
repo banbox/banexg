@@ -32,11 +32,19 @@ func (*Bybit) ParseClientOrderID(botName, clientID string) int64 {
 	return orderID
 }
 
+// bybitMaxClientOrderIDLen is Bybit's orderLinkId length limit.
+const bybitMaxClientOrderIDLen = 36
+
 // BuildClientOrderID keeps Bybit's underscore-separated orderLinkId layout at
-// the adapter boundary. The client ID is an optional persisted suffix.
+// the adapter boundary. The client ID is an optional persisted suffix and is
+// truncated so the result fits Bybit's 36-char orderLinkId limit.
 func (*Bybit) BuildClientOrderID(namespace string, orderID int64, clientID string, randomize bool) string {
+	prefix := fmt.Sprintf("%s_%d_", namespace, orderID)
 	if randomize {
-		return fmt.Sprintf("%s_%d_%d_%s", namespace, orderID, rand.Intn(1000), clientID)
+		prefix = fmt.Sprintf("%s%d_", prefix, rand.Intn(1000))
 	}
-	return fmt.Sprintf("%s_%d_%s", namespace, orderID, clientID)
+	if room := bybitMaxClientOrderIDLen - len(prefix); len(clientID) > room {
+		clientID = clientID[:max(room, 0)]
+	}
+	return prefix + clientID
 }

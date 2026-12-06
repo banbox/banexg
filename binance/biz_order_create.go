@@ -273,6 +273,12 @@ func (e *Binance) CreateOrder(symbol, odType, side string, amount float64, price
 	if timeInForce == banexg.TimeInForcePO {
 		delete(args, banexg.ParamTimeInForce)
 	}
+	if market.Contract {
+		// hedge mode (positionSide LONG/SHORT) rejects reduceOnly
+		if ps := strings.ToUpper(utils.GetMapVal(args, "positionSide", "")); ps == "LONG" || ps == "SHORT" {
+			delete(args, banexg.ParamReduceOnly)
+		}
+	}
 	method := MethodPrivatePostOrder
 	if sor {
 		method = MethodPrivatePostSorOrder

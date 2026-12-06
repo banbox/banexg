@@ -201,7 +201,7 @@ func TestParseWsCandleItem(t *testing.T) {
 		"7": "300",
 		"8": "0",
 	}
-	kline := parseWsCandleItem(item)
+	kline := parseWsCandleItem(item, false)
 	if kline == nil {
 		t.Fatalf("unexpected nil kline")
 	}

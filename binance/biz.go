@@ -93,12 +93,11 @@ func markRiskyApis(e *Binance) {
 // signBinance signs text with the account secret: HMAC keys give hex, RSA/Ed25519 keys give url-encoded base64
 func signBinance(secret, text string) (string, *errs.Error) {
 	method, hash := "hmac", "sha256"
-	if strings.Contains(secret, "PRIVATE KEY") {
-		if len(secret) > 120 {
-			method, hash = "rsa", "sha256"
-		} else {
-			method, hash = "eddsa", "ed25519"
-		}
+	switch utils.DetectPemKeyType(secret) {
+	case "rsa":
+		method, hash = "rsa", "sha256"
+	case "ed25519":
+		method, hash = "eddsa", "ed25519"
 	}
 	return utils.Signature(text, secret, method, hash, "hex")
 }
@@ -519,7 +518,8 @@ func parseOptionOHLCV(rsp *banexg.HttpRes) ([]*banexg.Kline, *errs.Error) {
 	return res, nil
 }
 
-func parseBnbOHLCV(rsp *banexg.HttpRes, volIndex, buyVolIndex int) ([]*banexg.Kline, *errs.Error) {
+// parseBnbOHLCV parses klines; quoteMul scales bar[quoteIndex] into quote volume.
+func parseBnbOHLCV(rsp *banexg.HttpRes, volIndex, buyVolIndex, quoteIndex int, quoteMul float64) ([]*banexg.Kline, *errs.Error) {
 	var klines = make([][]interface{}, 0)
 	err := utils.UnmarshalString(rsp.Content, &klines, utils.JsonNumAuto)
 	if err != nil {
@@ -544,8 +544,9 @@ func parseBnbOHLCV(rsp *banexg.HttpRes, volIndex, buyVolIndex int) ([]*banexg.Kl
 		closeP, _ := strconv.ParseFloat(closeStr, 64)
 		volume, _ := strconv.ParseFloat(volStr, 64)
 		buyVolume, _ := strconv.ParseFloat(buyVolStr, 64)
-		quoteStr, _ := bar[7].(string)
+		quoteStr, _ := bar[quoteIndex].(string)
 		quote, _ := strconv.ParseFloat(quoteStr, 64)
+		quote *= quoteMul
 		tradeNum, _ := bar[8].(int64)
 		res[i] = &banexg.Kline{
 			Time:      barTime,
@@ -744,11 +745,15 @@ func (e *Binance) FetchOHLCV(symbol, timeframe string, since int64, limit int, p
 	if priceType != "" {
 		return parseBnbPriceOHLCV(rsp)
 	}
-	volIndex, buyVolIdx := 5, 9
+	volIndex, buyVolIdx, quoteIdx, quoteMul := 5, 9, 7, 1.0
 	if market.Inverse {
-		volIndex, buyVolIdx = 7, 10
+		// dapi has no quote volume: bar[5] is contracts, each worth ContractSize quote units
+		volIndex, buyVolIdx, quoteIdx = 7, 10, 5
+		if market.ContractSize > 0 {
+			quoteMul = market.ContractSize
+		}
 	}
-	return parseBnbOHLCV(rsp, volIndex, buyVolIdx)
+	return parseBnbOHLCV(rsp, volIndex, buyVolIdx, quoteIdx, quoteMul)
 }
 
 /*
@@ -791,7 +796,7 @@ func (e *Binance) SetLeverage(leverage float64, symbol string, params map[string
 	var res = make(map[string]interface{})
 	err2 := utils.UnmarshalString(rsp.Content, &res, utils.JsonNumAuto)
 	if err2 != nil {
-		return nil, errs.NewFull(errs.CodeUnmarshalFail, err, "%s decode rsp fail", e.Name)
+		return nil, errs.NewFull(errs.CodeUnmarshalFail, err2, "%s decode rsp fail", e.Name)
 	}
 	return res, nil
 }
@@ -938,7 +943,6 @@ func (e *Binance) GetLeverage(symbol string, notional float64, account string) (
 				break
 			}
 			maxVal = row.InitialLeverage
-			break
 		}
 	}
 	if account == "" {
