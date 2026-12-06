@@ -1,6 +1,6 @@
 ## 项目概述
 
-BanExg是多交易所统一SDK，通过标准接口抽象不同交易所API。已完整支持Binance，部分支持Bybit。
+BanExg是多交易所统一SDK，通过标准接口抽象不同交易所API。支持Binance、OKX、Bybit、Bitget、Gate和链上永续DEX Hyperliquid。
 
 ## 一、架构设计
 
@@ -177,10 +177,15 @@ ETH/USDT:USDT-211225-40000-C    # U本位期权
 - **utils**: 时间处理(`ISO8601`), 数值精度(`DecimalPrec`), 加密(`HMAC/RSA`)
 - **errs**: 33个错误码 + `Error`结构(Code/Msg/Stack)
 - **log**: zap日志系统，支持轮转
-- **bex**: `New(name, opts)`工厂，已注册binance/bybit/china
+- **bex**: `New(name, opts)`工厂，已注册binance/bybit/okx/bitget/gate/hyperliquid/china
 
 
 ## 八、开发最佳实践
+
+### 8.0 可选能力接口与链上交易所
+- 只有部分交易所具备的能力（保证金模式`MarginModeSetter`、历史成交`MyTradesFetcher`、链上操作`OnchainExchange`）定义为根包可选接口，不放入`BanExchange`；适配器加`var _ banexg.XXX = (*Exchange)(nil)`编译断言，调用方类型断言使用
+- 链上（钱包签名）交易所：凭证`ApiKey`=账户地址，`Secret`=签名私钥；签名原语复用`onchain`包（Wallet/Keccak256/EIP-712），不要在适配器内重复实现
+- 适配器参数名不得与根包保留键冲突（`ParamAccount`="account"等，见data.go注释）
 
 ### 8.1 添加新API接口(标准4步)
 1. **data.go**: 添加`MethodXxxYyy`常量

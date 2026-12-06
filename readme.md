@@ -2,7 +2,7 @@
 
 # BanExg - CryptoCurrency Exchange Trading Library
 A Go library for cryptocurrency trading.    
-Currently supported exchanges: `binance`, `china`. Both implement the interface `BanExchange`  
+Currently supported exchanges: `binance`, `okx`, `bybit`, `bitget`, `gate`, `hyperliquid` (on-chain perp DEX) and `china` (local futures simulation). All implement the interface `BanExchange`.
 
 [![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/banbox/banexg)
 
@@ -140,6 +140,45 @@ All above parameters are optional, pass according to actual needs. Some importan
 5. API cache and retry counts can be set individually for different interfaces
 
 6. Fees can be set with different rates for different market types
+
+# Supported Exchanges
+| ID | Type | Markets | Notes |
+| --- | --- | --- | --- |
+| `binance` | CEX | spot / margin / USD-M / COIN-M / option | most complete; HMAC, RSA and Ed25519 keys |
+| `okx` | CEX | spot / margin / swap / futures / option | needs `Password`; sites `eea`/`us`; demo via `OptEnv: "test"` |
+| `bybit` | CEX | spot / linear / inverse / option (V5) | demo env `demo`; regional sites |
+| `bitget` | CEX | spot / USDT-M / USDC-M / COIN-M (API v2) | needs `Password`; demo trading via `OptEnv: "test"` |
+| `gate` | CEX | spot / USDT perpetual / BTC inverse perpetual (APIv4) | classic and unified accounts; testnet via `OptEnv: "test"` |
+| `hyperliquid` | on-chain DEX | perps `BTC/USDC:USDC`, spot `PURR/USDC` | wallet signed (EIP-712 / msgpack L1 actions); testnet via `OptEnv: "test"` |
+| `china` | simulation | China futures | local only, no network |
+
+Each exchange package has its own `readme.md` listing symbol formats, environments and the exchange specific keys accepted through `params`.
+
+```go
+exg, err := bex.New("hyperliquid", map[string]interface{}{
+    banexg.OptApiKey:    "0xYourAccountAddress",   // account (master) wallet address
+    banexg.OptApiSecret: "0xSignerPrivateKey",     // master key or an approved API/agent wallet
+})
+```
+
+# Design: unified API + exchange specific parameters
+* Callers only use unified symbols (`BTC/USDT:USDT`) and unified types (`Order`, `Position`, `Balances`, `MyTrade`); exchange details stay inside each adapter.
+* Exchange specific knobs are passed through `params map[string]interface{}`: unified keys (`banexg.ParamClientOrderId`, `ParamReduceOnly`, `ParamPositionSide`, `ParamMarginMode`, ...) are mapped by the adapter, and unconsumed keys are forwarded to the exchange API as is.
+* Capabilities that only some exchanges have are **optional interfaces** outside `BanExchange`. Type-assert before use:
+
+```go
+if s, ok := exg.(banexg.MarginModeSetter); ok { s.SetMarginMode("BTC/USDT:USDT", banexg.MarginIsolated, nil) }
+if f, ok := exg.(banexg.MyTradesFetcher); ok { trades, err := f.FetchMyTrades("BTC/USDT:USDT", since, 100, nil) }
+if oc, ok := exg.(banexg.OnchainExchange); ok { oc.TransferInternal("USDC", 100, "spot", "perp", nil) }
+```
+| Interface | Meaning | Implemented by |
+| --- | --- | --- |
+| `MarginModeSetter` | switch cross/isolated before ordering | binance, bybit, okx, bitget, gate, hyperliquid |
+| `MyTradesFetcher` | historical fills (REST) | bitget, gate, hyperliquid |
+| `OnchainExchange` | wallet address, `ApproveAgent`, `TransferInternal`, `Withdraw` for wallet-signed venues | hyperliquid |
+| `OHLCVArchiveFetcher` etc. | immutable historical archives | binance |
+
+The `onchain` package provides the shared wallet primitives for on-chain venues: secp256k1 wallet, keccak256 and EIP-712 typed data signing.
 
 # API List
 ```go

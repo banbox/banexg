@@ -2,7 +2,7 @@
 
 # BanExg - 数字货币交易所SDK
 一个Go版本的数字货币交易SDK  
-目前支持交易所：`binance`, `china`。都实现了接口`BanExchange`  
+目前支持交易所：`binance`、`okx`、`bybit`、`bitget`、`gate`、`hyperliquid`（链上永续DEX）、`china`（中国期货本地模拟）。都实现了接口`BanExchange`。
 
 [![DeepWiki问答](https://deepwiki.com/badge.svg)](https://deepwiki.com/banbox/banexg)
 
@@ -141,6 +141,45 @@ if err != nil {
 
 6. 手续费可以针对不同市场类型设置不同费率
 ```
+
+# 已支持的交易所
+| ID | 类型 | 市场 | 说明 |
+| --- | --- | --- | --- |
+| `binance` | 中心化 | 现货/杠杆/U本位/币本位/期权 | 功能最完整；支持 HMAC、RSA、Ed25519 密钥 |
+| `okx` | 中心化 | 现货/杠杆/永续/交割/期权 | 需 `Password`；区域站 `eea`/`us`；模拟盘 `OptEnv: "test"` |
+| `bybit` | 中心化 | 现货/线性/反向/期权（V5） | 演示环境 `demo`；多个区域站 |
+| `bitget` | 中心化 | 现货/U本位/USDC本位/币本位（API v2） | 需 `Password`；模拟盘 `OptEnv: "test"` |
+| `gate` | 中心化 | 现货/USDT永续/BTC币本位永续（APIv4） | 经典账户与统一账户；测试网 `OptEnv: "test"` |
+| `hyperliquid` | 链上DEX | 永续 `BTC/USDC:USDC`，现货 `PURR/USDC` | 钱包签名（EIP-712 / msgpack L1 动作）；测试网 `OptEnv: "test"` |
+| `china` | 本地模拟 | 中国期货 | 仅本地，无网络请求 |
+
+各交易所目录下有独立的 `readme.md`，说明品种格式、环境以及可通过 `params` 透传的交易所专有参数。
+
+```go
+exg, err := bex.New("hyperliquid", map[string]interface{}{
+    banexg.OptApiKey:    "0x你的账户地址",       // 账户（主钱包）地址
+    banexg.OptApiSecret: "0x签名私钥",           // 主钱包私钥或已授权的API/agent钱包私钥
+})
+```
+
+# 设计：统一接口 + 交易所专有参数
+* 调用方只使用统一的品种（`BTC/USDT:USDT`）和统一类型（`Order`/`Position`/`Balances`/`MyTrade`），交易所细节封装在各适配器内。
+* 交易所专有参数通过 `params map[string]interface{}` 透传：统一键（`banexg.ParamClientOrderId`、`ParamReduceOnly`、`ParamPositionSide`、`ParamMarginMode` 等）由适配器映射，未被消费的键原样转发给交易所接口。
+* 只有部分交易所具备的能力做成**可选接口**，不放进 `BanExchange`，使用前先类型断言：
+
+```go
+if s, ok := exg.(banexg.MarginModeSetter); ok { s.SetMarginMode("BTC/USDT:USDT", banexg.MarginIsolated, nil) }
+if f, ok := exg.(banexg.MyTradesFetcher); ok { trades, err := f.FetchMyTrades("BTC/USDT:USDT", since, 100, nil) }
+if oc, ok := exg.(banexg.OnchainExchange); ok { oc.TransferInternal("USDC", 100, "spot", "perp", nil) }
+```
+| 接口 | 含义 | 已实现 |
+| --- | --- | --- |
+| `MarginModeSetter` | 下单前切换全仓/逐仓 | binance、bybit、okx、bitget、gate、hyperliquid |
+| `MyTradesFetcher` | 历史成交（REST） | bitget、gate、hyperliquid |
+| `OnchainExchange` | 钱包地址、`ApproveAgent`、`TransferInternal`、`Withdraw`（钱包签名类交易所） | hyperliquid |
+| `OHLCVArchiveFetcher` 等 | 不可变历史归档数据 | binance |
+
+`onchain` 包提供链上交易所共用的钱包原语：secp256k1 钱包、keccak256、EIP-712 类型化数据签名。
 
 # API列表
 ```go

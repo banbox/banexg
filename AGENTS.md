@@ -1,6 +1,6 @@
 ## 项目概述
 
-BanExg 是一个用Go语言开发的多交易所统一SDK类库，旨在为加密货币交易提供统一的API接口。目前已完整支持Binance交易所，部分支持Bybit交易所，并为后续接入更多交易所（如OKX）奠定了坚实的架构基础。
+BanExg 是一个用Go语言开发的多交易所统一SDK类库，旨在为加密货币交易提供统一的API接口。目前支持Binance、OKX、Bybit、Bitget、Gate五个中心化交易所，链上永续DEX Hyperliquid，以及中国期货本地模拟；可选能力（保证金模式、历史成交、链上操作）通过可选接口提供，调用方类型断言使用。
 
 ## 一、整体文件组织架构
 
@@ -18,10 +18,15 @@ banexg/
 │   └── websocket.go         # WebSocket客户端实现
 ├── 交易所实现层
 │   ├── binance/             # Binance交易所完整实现
-│   ├── bybit/               # Bybit交易所部分实现
+│   ├── bybit/               # Bybit交易所实现
+│   ├── okx/                 # OKX交易所实现
+│   ├── bitget/              # Bitget交易所实现（API v2）
+│   ├── gate/                # Gate交易所实现（APIv4）
+│   ├── hyperliquid/         # Hyperliquid链上永续DEX（钱包签名）
 │   └── china/               # 中国区域交易所（模拟）
 ├── 基础设施层
 │   ├── utils/               # 工具函数库
+│   ├── onchain/             # 链上交易所共用：钱包、keccak256、EIP-712签名
 │   ├── log/                 # 日志系统
 │   ├── errs/                # 错误处理
 │   └── bex/                 # 交易所工厂注册

@@ -32,8 +32,9 @@ The shared taxonomy keeps transport/runtime errors and adds trading semantics:
 
 ## Mapping rules
 
-Mappings are maintained in `binance/errors.go`, `okx/errors.go`, and
-`bybit/common_util.go`. They apply exact native codes before ranges or message
+Mappings are maintained in `binance/errors.go`, `okx/errors.go`,
+`bybit/common_util.go`, `bitget/errors.go`, `gate/errors.go` and
+`hyperliquid/errors.go`. They apply exact native codes before ranges or message
 fallbacks. Ambiguous native codes use the official message semantics; unknown
 codes map to `CodeExchangeError`.
 
