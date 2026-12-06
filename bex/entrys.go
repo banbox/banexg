@@ -3,19 +3,25 @@ package bex
 import (
 	"github.com/banbox/banexg"
 	"github.com/banbox/banexg/binance"
+	"github.com/banbox/banexg/bitget"
 	"github.com/banbox/banexg/bybit"
 	"github.com/banbox/banexg/china"
 	"github.com/banbox/banexg/errs"
+	"github.com/banbox/banexg/gate"
+	"github.com/banbox/banexg/hyperliquid"
 	"github.com/banbox/banexg/okx"
 	"github.com/banbox/banexg/utils"
 )
 
 func init() {
 	newExgs = map[string]FuncNewExchange{
-		"binance": binance.NewExchange,
-		"bybit":   WrapNew(bybit.New),
-		"china":   china.NewExchange,
-		"okx":     okx.NewExchange,
+		"binance":     binance.NewExchange,
+		"bitget":      bitget.NewExchange,
+		"bybit":       WrapNew(bybit.New),
+		"gate":        gate.NewExchange,
+		"hyperliquid": hyperliquid.NewExchange,
+		"china":       china.NewExchange,
+		"okx":         okx.NewExchange,
 	}
 }
 
