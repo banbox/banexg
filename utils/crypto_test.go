@@ -1,8 +1,17 @@
 package utils
 
 import (
+	"crypto"
+	"crypto/ed25519"
+	"crypto/rand"
+	"crypto/rsa"
+	"crypto/sha256"
+	"crypto/x509"
+	"encoding/base64"
+	"encoding/pem"
 	"github.com/banbox/banexg/log"
 	"go.uber.org/zap"
+	"strings"
 	"testing"
 )
 
@@ -88,4 +97,57 @@ func TestSignature(t *testing.T) {
 		}
 	}
 
+}
+
+func pemOf(t *testing.T, typ string, der []byte) string {
+	return string(pem.EncodeToMemory(&pem.Block{Type: typ, Bytes: der}))
+}
+
+func TestPemKeys(t *testing.T) {
+	_, edPriv, _ := ed25519.GenerateKey(rand.Reader)
+	edDer, _ := x509.MarshalPKCS8PrivateKey(edPriv)
+	edPem := pemOf(t, "PRIVATE KEY", edDer)
+	rsaKey, _ := rsa.GenerateKey(rand.Reader, 2048)
+	p8, _ := x509.MarshalPKCS8PrivateKey(rsaKey)
+	rsa8 := pemOf(t, "PRIVATE KEY", p8)
+	rsa1 := pemOf(t, "RSA PRIVATE KEY", x509.MarshalPKCS1PrivateKey(rsaKey))
+	wrap := func(s string) string { return "  \r\n" + strings.ReplaceAll(s, "\n", "\r\n") + "\r\n " }
+	data := "a=1&b=2"
+
+	for _, s := range []string{edPem, wrap(edPem), pemOf(t, "PRIVATE KEY", edPriv.Seed())} {
+		sig, err := Eddsa([]byte(data), []byte(s))
+		if err != nil {
+			t.Fatal(err)
+		}
+		raw, _ := base64.StdEncoding.DecodeString(sig)
+		if !ed25519.Verify(edPriv.Public().(ed25519.PublicKey), []byte(data), raw) {
+			t.Fatal("ed25519 verify failed")
+		}
+	}
+	for _, s := range []string{rsa8, rsa1, wrap(rsa8)} {
+		k, err := loadPrivateKey([]byte(s))
+		if err != nil {
+			t.Fatal(err)
+		}
+		sig, err := rsaSign([]byte(data), k, crypto.SHA256)
+		if err != nil {
+			t.Fatal(err)
+		}
+		raw, _ := base64.StdEncoding.DecodeString(sig)
+		h := sha256.Sum256([]byte(data))
+		if rsa.VerifyPKCS1v15(&rsaKey.PublicKey, crypto.SHA256, h[:], raw) != nil {
+			t.Fatal("rsa verify failed")
+		}
+	}
+	for s, want := range map[string]string{edPem: "ed25519", wrap(edPem): "ed25519", rsa8: "rsa", rsa1: "rsa", wrap(rsa1): "rsa", "abcdef": "hmac", "": "hmac"} {
+		if got := DetectPemKeyType(s); got != want {
+			t.Fatalf("detect %q: %s != %s", s[:min(len(s), 10)], got, want)
+		}
+	}
+	if _, err := Eddsa([]byte(data), []byte(rsa8)); err == nil {
+		t.Fatal("expect error for rsa key as eddsa")
+	}
+	if _, err := Eddsa([]byte(data), []byte("junk")); err == nil {
+		t.Fatal("expect error for junk")
+	}
 }

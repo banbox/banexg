@@ -14,13 +14,13 @@ import (
 	"encoding/hex"
 	"encoding/pem"
 	"errors"
-	"fmt"
 	"github.com/banbox/banexg/errs"
 	"github.com/banbox/banexg/log"
 	"golang.org/x/text/encoding/charmap"
 	"golang.org/x/text/transform"
 	"hash"
 	"io"
+	"strings"
 )
 
 /*
@@ -105,28 +105,71 @@ func rsaSign(data []byte, privateKey *rsa.PrivateKey, hashType crypto.Hash) (str
 	return base64.StdEncoding.EncodeToString(signature), nil
 }
 
-// 加载PEM格式的私钥
-func loadPrivateKey(pemEncoded []byte) (*rsa.PrivateKey, error) {
-	block, _ := pem.Decode(pemEncoded)
+// decodePem decodes the first PEM block, tolerating CRLF, surrounding whitespace and literal "\\n" escapes.
+func decodePem(data []byte) (*pem.Block, error) {
+	text := strings.TrimSpace(strings.ReplaceAll(string(data), `\n`, "\n"))
+	block, _ := pem.Decode([]byte(strings.ReplaceAll(text, "\r\n", "\n")))
 	if block == nil {
 		return nil, errors.New("failed to parse PEM block containing the key")
 	}
+	return block, nil
+}
 
-	privKey, err := x509.ParsePKCS1PrivateKey(block.Bytes)
+// parsePrivateKey returns *rsa.PrivateKey or ed25519.PrivateKey from PKCS#8, PKCS#1 or a raw 32-byte ed25519 seed PEM.
+func parsePrivateKey(pemEncoded []byte) (interface{}, error) {
+	block, err := decodePem(pemEncoded)
 	if err != nil {
 		return nil, err
 	}
+	if key, err := x509.ParsePKCS8PrivateKey(block.Bytes); err == nil {
+		return key, nil
+	}
+	if key, err := x509.ParsePKCS1PrivateKey(block.Bytes); err == nil {
+		return key, nil
+	}
+	if len(block.Bytes) == ed25519.SeedSize {
+		return ed25519.NewKeyFromSeed(block.Bytes), nil
+	}
+	return nil, errors.New("unsupported private key format")
+}
 
+// DetectPemKeyType returns "rsa" or "ed25519" if secret is a parsable PEM private key, otherwise "hmac".
+func DetectPemKeyType(secret string) string {
+	key, err := parsePrivateKey([]byte(secret))
+	if err != nil {
+		return "hmac"
+	}
+	switch key.(type) {
+	case *rsa.PrivateKey:
+		return "rsa"
+	case ed25519.PrivateKey:
+		return "ed25519"
+	}
+	return "hmac"
+}
+
+// 加载PEM格式的私钥
+func loadPrivateKey(pemEncoded []byte) (*rsa.PrivateKey, error) {
+	key, err := parsePrivateKey(pemEncoded)
+	if err != nil {
+		return nil, err
+	}
+	privKey, ok := key.(*rsa.PrivateKey)
+	if !ok {
+		return nil, errors.New("not an RSA private key")
+	}
 	return privKey, nil
 }
 
 func Eddsa(request []byte, secret []byte) (string, error) {
-	block, _ := pem.Decode(secret)
-	if block == nil {
-		return "", fmt.Errorf("failed to parse PEM block containing the key")
+	key, err := parsePrivateKey(secret)
+	if err != nil {
+		return "", err
 	}
-
-	privateKey := ed25519.NewKeyFromSeed(block.Bytes)
+	privateKey, ok := key.(ed25519.PrivateKey)
+	if !ok {
+		return "", errors.New("not an Ed25519 private key")
+	}
 	sig := ed25519.Sign(privateKey, request)
 	return base64.StdEncoding.EncodeToString(sig), nil
 }

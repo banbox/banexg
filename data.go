@@ -42,16 +42,19 @@ const (
 	ParamName                    = "name"
 	ParamMethod                  = "method"
 	ParamInterval                = "interval"
-	ParamAccount                 = "account"
-	ParamBalance                 = "balance"
-	ParamMarket                  = "market"
-	ParamContract                = "contract"
-	ParamBrokerId                = "brokerId"
-	ParamLimit                   = "limit"
-	ParamUntil                   = "until"
-	ParamRetry                   = "retry"
-	ParamLoopIntv                = "loopIntv"
-	ParamDirection               = "direction"
+	// Reserved keys: the root consumes ParamAccount ("account", via PopAccName/GetAccName), ParamSymbol, ParamMarket,
+	// ParamContract, ParamRetry, ParamNoCache and ParamDebug before requests are signed. Exchange API params with the
+	// same wire name (e.g. Gate spot "account") must use a different banexg-level key and be renamed in the signer.
+	ParamAccount   = "account"
+	ParamBalance   = "balance"
+	ParamMarket    = "market"
+	ParamContract  = "contract"
+	ParamBrokerId  = "brokerId"
+	ParamLimit     = "limit"
+	ParamUntil     = "until"
+	ParamRetry     = "retry"
+	ParamLoopIntv  = "loopIntv"
+	ParamDirection = "direction"
 	// ParamAutoClip allows an exchange adapter to automatically clip/split parameters (e.g. time range)
 	// to satisfy exchange-specific constraints instead of returning an error.
 	ParamAutoClip     = "autoClip"
