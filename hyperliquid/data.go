@@ -1,0 +1,53 @@
+package hyperliquid
+
+const (
+	HostRest = "rest"
+	HostWs   = "ws"
+)
+
+// REST methods: all Hyperliquid REST calls are POST /info or POST /exchange.
+const (
+	MethodInfo      = "info"      // light info queries (rate weight 2)
+	MethodInfoHeavy = "infoHeavy" // other info queries (rate weight 20)
+	MethodExchange  = "exchange"  // signed actions
+)
+
+// Options and call parameters specific to Hyperliquid.
+const (
+	// OptVaultAddress makes all signed actions act for this vault / sub-account address.
+	OptVaultAddress = "VaultAddress"
+	// OptExpiresAfter is a window in milliseconds; signed actions are rejected by the exchange
+	// when they arrive later than now+window (not supported by user-signed actions).
+	OptExpiresAfter = "ExpiresAfter"
+
+	ParamVaultAddress   = "vaultAddress" // per-call override of OptVaultAddress
+	ParamExpiresAfter   = "expiresAfter" // per-call absolute expiry timestamp in ms
+	ParamSlippage       = "slippage"     // market order max slippage ratio, default 0.05
+	ParamGrouping       = "grouping"     // order grouping: na (default), normalTpsl, positionTpsl
+	ParamDex            = "dex"          // perp dex name for clearinghouseState (default main dex "")
+	ParamInternal       = "internal"     // Withdraw: send to another Hyperliquid address (usdSend)
+	ParamMarginLeverage = "leverage"     // SetMarginMode: leverage applied together with the mode
+)
+
+const (
+	defSlippage = 0.05
+	// price/size rules: max 5 significant figures, max (maxDecimals - szDecimals) decimals
+	maxPriceSigFigs = 5
+	maxDecimalsPerp = 6
+	maxDecimalsSpot = 8
+	spotAssetBase   = 10000
+	minOrderValue   = 10.0 // USDC
+	candleCap       = 5000 // candleSnapshot only serves the most recent 5000 candles
+	fundingPageCap  = 500
+	usdc            = "USDC"
+)
+
+var timeFrameMap = map[string]string{
+	"1m": "1m", "3m": "3m", "5m": "5m", "15m": "15m", "30m": "30m",
+	"1h": "1h", "2h": "2h", "4h": "4h", "8h": "8h", "12h": "12h",
+	"1d": "1d", "3d": "3d", "1w": "1w", "1M": "1M",
+}
+
+var tifMap = map[string]string{
+	"GTC": "Gtc", "IOC": "Ioc", "PO": "Alo", "ALO": "Alo", "GTX": "Alo",
+}
