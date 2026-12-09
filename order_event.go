@@ -1,5 +1,10 @@
 package banexg
 
+import (
+	"strconv"
+	"strings"
+)
+
 // OrderEventOrderIDCapability is the narrow optional capability needed to map
 // a triggered trade to its canonical algo order ID.
 type OrderEventOrderIDCapability interface {
@@ -14,6 +19,37 @@ type OrderEventCapability interface {
 	ParseClientOrderID(botName, clientID string) int64
 	AlgoOrderID(trade *MyTrade) string
 	NormalizeOrderTimestamp(order *Order, fallback int64) int64
+}
+
+// ParsePrefixedClientOrderID returns the order id of a client id of the layout {botName}_{orderID}[_...] (0 when
+// the bot differs or the id is malformed).
+func ParsePrefixedClientOrderID(botName, clientID string) int64 {
+	value, ok := strings.CutPrefix(clientID, botName+"_")
+	if botName == "" || !ok {
+		return 0
+	}
+	value, _, _ = strings.Cut(value, "_")
+	orderID, err := strconv.ParseInt(value, 10, 64)
+	if err != nil || orderID <= 0 {
+		return 0
+	}
+	return orderID
+}
+
+// CanonicalAlgoID returns "algo:<id>" of a trade, "" without one: trade.AlgoId, else the first string of infoKeys.
+func CanonicalAlgoID(trade *MyTrade, infoKeys ...string) string {
+	if trade == nil {
+		return ""
+	}
+	algoID := strings.TrimSpace(trade.AlgoId)
+	for i := 0; algoID == "" && i < len(infoKeys); i++ {
+		value, _ := trade.Info.Map()[infoKeys[i]].(string)
+		algoID = strings.TrimSpace(value)
+	}
+	if algoID == "" {
+		return ""
+	}
+	return "algo:" + strings.TrimPrefix(algoID, "algo:")
 }
 
 type defaultOrderEventCapability struct{}

@@ -3,6 +3,8 @@ package banexg
 import (
 	"fmt"
 	"math/rand"
+	"strconv"
+	"strings"
 )
 
 // ClientOrderCapability exposes the adapter-owned client order ID contract.
@@ -11,10 +13,6 @@ import (
 type ClientOrderCapability interface {
 	BuildClientOrderID(namespace string, orderID int64, clientID string, randomize bool) string
 }
-
-// ClientOrderIDCapability is an alias for callers that use the identifier
-// terminology already present in normalized order data.
-type ClientOrderIDCapability = ClientOrderCapability
 
 // GetClientOrderCapability returns the optional adapter capability.
 func GetClientOrderCapability(exchange interface{}) ClientOrderCapability {
@@ -36,21 +34,26 @@ func BuildClientOrderID(exchange interface{}, namespace string, orderID int64, c
 	return capability.BuildClientOrderID(namespace, orderID, clientID, randomize), true
 }
 
-// BuildLegacyClientOrderID preserves the pre-capability format for callers
-// that do not have an adapter instance yet. Exchange-specific layouts remain
-// owned by this boundary rather than being reconstructed by consumers.
-func BuildLegacyClientOrderID(exchangeName, namespace string, orderID int64, clientID string, randomize bool) string {
-	if exchangeName == "okx" {
-		randNum := 0
-		if randomize {
-			randNum = rand.Intn(10000)
-		}
-		return fmt.Sprintf("%s%012d%04d", hashClientOrderNamespace(namespace), orderID, randNum)
-	}
+// BuildHashedClientOrderID returns prefix + 6 char namespace hash + 12 digit order id + 4 digit random.
+func BuildHashedClientOrderID(prefix, namespace string, orderID int64, randomize bool) string {
+	randNum := 0
 	if randomize {
-		return fmt.Sprintf("%s_%d_%d_%s", namespace, orderID, rand.Intn(1000), clientID)
+		randNum = rand.Intn(10000)
 	}
-	return fmt.Sprintf("%s_%d_%s", namespace, orderID, clientID)
+	return fmt.Sprintf("%s%s%012d%04d", prefix, hashClientOrderNamespace(namespace), orderID, randNum)
+}
+
+// ParseHashedClientOrderID returns the order id of a client id built by BuildHashedClientOrderID (0 when
+// the namespace differs or the id is malformed).
+func ParseHashedClientOrderID(botName, clientID string) int64 {
+	if botName == "" || len(clientID) < 18 || !strings.HasPrefix(clientID, hashClientOrderNamespace(botName)) {
+		return 0
+	}
+	id, err := strconv.ParseInt(clientID[6:18], 10, 64)
+	if err != nil || id <= 0 {
+		return 0
+	}
+	return id
 }
 
 func hashClientOrderNamespace(value string) string {

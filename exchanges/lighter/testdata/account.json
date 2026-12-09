@@ -1,0 +1,93 @@
+{
+ "code": 200,
+ "accounts": [
+  {
+   "code": 0,
+   "account_type": 0,
+   "index": 242,
+   "l1_address": "0x2Ba553d9F990a3B66b03b2dC0D030dfC1c061036",
+   "cancel_all_time": 0,
+   "total_order_count": 0,
+   "total_isolated_order_count": 0,
+   "pending_order_count": 0,
+   "available_balance": "1968948.908294",
+   "status": 1,
+   "collateral": "3309363.637652",
+   "transaction_time": 1796704617478118,
+   "account_trading_mode": 0,
+   "account_index": 242,
+   "name": "",
+   "description": "",
+   "can_invite": true,
+   "referral_points_percentage": "",
+   "can_rfq": true,
+   "agent_enabled": false,
+   "created_at": 0,
+   "positions": [
+    {
+     "market_id": 0,
+     "symbol": "ETH",
+     "initial_margin_fraction": "2.00",
+     "open_order_count": 0,
+     "pending_order_count": 0,
+     "position_tied_order_count": 0,
+     "sign": 1,
+     "position": "1498.4677",
+     "avg_entry_price": "1443.05",
+     "position_value": "2160280.944382",
+     "unrealized_pnl": "-2077.115944",
+     "realized_pnl": "0.000000",
+     "liquidation_price": "0",
+     "total_funding_paid_out": "-116.848569",
+     "margin_mode": 0,
+     "margin_set_flag": 1,
+     "allocated_margin": "0.000000"
+    }
+   ],
+   "assets": [
+    {
+     "symbol": "LIT",
+     "asset_id": 2,
+     "balance": "569259.09972931",
+     "locked_balance": "0.00000000",
+     "margin_mode": "disabled",
+     "margin_balance": "0.00000000",
+     "multiplier": "1.000000000000000000"
+    },
+    {
+     "symbol": "USDC",
+     "asset_id": 3,
+     "balance": "10601.41773958805",
+     "locked_balance": "0.000000",
+     "margin_mode": "disabled",
+     "margin_balance": "3309363.637652102719",
+     "multiplier": "1.000000000000000000"
+    }
+   ],
+   "total_asset_value": "2847384.8545760005",
+   "cross_asset_value": "2847384.8545760005",
+   "cross_initial_margin_requirement": "878435.946282",
+   "cross_maintenance_margin_requirement": "487044.578504",
+   "approved_integrators": [
+    {
+     "account_index": 721785,
+     "name": "Insilico",
+     "max_perps_taker_fee": 100,
+     "max_perps_maker_fee": 100,
+     "max_spot_taker_fee": 100,
+     "max_spot_maker_fee": 100,
+     "approval_expiry": 2094396511265
+    },
+    {
+     "account_index": 281474976496476,
+     "name": "Lighter",
+     "max_perps_taker_fee": 1000,
+     "max_perps_maker_fee": 1000,
+     "max_spot_taker_fee": 10000,
+     "max_spot_maker_fee": 10000,
+     "approval_expiry": 1819028928109
+    }
+   ]
+  }
+ ]
+}

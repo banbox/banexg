@@ -1,0 +1,31 @@
+{
+ "code": "200000",
+ "data": [
+  {
+   "sequence": 1707992727046,
+   "symbol": "XBTUSDTM",
+   "side": "sell",
+   "size": 21,
+   "tradeId": "1784299761369",
+   "price": "67153",
+   "bestBidPrice": "67153",
+   "bestBidSize": 2767,
+   "bestAskPrice": "67153.1",
+   "bestAskSize": 5368,
+   "ts": 1729163466659000000
+  },
+  {
+   "sequence": 1697895166299,
+   "symbol": "XBTUSDM",
+   "side": "sell",
+   "size": 1956,
+   "tradeId": "1697901245065",
+   "price": "67145.2",
+   "bestBidPrice": "67135.3",
+   "bestBidSize": 1,
+   "bestAskPrice": "67135.8",
+   "bestAskSize": 3,
+   "ts": 1729163445340000000
+  }
+ ]
+}

@@ -1,0 +1,16 @@
+{
+ "account_blocked": false,
+ "account_number": "PALPACA_123",
+ "buying_power": "245432.61",
+ "cash": "122086.5",
+ "currency": "USD",
+ "equity": "123346.11",
+ "id": "1d9eed04-be39-4e01-9b84-a48ac5bbafcf",
+ "long_market_value": "1259.61",
+ "multiplier": "2",
+ "portfolio_value": "123346.11",
+ "short_market_value": "0",
+ "shorting_enabled": true,
+ "status": "ACTIVE",
+ "trading_blocked": false
+}

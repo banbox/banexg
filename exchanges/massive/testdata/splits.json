@@ -1,0 +1,8 @@
+{
+  "request_id": 1,
+  "results": [
+    {"adjustment_type": "forward_split", "execution_date": "2020-08-31", "historical_adjustment_factor": 0.25, "id": "E1", "split_from": 1, "split_to": 4, "ticker": "AAPL"},
+    {"adjustment_type": "reverse_split", "execution_date": "2021-03-01", "historical_adjustment_factor": 10, "id": "E2", "split_from": 10, "split_to": 1, "ticker": "AAPL"}
+  ],
+  "status": "OK"
+}

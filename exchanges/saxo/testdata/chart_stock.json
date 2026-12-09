@@ -1,0 +1,24 @@
+{
+ "ChartInfo": {
+  "ExchangeId": "NASDAQ",
+  "Horizon": 1440
+ },
+ "Data": [
+  {
+   "Time": "2025-03-03T00:00:00.000000Z",
+   "Open": 239,
+   "High": 242,
+   "Low": 238.5,
+   "Close": 240,
+   "Volume": 1234567
+  },
+  {
+   "Time": "2025-03-04T00:00:00.000000Z",
+   "Open": 240,
+   "High": 243,
+   "Low": 239,
+   "Close": 242,
+   "Volume": 2345678
+  }
+ ]
+}

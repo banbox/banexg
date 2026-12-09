@@ -1,0 +1,1 @@
+[{"symbol":"BTCUSDT","brackets":[{"bracket":"1","initialLeverage":"200","notionalCap":"400","notionalFloor":"0","maintMarginRatio":"0.0025","cum":"0.0"},{"bracket":"2","initialLeverage":"150","notionalCap":"300000","notionalFloor":"400","maintMarginRatio":"0.0033","cum":"1.0"}]}]

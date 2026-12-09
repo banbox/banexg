@@ -1,0 +1,29 @@
+{
+ "ctidTraderAccountId": 42,
+ "symbol": [
+  {
+   "symbolId": 1,
+   "symbolName": "EURUSD",
+   "enabled": true,
+   "baseAssetId": 1,
+   "quoteAssetId": 2,
+   "symbolCategoryId": 10
+  },
+  {
+   "symbolId": 2,
+   "symbolName": "XAUUSD",
+   "enabled": true,
+   "baseAssetId": 3,
+   "quoteAssetId": 2,
+   "symbolCategoryId": 11
+  },
+  {
+   "symbolId": 3,
+   "symbolName": "EURUSD.r",
+   "enabled": false,
+   "baseAssetId": 1,
+   "quoteAssetId": 2,
+   "symbolCategoryId": 10
+  }
+ ]
+}

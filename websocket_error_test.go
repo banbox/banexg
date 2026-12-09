@@ -5,13 +5,13 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
 
 	"github.com/banbox/banexg/errs"
 	"github.com/gorilla/websocket"
-	"github.com/sasha-s/go-deadlock"
 )
 
 func TestCheckWsErrorDoesNotExposeNativePayload(t *testing.T) {
@@ -25,7 +25,7 @@ func TestWebSocketReconnectBackoff(t *testing.T) {
 	attempts := 0
 	waits := make([]time.Duration, 0, 5)
 	ws := &WebSocket{
-		lock: &deadlock.RWMutex{},
+		lock: &sync.RWMutex{},
 		dial: func() (*websocket.Conn, error) {
 			attempts++
 			if attempts < 6 {
@@ -73,7 +73,7 @@ func TestWebSocketInitialDialFailsFast(t *testing.T) {
 
 func TestWebSocketCloseStopsReconnectWait(t *testing.T) {
 	ws := &WebSocket{
-		lock: &deadlock.RWMutex{},
+		lock: &sync.RWMutex{},
 		stop: make(chan struct{}),
 		dial: func() (*websocket.Conn, error) {
 			return nil, errors.New("offline")
@@ -109,7 +109,7 @@ func TestWebSocketCloseDuringDialDoesNotReviveConnection(t *testing.T) {
 	started := make(chan struct{})
 	release := make(chan struct{})
 	ws := &WebSocket{
-		lock: &deadlock.RWMutex{},
+		lock: &sync.RWMutex{},
 		stop: make(chan struct{}),
 		dial: func() (*websocket.Conn, error) {
 			close(started)
@@ -191,7 +191,7 @@ func TestWsClientWriteDoesNotStopReconnect(t *testing.T) {
 	waiting := make(chan struct{}, 1)
 	release := make(chan struct{})
 	ws := &WebSocket{
-		lock: &deadlock.RWMutex{},
+		lock: &sync.RWMutex{},
 		stop: make(chan struct{}),
 		dial: func() (*websocket.Conn, error) {
 			return nil, errors.New("offline")
@@ -203,7 +203,7 @@ func TestWsClientWriteDoesNotStopReconnect(t *testing.T) {
 		},
 	}
 	conn := &AsyncConn{WsConn: ws, send: make(chan *wsWrite, 2), control: make(chan int, 2)}
-	e := &Exchange{WSClients: make(map[string]*WsClient)}
+	e := &Exchange{WsHub: WsHub{WSClients: make(map[string]*WsClient)}}
 	client := &WsClient{Exg: e, Key: "test", LogURL: "ws://test", conns: map[int]*AsyncConn{0: conn}}
 	e.WSClients[client.Key] = client
 
@@ -249,7 +249,7 @@ func TestWsClientWriteDoesNotStopReconnect(t *testing.T) {
 func TestDisconnectOldConnKeepsReplacement(t *testing.T) {
 	oldConn := &websocket.Conn{}
 	replacement := &websocket.Conn{}
-	ws := &WebSocket{lock: &deadlock.RWMutex{}, conn: replacement, ready: true, generation: 2}
+	ws := &WebSocket{lock: &sync.RWMutex{}, conn: replacement, ready: true, generation: 2}
 	if err := ws.disconnectIfCurrent(oldConn); err != nil {
 		t.Fatal(err)
 	}
@@ -265,7 +265,7 @@ func TestDisconnectOldConnKeepsReplacement(t *testing.T) {
 }
 
 func TestWebSocketRecoveryReadiness(t *testing.T) {
-	ws := &WebSocket{lock: &deadlock.RWMutex{}, conn: &websocket.Conn{}, generation: 1}
+	ws := &WebSocket{lock: &sync.RWMutex{}, conn: &websocket.Conn{}, generation: 1}
 	conn := &AsyncConn{WsConn: ws, send: make(chan *wsWrite, 2)}
 	client := &WsClient{}
 	if err := client.WriteRaw(conn, []byte("business")); err == nil {
@@ -295,7 +295,7 @@ func TestWebSocketRecoveryReadiness(t *testing.T) {
 func TestStaleRecoveryWriteDoesNotUseReplacement(t *testing.T) {
 	oldConn := &websocket.Conn{}
 	replacement := &websocket.Conn{}
-	ws := &WebSocket{lock: &deadlock.RWMutex{}, conn: oldConn, generation: 1}
+	ws := &WebSocket{lock: &sync.RWMutex{}, conn: oldConn, generation: 1}
 	conn := &AsyncConn{WsConn: ws, send: make(chan *wsWrite, 1)}
 	client := &WsClient{}
 	if err := client.WriteRecovery(conn, map[string]string{"op": "login"}, nil); err != nil {
@@ -340,7 +340,7 @@ func TestWebSocketRecoveryTimeoutDisconnectsGeneration(t *testing.T) {
 		t.Fatal(err)
 	}
 	<-serverConn
-	ws := &WebSocket{lock: &deadlock.RWMutex{}, conn: clientConn, generation: 1}
+	ws := &WebSocket{lock: &sync.RWMutex{}, conn: clientConn, generation: 1}
 	ws.deferReady(time.Millisecond)
 	deadline := time.Now().Add(250 * time.Millisecond)
 	for ws.isConnected() && time.Now().Before(deadline) {
@@ -373,7 +373,7 @@ func TestWebSocketWriteFailureDisconnectsGeneration(t *testing.T) {
 		t.Fatal(err)
 	}
 	<-serverConn
-	ws := &WebSocket{lock: &deadlock.RWMutex{}, conn: clientConn, ready: true, generation: 1,
+	ws := &WebSocket{lock: &sync.RWMutex{}, conn: clientConn, ready: true, generation: 1,
 		stop: make(chan struct{})}
 	conn := &AsyncConn{WsConn: ws, send: make(chan *wsWrite, 1), control: make(chan int, 1)}
 	client := &WsClient{LogURL: wsURL, conns: map[int]*AsyncConn{0: conn}}
@@ -404,7 +404,7 @@ func TestPermanentWebSocketErrorClassification(t *testing.T) {
 }
 
 func TestWsCheckerStartsOnceAndStops(t *testing.T) {
-	e := &Exchange{wsCheckStop: make(chan struct{})}
+	e := &Exchange{WsHub: WsHub{wsCheckStop: make(chan struct{})}}
 	var calls atomic.Int32
 	done := make(chan struct{})
 	e.CheckWsTimeout = func() {
@@ -431,7 +431,7 @@ func TestWsCheckerStartsOnceAndStops(t *testing.T) {
 }
 
 func TestWSClientRegistryConditionalDelete(t *testing.T) {
-	e := &Exchange{WSClients: make(map[string]*WsClient)}
+	e := &Exchange{WsHub: WsHub{WSClients: make(map[string]*WsClient)}}
 	oldClient := &WsClient{Exg: e, Key: "same-key"}
 	newClient := &WsClient{Exg: e, Key: "same-key"}
 	e.WSClients[oldClient.Key] = newClient
@@ -490,7 +490,7 @@ func TestCheckWsErrorUsesExchangeMapper(t *testing.T) {
 		func(_ int, _ string) *errs.Error {
 			return errs.NewMsg(errs.CodeParamInvalid, "bad request")
 		})
-	if err == nil || err.Code != errs.CodeParamInvalid || err.BizCode != 0 {
+	if err == nil || err.Code != errs.CodeParamInvalid {
 		t.Fatalf("expected mapped websocket error, got %v", err)
 	}
 }

@@ -1,0 +1,8 @@
+{
+ "x-ratelimit-appday-limit": "10000000",
+ "x-ratelimit-appday-remaining": "9997487",
+ "x-ratelimit-appday-reset": "73415",
+ "x-ratelimit-refdataexchangesminute-limit": "60",
+ "x-ratelimit-refdataexchangesminute-remaining": "0",
+ "x-ratelimit-refdataexchangesminute-reset": "21"
+}

@@ -1,0 +1,26 @@
+{
+ "Sessions": [
+  {
+   "StartTime": "2025-03-03T09:00:00Z",
+   "EndTime": "2025-03-03T14:30:00Z",
+   "State": "PreMarket"
+  },
+  {
+   "StartTime": "2025-03-03T14:30:00Z",
+   "EndTime": "2025-03-03T21:00:00Z",
+   "State": "AutomatedTrading"
+  },
+  {
+   "StartTime": "2025-03-03T21:00:00Z",
+   "EndTime": "2025-03-04T01:00:00Z",
+   "State": "PostMarket"
+  },
+  {
+   "StartTime": "2025-03-04T01:00:00Z",
+   "EndTime": "2025-03-04T09:00:00Z",
+   "State": "Closed"
+  }
+ ],
+ "TimeZone": 4,
+ "TimeZoneAbbreviation": "EST"
+}

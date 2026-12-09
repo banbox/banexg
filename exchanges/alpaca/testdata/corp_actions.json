@@ -1,0 +1,68 @@
+{
+ "corporate_actions": {
+  "forward_splits": [
+   {
+    "cusip": "816851109",
+    "ex_date": "2023-08-22",
+    "id": "189bd849",
+    "new_rate": 2,
+    "old_rate": 1,
+    "payable_date": "2023-08-21",
+    "process_date": "2023-08-22",
+    "record_date": "2023-08-14",
+    "symbol": "AAPL"
+   }
+  ],
+  "reverse_splits": [
+   {
+    "ex_date": "2023-08-24",
+    "id": "913de862",
+    "new_cusip": "60879E200",
+    "new_rate": 1,
+    "old_cusip": "60879E101",
+    "old_rate": 50,
+    "process_date": "2023-08-24",
+    "record_date": "2023-08-24",
+    "symbol": "AAPL"
+   }
+  ],
+  "stock_dividends": [
+   {
+    "cusip": "605015106",
+    "ex_date": "2023-05-19",
+    "id": "3ae94c30",
+    "payable_date": "2023-05-05",
+    "process_date": "2023-05-19",
+    "rate": 0.05,
+    "record_date": "2023-05-22",
+    "symbol": "AAPL"
+   }
+  ],
+  "cash_dividends": [
+   {
+    "cusip": "319829107",
+    "ex_date": "2023-05-04",
+    "foreign": false,
+    "id": "11cfd108",
+    "payable_date": "2023-05-19",
+    "process_date": "2023-05-19",
+    "rate": 0.125,
+    "record_date": "2023-05-05",
+    "special": false,
+    "symbol": "AAPL"
+   }
+  ],
+  "spin_offs": [
+   {
+    "ex_date": "2023-08-15",
+    "id": "82e602f6",
+    "new_rate": 1,
+    "new_symbol": "SRM",
+    "process_date": "2023-08-15",
+    "source_rate": 19.35,
+    "source_symbol": "AAPL"
+   }
+  ]
+ },
+ "next_page_token": null
+}

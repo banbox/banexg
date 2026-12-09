@@ -1,0 +1,131 @@
+{
+ "_source": "edgex-golang-sdk v2.0.0 (github.com/edgex-Tech/edgex-golang-sdk) driven against a local fake server with testdata/metadata.json; l2Signature cross-checked byte for byte with edgex-python-sdk (eth-account 0.14, signature without 0x prefix); HMAC checked with both SDKs. Key below is a throwaway test key.",
+ "signerKey": "d61cf02e44a1134dda4e754fbd3ef26a4e7c3a925dd2f20153c4188b7320c4e2",
+ "signerAddress": "0x59f09b1c99f60b37a214C10A5c41300E7538DA62",
+ "accountId": "543429922991899150",
+ "apiKey": "test-key",
+ "passphrase": "test-pass",
+ "secret": "test-secret",
+ "orders": [
+  {
+   "contract": "30000001",
+   "side": "BUY",
+   "type": "LIMIT",
+   "price": "47000.5",
+   "size": "0.012",
+   "l2Price": "47000.5",
+   "reduceOnly": false,
+   "clientOrderId": "demo-order-001",
+   "expireTime": "1893456000000",
+   "expect": {
+    "l2Nonce": "1496226471",
+    "l2Value": "564.006",
+    "l2LimitFee": "1",
+    "l2ExpireTime": "1894147200000",
+    "l2Signature": "0x274fb86d9dd69f3a2a3bc82e73df0f72da675305ae94f1dc17d9b8927248cd911d496b5bb71ff62dd648430b7353e293b8ea53821d7f52c7eb89bd80a9d30e341b"
+   }
+  },
+  {
+   "contract": "30000002",
+   "side": "SELL",
+   "type": "LIMIT",
+   "price": "2500.55",
+   "size": "1.5",
+   "l2Price": "2500.55",
+   "reduceOnly": true,
+   "clientOrderId": "demo-order-003",
+   "expireTime": "1893456000000",
+   "expect": {
+    "l2Nonce": "3530809682",
+    "l2Value": "3750.825",
+    "l2LimitFee": "2",
+    "l2ExpireTime": "1894147200000",
+    "l2Signature": "0xfba58986ce9632f8b30980a470c2d69ddbd9bbad479faebcfd6e694f016b1d8c54f2e1ea160681514c6b5a115e78bd229921a9c0ce641102a408d174e1b89d7f1b"
+   }
+  },
+  {
+   "contract": "30000001",
+   "side": "BUY",
+   "type": "MARKET",
+   "price": "0",
+   "size": "0.002",
+   "l2Price": "475745.5",
+   "reduceOnly": false,
+   "clientOrderId": "demo-order-002",
+   "expireTime": "1893456000000",
+   "expect": {
+    "l2Nonce": "1603178424",
+    "l2Value": "951.491",
+    "l2LimitFee": "1",
+    "l2ExpireTime": "1894147200000",
+    "l2Signature": "0x180b90486076d4d1f2fbce36863946e2a18b029c6dc93721e8b980876a30185147e5c36d1de9929164c0305e7b04b21b711c7e2545817ea7ea740d1530d14e311c"
+   }
+  }
+ ],
+ "requests": [
+  {
+   "method": "POST",
+   "path": "/api/v2/private/order/createOrder",
+   "query": "",
+   "body": "{\"accountId\":\"543429922991899150\",\"clientOrderId\":\"demo-order-001\",\"contractId\":\"30000001\",\"expireTime\":\"1893456000000\",\"l2ExpireTime\":\"1894147200000\",\"l2LimitFee\":\"1\",\"l2Nonce\":\"1496226471\",\"l2Signature\":\"0x274fb86d9dd69f3a2a3bc82e73df0f72da675305ae94f1dc17d9b8927248cd911d496b5bb71ff62dd648430b7353e293b8ea53821d7f52c7eb89bd80a9d30e341b\",\"l2Size\":\"0.012\",\"l2Value\":\"564.006\",\"price\":\"47000.5\",\"reduceOnly\":false,\"side\":\"BUY\",\"size\":\"0.012\",\"timeInForce\":\"GOOD_TIL_CANCEL\",\"type\":\"LIMIT\"}",
+   "timestamp": "1796709433421",
+   "signature": "77589511f148c48abd67a818cb4a2aa3a69f6a5866847ddc1de025b9048e4652"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v2/private/order/createOrder",
+   "query": "",
+   "body": "{\"accountId\":\"543429922991899150\",\"clientOrderId\":\"demo-order-003\",\"contractId\":\"30000002\",\"expireTime\":\"1893456000000\",\"l2ExpireTime\":\"1894147200000\",\"l2LimitFee\":\"2\",\"l2Nonce\":\"3530809682\",\"l2Signature\":\"0xfba58986ce9632f8b30980a470c2d69ddbd9bbad479faebcfd6e694f016b1d8c54f2e1ea160681514c6b5a115e78bd229921a9c0ce641102a408d174e1b89d7f1b\",\"l2Size\":\"1.5\",\"l2Value\":\"3750.825\",\"price\":\"2500.55\",\"reduceOnly\":true,\"side\":\"SELL\",\"size\":\"1.5\",\"timeInForce\":\"GOOD_TIL_CANCEL\",\"type\":\"LIMIT\"}",
+   "timestamp": "1796709433421",
+   "signature": "b59d2b431ff1bf6075baef7275eabe5ae5a4538caa9e9f19153aab7d1d6674d8"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v2/private/order/createOrder",
+   "query": "",
+   "body": "{\"accountId\":\"543429922991899150\",\"clientOrderId\":\"demo-order-002\",\"contractId\":\"30000001\",\"expireTime\":\"1893456000000\",\"l2ExpireTime\":\"1894147200000\",\"l2LimitFee\":\"1\",\"l2Nonce\":\"1603178424\",\"l2Signature\":\"0x180b90486076d4d1f2fbce36863946e2a18b029c6dc93721e8b980876a30185147e5c36d1de9929164c0305e7b04b21b711c7e2545817ea7ea740d1530d14e311c\",\"l2Size\":\"0.002\",\"l2Value\":\"951.491\",\"price\":\"0\",\"reduceOnly\":false,\"side\":\"BUY\",\"size\":\"0.002\",\"timeInForce\":\"IMMEDIATE_OR_CANCEL\",\"type\":\"MARKET\"}",
+   "timestamp": "1796709433422",
+   "signature": "7e9cc698ebeb462d7eddcb38ff08733a8fc858fe72d8b8871def2522ec2e6749"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v2/private/account/getAccountAsset",
+   "query": "accountId=543429922991899150",
+   "body": "",
+   "timestamp": "1796709433422",
+   "signature": "ea23efa2de80aac299534fe689e2848e41a5e0bb7865e410152dd413e196935b"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v2/private/order/getActiveOrderPage",
+   "query": "accountId=543429922991899150&filterContractIdList=30000001%2C30000002&size=50",
+   "body": "",
+   "timestamp": "1796709433422",
+   "signature": "df4d478c2ad07d0169ea343975c5b802deed457d94ebbe3d3208e5cc530d945e"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v2/private/order/cancelOrderById",
+   "query": "",
+   "body": "{\"accountId\":\"543429922991899150\",\"orderIdList\":[\"123456\"]}",
+   "timestamp": "1796709433422",
+   "signature": "7d93b3f9e7c7eb30ce4b68b99fe771aaf10a331bf75893182fe3f7dc94acc875"
+  },
+  {
+   "method": "POST",
+   "path": "/api/v2/private/order/cancelAllOrder",
+   "query": "",
+   "body": "{\"accountId\":\"543429922991899150\",\"filterContractIdList\":[\"30000001\"]}",
+   "timestamp": "1796709433422",
+   "signature": "4fc4093f84ee25e114635a08c2911ba66d936129b9ca1aca142fbab705826c7b"
+  },
+  {
+   "method": "GET",
+   "path": "/api/v2/private/account/getAccountAsset",
+   "query": "accountId=543429922991899150",
+   "body": "",
+   "timestamp": "1796709433422",
+   "signature": "ea23efa2de80aac299534fe689e2848e41a5e0bb7865e410152dd413e196935b"
+  }
+ ]
+}

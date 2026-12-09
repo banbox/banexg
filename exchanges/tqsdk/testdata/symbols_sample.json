@@ -1,0 +1,469 @@
+{
+ "CZCE.SR701": {
+  "class": "FUTURE",
+  "instrument_id": "CZCE.SR701",
+  "exchange_id": "CZCE",
+  "ins_id": "SR701",
+  "ins_name": "白糖2701",
+  "ins_name_wh": "白糖2701",
+  "volume_multiple": 10,
+  "price_tick": 1,
+  "price_decs": 0,
+  "sort_key": 260,
+  "expired": false,
+  "py": "bt,baitang",
+  "py_wh": "bt,baitang",
+  "product_id": "SR",
+  "product_short_name": "白糖",
+  "product_short_name_wh": "白糖",
+  "delivery_year": 2027,
+  "delivery_month": 1,
+  "expire_datetime": 1799996400.0,
+  "last_price": 5103.0,
+  "pre_volume": 297229,
+  "open_interest": 372590,
+  "settlement_price": "-",
+  "max_market_order_volume": 200,
+  "max_limit_order_volume": 1000,
+  "min_market_order_volume": 1,
+  "min_limit_order_volume": 1,
+  "open_max_market_order_volume": 200,
+  "open_max_limit_order_volume": 1000,
+  "open_min_market_order_volume": 1,
+  "open_min_limit_order_volume": 1,
+  "close_max_market_order_volume": 200,
+  "close_max_limit_order_volume": 1000,
+  "close_min_market_order_volume": 1,
+  "close_min_limit_order_volume": 1,
+  "margin": 3080.3999999999996,
+  "commission": 2.0,
+  "mmsa": 0,
+  "trading_time": {
+   "day": [
+    [
+     "09:00:00",
+     "10:15:00"
+    ],
+    [
+     "10:30:00",
+     "11:30:00"
+    ],
+    [
+     "13:30:00",
+     "15:00:00"
+    ]
+   ],
+   "night": [
+    [
+     "21:00:00",
+     "23:00:00"
+    ]
+   ]
+  },
+  "position_limit": 75158
+ },
+ "CZCE.SR703": {
+  "class": "FUTURE",
+  "instrument_id": "CZCE.SR703",
+  "exchange_id": "CZCE",
+  "ins_id": "SR703",
+  "ins_name": "白糖2703",
+  "ins_name_wh": "白糖2703",
+  "volume_multiple": 10,
+  "price_tick": 1,
+  "price_decs": 0,
+  "sort_key": 260,
+  "expired": false,
+  "py": "bt,baitang",
+  "py_wh": "bt,baitang",
+  "product_id": "SR",
+  "product_short_name": "白糖",
+  "product_short_name_wh": "白糖",
+  "delivery_year": 2027,
+  "delivery_month": 3,
+  "expire_datetime": 1804834800.0,
+  "last_price": 5130.0,
+  "pre_volume": 133725,
+  "open_interest": 169302,
+  "settlement_price": "-",
+  "max_market_order_volume": 200,
+  "max_limit_order_volume": 1000,
+  "min_market_order_volume": 1,
+  "min_limit_order_volume": 1,
+  "open_max_market_order_volume": 200,
+  "open_max_limit_order_volume": 1000,
+  "open_min_market_order_volume": 1,
+  "open_min_limit_order_volume": 1,
+  "close_max_market_order_volume": 200,
+  "close_max_limit_order_volume": 1000,
+  "close_min_market_order_volume": 1,
+  "close_min_limit_order_volume": 1,
+  "margin": 3080.3999999999996,
+  "commission": 2.0,
+  "mmsa": 0,
+  "trading_time": {
+   "day": [
+    [
+     "09:00:00",
+     "10:15:00"
+    ],
+    [
+     "10:30:00",
+     "11:30:00"
+    ],
+    [
+     "13:30:00",
+     "15:00:00"
+    ]
+   ],
+   "night": [
+    [
+     "21:00:00",
+     "23:00:00"
+    ]
+   ]
+  },
+  "position_limit": 34007
+ },
+ "CZCE.SR705": {
+  "class": "FUTURE",
+  "instrument_id": "CZCE.SR705",
+  "exchange_id": "CZCE",
+  "ins_id": "SR705",
+  "ins_name": "白糖2705",
+  "ins_name_wh": "白糖2705",
+  "volume_multiple": 10,
+  "price_tick": 1,
+  "price_decs": 0,
+  "sort_key": 260,
+  "expired": false,
+  "py": "bt,baitang",
+  "py_wh": "bt,baitang",
+  "product_id": "SR",
+  "product_short_name": "白糖",
+  "product_short_name_wh": "白糖",
+  "delivery_year": 2027,
+  "delivery_month": 5,
+  "expire_datetime": 1810710000.0,
+  "last_price": 5151.0,
+  "pre_volume": 194971,
+  "open_interest": 325353,
+  "settlement_price": "-",
+  "max_market_order_volume": 200,
+  "max_limit_order_volume": 1000,
+  "min_market_order_volume": 1,
+  "min_limit_order_volume": 1,
+  "open_max_market_order_volume": 200,
+  "open_max_limit_order_volume": 1000,
+  "open_min_market_order_volume": 1,
+  "open_min_limit_order_volume": 1,
+  "close_max_market_order_volume": 200,
+  "close_max_limit_order_volume": 1000,
+  "close_min_market_order_volume": 1,
+  "close_min_limit_order_volume": 1,
+  "margin": 3080.3999999999996,
+  "commission": 2.0,
+  "mmsa": 0,
+  "trading_time": {
+   "day": [
+    [
+     "09:00:00",
+     "10:15:00"
+    ],
+    [
+     "10:30:00",
+     "11:30:00"
+    ],
+    [
+     "13:30:00",
+     "15:00:00"
+    ]
+   ],
+   "night": [
+    [
+     "21:00:00",
+     "23:00:00"
+    ]
+   ]
+  },
+  "position_limit": 63394
+ },
+ "CZCE.SR709": {
+  "class": "FUTURE",
+  "instrument_id": "CZCE.SR709",
+  "exchange_id": "CZCE",
+  "ins_id": "SR709",
+  "ins_name": "白糖2709",
+  "ins_name_wh": "白糖2709",
+  "volume_multiple": 10,
+  "price_tick": 1,
+  "price_decs": 0,
+  "sort_key": 260,
+  "expired": false,
+  "py": "bt,baitang",
+  "py_wh": "bt,baitang",
+  "product_id": "SR",
+  "product_short_name": "白糖",
+  "product_short_name_wh": "白糖",
+  "delivery_year": 2027,
+  "delivery_month": 9,
+  "expire_datetime": 1820905200.0,
+  "last_price": 5206.0,
+  "pre_volume": 14439,
+  "open_interest": 42573,
+  "settlement_price": "-",
+  "max_market_order_volume": 200,
+  "max_limit_order_volume": 1000,
+  "min_market_order_volume": 1,
+  "min_limit_order_volume": 1,
+  "open_max_market_order_volume": 200,
+  "open_max_limit_order_volume": 1000,
+  "open_min_market_order_volume": 1,
+  "open_min_limit_order_volume": 1,
+  "close_max_market_order_volume": 200,
+  "close_max_limit_order_volume": 1000,
+  "close_min_market_order_volume": 1,
+  "close_min_limit_order_volume": 1,
+  "margin": 3080.3999999999996,
+  "commission": 2.0,
+  "mmsa": 0,
+  "trading_time": {
+   "day": [
+    [
+     "09:00:00",
+     "10:15:00"
+    ],
+    [
+     "10:30:00",
+     "11:30:00"
+    ],
+    [
+     "13:30:00",
+     "15:00:00"
+    ]
+   ],
+   "night": [
+    [
+     "21:00:00",
+     "23:00:00"
+    ]
+   ]
+  },
+  "position_limit": 30000
+ },
+ "CZCE.SR709C6200": {
+  "class": "FUTURE_OPTION",
+  "instrument_id": "CZCE.SR709C6200",
+  "exchange_id": "CZCE",
+  "ins_id": "SR709C6200",
+  "ins_name": "SR709C6200",
+  "ins_name_wh": "SR709C6200",
+  "volume_multiple": 10,
+  "price_tick": 0.5,
+  "price_decs": 1,
+  "sort_key": 331,
+  "expired": false,
+  "product_id": "SRC",
+  "option_class": "CALL",
+  "strike_price": 6200,
+  "underlying_multiple": 1,
+  "product_short_name": "白糖期权",
+  "product_short_name_wh": "白糖期权",
+  "underlying_symbol": "CZCE.SR709",
+  "delivery_year": 2027,
+  "delivery_month": 9,
+  "expire_datetime": 1817967600.0,
+  "last_price": 35.5,
+  "pre_volume": 49,
+  "open_interest": 956,
+  "settlement_price": "-",
+  "max_market_order_volume": 5,
+  "max_limit_order_volume": 200,
+  "min_market_order_volume": 1,
+  "min_limit_order_volume": 1,
+  "open_max_market_order_volume": 5,
+  "open_max_limit_order_volume": 200,
+  "open_min_market_order_volume": 1,
+  "open_min_limit_order_volume": 1,
+  "close_max_market_order_volume": 5,
+  "close_max_limit_order_volume": 200,
+  "close_min_market_order_volume": 1,
+  "close_min_limit_order_volume": 1,
+  "trading_time": {
+   "day": [
+    [
+     "09:00:00",
+     "10:15:00"
+    ],
+    [
+     "10:30:00",
+     "11:30:00"
+    ],
+    [
+     "13:30:00",
+     "15:00:00"
+    ]
+   ],
+   "night": [
+    [
+     "21:00:00",
+     "23:00:00"
+    ]
+   ]
+  },
+  "position_limit": 30000
+ },
+ "KQ.m@CZCE.SR": {
+  "class": "FUTURE_CONT",
+  "instrument_id": "KQ.m@CZCE.SR",
+  "exchange_id": "KQ",
+  "ins_id": "m@CZCE.SR",
+  "ins_name": "白糖主连",
+  "ins_name_wh": "白糖主连",
+  "volume_multiple": 10,
+  "price_tick": 1,
+  "price_decs": 0,
+  "sort_key": 259,
+  "expired": false,
+  "py": "SRzl,btzl,baitangzl",
+  "py_wh": "SRzl,btzl,baitangzl",
+  "underlying_product": "CZCE.SR",
+  "underlying_symbol": "CZCE.SR701"
+ },
+ "KQ.i@CZCE.SR": {
+  "class": "FUTURE_INDEX",
+  "instrument_id": "KQ.i@CZCE.SR",
+  "exchange_id": "KQ",
+  "ins_id": "i@CZCE.SR",
+  "ins_name": "白糖指数",
+  "ins_name_wh": "白糖指数",
+  "volume_multiple": 10,
+  "price_tick": 1,
+  "price_decs": 0,
+  "sort_key": 258,
+  "expired": false,
+  "py": "SRzs,btzs,baitangzs",
+  "py_wh": "SRzs,btzs,baitangzs",
+  "underlying_product": "CZCE.SR",
+  "commission": 2.0,
+  "margin": 3080.3999999999996,
+  "trading_time": {
+   "day": [
+    [
+     "09:00:00",
+     "10:15:00"
+    ],
+    [
+     "10:30:00",
+     "11:30:00"
+    ],
+    [
+     "13:30:00",
+     "15:00:00"
+    ]
+   ],
+   "night": [
+    [
+     "21:00:00",
+     "23:00:00"
+    ]
+   ]
+  }
+ },
+ "KQ.m@SHFE.rb": {
+  "class": "FUTURE_CONT",
+  "instrument_id": "KQ.m@SHFE.rb",
+  "exchange_id": "KQ",
+  "ins_id": "m@SHFE.rb",
+  "ins_name": "螺纹主连",
+  "ins_name_wh": "螺纹主连",
+  "volume_multiple": 10,
+  "price_tick": 1,
+  "price_decs": 0,
+  "sort_key": 43,
+  "expired": false,
+  "py": "rbzl,lwzl,luowengzl",
+  "py_wh": "rbzl,lwzl,luowengzl",
+  "underlying_product": "SHFE.rb",
+  "underlying_symbol": "SHFE.rb2705"
+ },
+ "SHFE.rb1601": {
+  "class": "FUTURE",
+  "instrument_id": "SHFE.rb1601",
+  "exchange_id": "SHFE",
+  "ins_id": "rb1601",
+  "ins_name": "螺纹1601",
+  "volume_multiple": 10,
+  "price_tick": 1,
+  "price_decs": 0,
+  "sort_key": 38,
+  "expired": true,
+  "py": "lwg,luowengang",
+  "product_id": "rb",
+  "product_short_name": "螺纹",
+  "delivery_year": 2016,
+  "delivery_month": 1,
+  "expire_datetime": 1452841200.0,
+  "last_price": 0,
+  "pre_volume": 0,
+  "open_interest": 0,
+  "settlement_price": 0,
+  "max_market_order_volume": 0,
+  "max_limit_order_volume": 500,
+  "min_market_order_volume": 0,
+  "min_limit_order_volume": 1,
+  "margin": 2124.5,
+  "commission": 3.035,
+  "mmsa": 1,
+  "trading_time": {
+   "day": [
+    [
+     "09:00:00",
+     "10:15:00"
+    ],
+    [
+     "10:30:00",
+     "11:30:00"
+    ],
+    [
+     "13:30:00",
+     "15:00:00"
+    ]
+   ],
+   "night": [
+    [
+     "21:00:00",
+     "23:00:00"
+    ]
+   ]
+  },
+  "position_limit": 900
+ },
+ "CSI.000300": {
+  "class": "INDEX",
+  "instrument_id": "CSI.000300",
+  "exchange_id": "CSI",
+  "ins_id": "000300",
+  "ins_name": "沪深300指数",
+  "ins_name_wh": "沪深300指数",
+  "volume_multiple": 1,
+  "price_tick": 0.01,
+  "price_decs": 2,
+  "sort_key": 377,
+  "expired": false,
+  "trading_time": {
+   "day": [
+    [
+     "09:30:00",
+     "11:30:00"
+    ],
+    [
+     "13:00:00",
+     "15:00:00"
+    ]
+   ]
+  },
+  "product_short_name": "沪深300",
+  "product_short_name_wh": "沪深300"
+ }
+}

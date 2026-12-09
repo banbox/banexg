@@ -1,0 +1,98 @@
+{
+ "ctidTraderAccountId": 42,
+ "symbol": [
+  {
+   "symbolId": 1,
+   "digits": 5,
+   "pipPosition": 4,
+   "swapLong": -5.2,
+   "swapShort": 1.1,
+   "maxVolume": 10000000000,
+   "minVolume": 100000,
+   "stepVolume": 100000,
+   "lotSize": 10000000,
+   "swapCalculationType": 0,
+   "swapPeriod": 24,
+   "swapRollover3Days": 3,
+   "tradingMode": 0,
+   "scheduleTimeZone": "UTC",
+   "schedule": [
+    {
+     "startSecond": 86400,
+     "endSecond": 511200
+    }
+   ],
+   "holiday": [
+    {
+     "holidayId": 1,
+     "name": "Christmas",
+     "holidayDate": 20447,
+     "isRecurring": false,
+     "scheduleTimeZone": "UTC"
+    }
+   ]
+  },
+  {
+   "symbolId": 2,
+   "digits": 2,
+   "pipPosition": 1,
+   "swapLong": -3.5,
+   "swapShort": 0.5,
+   "maxVolume": 1000000,
+   "minVolume": 100,
+   "stepVolume": 100,
+   "lotSize": 10000,
+   "swapCalculationType": 1,
+   "swapPeriod": 24,
+   "swapRollover3Days": 3,
+   "tradingMode": 0,
+   "scheduleTimeZone": "UTC",
+   "schedule": [
+    {
+     "startSecond": 86400,
+     "endSecond": 511200
+    }
+   ],
+   "holiday": [
+    {
+     "holidayId": 1,
+     "name": "Christmas",
+     "holidayDate": 20447,
+     "isRecurring": false,
+     "scheduleTimeZone": "UTC"
+    }
+   ]
+  },
+  {
+   "symbolId": 3,
+   "digits": 5,
+   "pipPosition": 4,
+   "swapLong": 0,
+   "swapShort": 0,
+   "maxVolume": 10000000000,
+   "minVolume": 100000,
+   "stepVolume": 100000,
+   "lotSize": 10000000,
+   "swapCalculationType": 0,
+   "swapPeriod": 24,
+   "swapRollover3Days": 3,
+   "tradingMode": 0,
+   "scheduleTimeZone": "UTC",
+   "schedule": [
+    {
+     "startSecond": 86400,
+     "endSecond": 511200
+    }
+   ],
+   "holiday": [
+    {
+     "holidayId": 1,
+     "name": "Christmas",
+     "holidayDate": 20447,
+     "isRecurring": false,
+     "scheduleTimeZone": "UTC"
+    }
+   ]
+  }
+ ]
+}

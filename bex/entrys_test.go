@@ -2,14 +2,16 @@ package bex
 
 import (
 	"fmt"
-	"github.com/banbox/banexg/utils"
 	"testing"
+
+	"github.com/banbox/banexg"
+	"github.com/banbox/banexg/utils"
 )
 
 func getExchange(name string, param map[string]interface{}) map[string]interface{} {
 	args := utils.SafeParams(param)
 	local := make(map[string]interface{})
-	localpath := name + "/local.json"
+	localpath := "../exchanges/" + name + "/local.json"
 	err := utils.ReadJsonFile(localpath, &local, utils.JsonNumAuto)
 	if err != nil {
 		panic(fmt.Sprintf("read %s fail: %v", localpath, err))
@@ -23,7 +25,7 @@ func getExchange(name string, param map[string]interface{}) map[string]interface
 func TestNewExg(t *testing.T) {
 	exgName := "binance"
 	args := getExchange(exgName, nil)
-	exg, err := New(exgName, args)
+	exg, err := NewAs[banexg.BanExchange](exgName, args)
 	if err != nil {
 		panic(err)
 	}

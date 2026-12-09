@@ -1,0 +1,22 @@
+{
+ "AssetType": "Stock",
+ "DisplayAndFormat": {
+  "Currency": "USD",
+  "Decimals": 2,
+  "Description": "Apple Inc.",
+  "Format": "Normal",
+  "OrderDecimals": 2,
+  "Symbol": "AAPL:xnas"
+ },
+ "LastUpdated": "0001-01-01T00:00:00.000000Z",
+ "PriceSource": "NASDAQ",
+ "Quote": {
+  "Amount": 0,
+  "ErrorCode": "None",
+  "PriceSource": "NASDAQ",
+  "PriceSourceType": "Firm",
+  "PriceTypeAsk": "NoAccess",
+  "PriceTypeBid": "NoAccess"
+ },
+ "Uic": 211
+}

@@ -1,0 +1,6 @@
+{
+ "ErrorInfo": {
+  "ErrorCode": "PriceNotInTickSizeIncrements",
+  "Message": "Price is not in tick size increments"
+ }
+}

@@ -1,0 +1,15 @@
+{
+ "code": "200000",
+ "data": {
+  "accountEquity": 394.439280806,
+  "unrealisedPNL": 20.15278,
+  "marginBalance": 371.394298816,
+  "positionMargin": 102.20664159,
+  "orderMargin": 10.06002012,
+  "frozenFunds": 0.0,
+  "availableBalance": 290.326799096,
+  "currency": "USDT",
+  "riskRatio": 0.0065289525,
+  "maxWithdrawAmount": 290.326419096
+ }
+}

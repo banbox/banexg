@@ -2,14 +2,15 @@ package utils
 
 import (
 	"fmt"
-	"github.com/banbox/banexg/errs"
-	"github.com/banbox/banexg/log"
 	"os"
 	"path/filepath"
 	"runtime"
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/banbox/banexg/errs"
+	"github.com/banbox/banexg/log"
 )
 
 func WriteFile(path string, data []byte) error {

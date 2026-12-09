@@ -1,0 +1,44 @@
+{
+ "Data": [
+  {
+   "NetPositionBase": {
+    "AccountId": "1000INET",
+    "Amount": 100000,
+    "AssetType": "FxSpot",
+    "Uic": 21
+   },
+   "NetPositionId": "EURUSD_FxSpot",
+   "NetPositionView": {
+    "AverageOpenPrice": 1.05,
+    "CurrentPrice": 1.0519,
+    "Exposure": 100000,
+    "ProfitLossOnTrade": 190
+   }
+  },
+  {
+   "NetPositionBase": {
+    "AccountId": "1000INET",
+    "Amount": -10,
+    "AssetType": "Stock",
+    "Uic": 211
+   },
+   "NetPositionId": "AAPL_Stock",
+   "NetPositionView": {
+    "AverageOpenPrice": 245,
+    "CurrentPrice": 240,
+    "Exposure": -2400,
+    "ProfitLossOnTrade": 50
+   }
+  },
+  {
+   "NetPositionBase": {
+    "AccountId": "1000INET",
+    "Amount": 5,
+    "AssetType": "CfdOnStock",
+    "Uic": 999
+   },
+   "NetPositionId": "X_Cfd",
+   "NetPositionView": {}
+  }
+ ]
+}

@@ -1,0 +1,38 @@
+{
+ "Data": [
+  {
+   "AssetType": "FxSpot",
+   "Uic": 21,
+   "LastUpdated": "2025-03-03T10:00:00.500000Z",
+   "Quote": {
+    "Amount": 0,
+    "Ask": 1.0521,
+    "Bid": 1.0519,
+    "Mid": 1.052,
+    "DelayedByMinutes": 0,
+    "PriceTypeAsk": "Tradable",
+    "PriceTypeBid": "Tradable"
+   },
+   "MarketDepth": {
+    "Ask": [
+     1.0521,
+     1.0522
+    ],
+    "AskSize": [
+     1000000,
+     2000000
+    ],
+    "Bid": [
+     1.0519,
+     1.0518
+    ],
+    "BidSize": [
+     1500000,
+     500000
+    ],
+    "NoOfBids": 2,
+    "NoOfOffers": 2
+   }
+  }
+ ]
+}

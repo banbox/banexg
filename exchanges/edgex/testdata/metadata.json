@@ -1,0 +1,522 @@
+{
+ "code": "SUCCESS",
+ "data": {
+  "global": {
+   "appEnv": "mainnet",
+   "appName": "edgeX",
+   "appOnlySignOn": "https://pro.edgex.exchange",
+   "boosterRatio": "1",
+   "chainId": "0xd0f",
+   "chasePriceBoundRatio": "0.05",
+   "collateralCoinId": "1000",
+   "contractAddress": "0xeeb3fb05cca17745cbdf193a9b16537efb68fac8",
+   "demoSelfClaimAmount": "10000",
+   "demoSelfClaimEquityThreshold": "1000",
+   "fastWithdrawAccountId": "0",
+   "fastWithdrawAccountL2Key": "0x0",
+   "fastWithdrawMaxAmount": "0",
+   "fastWithdrawRegistryAddress": "0x0000000000000000000000000000000000000000",
+   "feeAccountId": "751487024678044377",
+   "fundingValidityPeriod": 86400,
+   "isolatedMarginSignPermission": "0x10",
+   "isolatedMarginSigner": "0x64895bC7F897b523399D2b73db0e382020a62Ecb",
+   "maintenanceReason": "",
+   "maxFundingRate": 12000,
+   "minTransferSize": "1",
+   "nativeChainId": "3343",
+   "perpVaultAddress": "0x48fc02c5bD34Af7086a5C70D4C59d18d10A557b5",
+   "poolAccountId": "0",
+   "poolAccountL2Key": "0x0",
+   "priceValidityPeriod": 86400,
+   "spotVaultAddress": "0x87E11A60e6FdDE29d86ce446aE06dDBc19D78E53",
+   "transferCoinId": "1000",
+   "transferLimitEnable": false,
+   "transferTokenAddress": "0x98d2919b9A214E6Fa5384AC81E6864bA686Ad74c",
+   "transferTokenDecimals": 6,
+   "twapMaxRuntime": "86400",
+   "twapMinRuntime": "300"
+  },
+  "coinList": [
+   {
+    "assetId": "0x2ce625e94458d39dd0bf3b45a843544dd4a14b8169045a3a3d15aa564b936c5",
+    "coinId": "1000",
+    "coinName": "USDC",
+    "iconUrl": "https://static.edgex.exchange/icons/coin/USDC.png",
+    "resolution": "0xf4240",
+    "showStepSize": "0.0001",
+    "stepSize": "0.000001"
+   },
+   {
+    "assetId": null,
+    "coinId": "1001",
+    "coinName": "BTC",
+    "iconUrl": "https://static.edgex.exchange/icons/coin/BTC.png",
+    "resolution": null,
+    "showStepSize": "0.001",
+    "stepSize": "0.001"
+   },
+   {
+    "assetId": null,
+    "coinId": "1002",
+    "coinName": "ETH",
+    "iconUrl": "https://static.edgex.exchange/icons/coin/ETH.png",
+    "resolution": null,
+    "showStepSize": "0.01",
+    "stepSize": "0.01"
+   },
+   {
+    "assetId": null,
+    "coinId": "1010",
+    "coinName": "SPY",
+    "iconUrl": "https://static.edgex.exchange/icons/coin/SPY.png",
+    "resolution": null,
+    "showStepSize": "0.001",
+    "stepSize": "0.001"
+   },
+   {
+    "assetId": null,
+    "coinId": "1162",
+    "coinName": "EUR",
+    "iconUrl": "https://static.edgex.exchange/icons/coin/EUR.png",
+    "resolution": null,
+    "showStepSize": "1",
+    "stepSize": "1"
+   }
+  ],
+  "contractList": [
+   {
+    "baseCoinId": "1001",
+    "contractId": "30000001",
+    "contractName": "BTCUSDC",
+    "defaultLeverage": "10",
+    "defaultMakerFeeRate": "0.0004",
+    "defaultTakerFeeRate": "0.00045",
+    "displayDigitMerge": "0.1,1,5,10",
+    "displayHotIcon": true,
+    "displayMaxLeverage": "100",
+    "displayMinLeverage": "1",
+    "displayNewIcon": false,
+    "enableBoosterCredit": true,
+    "enableDisplay": true,
+    "enableOpenPosition": true,
+    "enableTrade": true,
+    "fundingImpactMarginNotional": "10",
+    "fundingInterestRate": "0.0003",
+    "fundingMaxRate": "0.002",
+    "fundingMinRate": "-0.002",
+    "fundingQuoteImpactMarginNotional": "10",
+    "fundingRateIntervalMin": "240",
+    "isFx": false,
+    "isStock": false,
+    "liquidateFeeRate": "0.01",
+    "matchServerName": "edgex-match-server",
+    "maxMarketPositionSize": "40",
+    "maxOrderBuyPriceRatio": "0.05",
+    "maxOrderSize": "100",
+    "maxPositionSize": "300",
+    "minOrderSellPriceRatio": "0.05",
+    "minOrderSize": "0.001",
+    "openSizeReduceRatio": "0.99",
+    "oraclePriceQuorum": "1",
+    "oraclePriceSignedAssetIds": [
+     "BTCUSD",
+     "BTCUSD",
+     "BTCUSD",
+     "BTCUSD",
+     "BTCUSD"
+    ],
+    "oraclePriceSigners": [
+     "0xb91C675E0c0Ecfd4c16f97B110376C3C224061d8",
+     "0xF024A9AA110798e5CD0d698FBA6523113Eaa7FB2",
+     "0x51aa9e9C781F85a2C0636A835EB80114c4553098",
+     "0xF2e72022EB19352f488526E835c4b17248Aa6c03",
+     "0xb50cbeba205ddb685db2497eaea07f31a18a53ad"
+    ],
+    "quoteCoinId": "1000",
+    "resolution": "10000000000",
+    "riskTierList": [
+     {
+      "maintenanceMarginRate": "0.005",
+      "maxLeverage": "100",
+      "positionValueUpperBound": "1000000",
+      "risk": "21474836",
+      "tier": 1,
+      "upperBound": "4294967296000000000000"
+     },
+     {
+      "maintenanceMarginRate": "0.0067",
+      "maxLeverage": "75",
+      "positionValueUpperBound": "3000000",
+      "risk": "28776280",
+      "tier": 2,
+      "upperBound": "12884901888000000000000"
+     },
+     {
+      "maintenanceMarginRate": "0.01",
+      "maxLeverage": "50",
+      "positionValueUpperBound": "5000000",
+      "risk": "42949672",
+      "tier": 3,
+      "upperBound": "21474836480000000000000"
+     },
+     {
+      "maintenanceMarginRate": "0.02",
+      "maxLeverage": "25",
+      "positionValueUpperBound": "20000000",
+      "risk": "85899345",
+      "tier": 4,
+      "upperBound": "85899345920000000000000"
+     },
+     {
+      "maintenanceMarginRate": "0.025",
+      "maxLeverage": "20",
+      "positionValueUpperBound": "30000000",
+      "risk": "107374182",
+      "tier": 5,
+      "upperBound": "128849018880000000000000"
+     },
+     {
+      "maintenanceMarginRate": "0.05",
+      "maxLeverage": "10",
+      "positionValueUpperBound": "40000000",
+      "risk": "214748364",
+      "tier": 6,
+      "upperBound": "171798691840000000000000"
+     },
+     {
+      "maintenanceMarginRate": "0.0625",
+      "maxLeverage": "8",
+      "positionValueUpperBound": "50000000",
+      "risk": "268435456",
+      "tier": 7,
+      "upperBound": "214748364800000000000000"
+     },
+     {
+      "maintenanceMarginRate": "0.0833",
+      "maxLeverage": "6",
+      "positionValueUpperBound": "79228162514264337593543",
+      "risk": "357770775",
+      "tier": 8,
+      "upperBound": "340282366920938463463374607431768211455"
+     }
+    ],
+    "stepSize": "0.001",
+    "syntheticAssetId": "0x425443322d31300000000000000000",
+    "tickSize": "0.1",
+    "tpslSpreadProtectionThreshold": "0.05"
+   },
+   {
+    "baseCoinId": "1002",
+    "contractId": "30000002",
+    "contractName": "ETHUSDC",
+    "defaultLeverage": "10",
+    "defaultMakerFeeRate": "0.0004",
+    "defaultTakerFeeRate": "0.00045",
+    "displayDigitMerge": "0.01,0.1,0.5,1",
+    "displayHotIcon": false,
+    "displayMaxLeverage": "100",
+    "displayMinLeverage": "1",
+    "displayNewIcon": true,
+    "enableBoosterCredit": true,
+    "enableDisplay": true,
+    "enableOpenPosition": true,
+    "enableTrade": true,
+    "fundingImpactMarginNotional": "10",
+    "fundingInterestRate": "0.0003",
+    "fundingMaxRate": "0.002",
+    "fundingMinRate": "-0.002",
+    "fundingQuoteImpactMarginNotional": "10",
+    "fundingRateIntervalMin": "240",
+    "isFx": false,
+    "isStock": false,
+    "liquidateFeeRate": "0.01",
+    "matchServerName": "edgex-match-server",
+    "maxMarketPositionSize": "600",
+    "maxOrderBuyPriceRatio": "0.05",
+    "maxOrderSize": "1500",
+    "maxPositionSize": "6000",
+    "minOrderSellPriceRatio": "0.05",
+    "minOrderSize": "0.03",
+    "openSizeReduceRatio": "0.99",
+    "oraclePriceQuorum": "1",
+    "oraclePriceSignedAssetIds": [
+     "ETHUSD",
+     "ETHUSD",
+     "ETHUSD",
+     "ETHUSD",
+     "ETHUSD"
+    ],
+    "oraclePriceSigners": [
+     "0xb91C675E0c0Ecfd4c16f97B110376C3C224061d8",
+     "0xF024A9AA110798e5CD0d698FBA6523113Eaa7FB2",
+     "0x51aa9e9C781F85a2C0636A835EB80114c4553098",
+     "0xF2e72022EB19352f488526E835c4b17248Aa6c03",
+     "0xb50cbeba205ddb685db2497eaea07f31a18a53ad"
+    ],
+    "quoteCoinId": "1000",
+    "resolution": "1000000000",
+    "riskTierList": [
+     {
+      "maintenanceMarginRate": "0.005",
+      "maxLeverage": "100",
+      "positionValueUpperBound": "800000",
+      "risk": "21474836",
+      "tier": 1,
+      "upperBound": "3435973836800000000000"
+     },
+     {
+      "maintenanceMarginRate": "0.0067",
+      "maxLeverage": "75",
+      "positionValueUpperBound": "2000000",
+      "risk": "28776280",
+      "tier": 2,
+      "upperBound": "8589934592000000000000"
+     },
+     {
+      "maintenanceMarginRate": "0.01",
+      "maxLeverage": "50",
+      "positionValueUpperBound": "5000000",
+      "risk": "42949672",
+      "tier": 3,
+      "upperBound": "21474836480000000000000"
+     },
+     {
+      "maintenanceMarginRate": "0.02",
+      "maxLeverage": "25",
+      "positionValueUpperBound": "20000000",
+      "risk": "85899345",
+      "tier": 4,
+      "upperBound": "85899345920000000000000"
+     },
+     {
+      "maintenanceMarginRate": "0.025",
+      "maxLeverage": "20",
+      "positionValueUpperBound": "30000000",
+      "risk": "107374182",
+      "tier": 5,
+      "upperBound": "128849018880000000000000"
+     },
+     {
+      "maintenanceMarginRate": "0.05",
+      "maxLeverage": "10",
+      "positionValueUpperBound": "40000000",
+      "risk": "214748364",
+      "tier": 6,
+      "upperBound": "171798691840000000000000"
+     },
+     {
+      "maintenanceMarginRate": "0.0625",
+      "maxLeverage": "8",
+      "positionValueUpperBound": "50000000",
+      "risk": "268435456",
+      "tier": 7,
+      "upperBound": "214748364800000000000000"
+     },
+     {
+      "maintenanceMarginRate": "0.0833",
+      "maxLeverage": "6",
+      "positionValueUpperBound": "79228162514264337593543",
+      "risk": "357770775",
+      "tier": 8,
+      "upperBound": "340282366920938463463374607431768211455"
+     }
+    ],
+    "stepSize": "0.01",
+    "syntheticAssetId": "0x4554482d3900000000000000000000",
+    "tickSize": "0.01",
+    "tpslSpreadProtectionThreshold": "0.05"
+   },
+   {
+    "baseCoinId": "1010",
+    "contractId": "30000010",
+    "contractName": "SPYUSDC",
+    "defaultLeverage": "10",
+    "defaultMakerFeeRate": "0.0004",
+    "defaultTakerFeeRate": "0.00045",
+    "displayDigitMerge": "0.01,0.02,0.05,0.1",
+    "displayHotIcon": false,
+    "displayMaxLeverage": "20",
+    "displayMinLeverage": "1",
+    "displayNewIcon": false,
+    "enableBoosterCredit": false,
+    "enableDisplay": true,
+    "enableOpenPosition": true,
+    "enableTrade": true,
+    "fundingImpactMarginNotional": "10",
+    "fundingInterestRate": "0.0003",
+    "fundingMaxRate": "0.004",
+    "fundingMinRate": "-0.004",
+    "fundingQuoteImpactMarginNotional": "10",
+    "fundingRateIntervalMin": "240",
+    "isFx": false,
+    "isStock": true,
+    "liquidateFeeRate": "0.01",
+    "matchServerName": "edgex-match-server",
+    "maxMarketPositionSize": "50",
+    "maxOrderBuyPriceRatio": "0.2",
+    "maxOrderSize": "100",
+    "maxPositionSize": "400",
+    "minOrderSellPriceRatio": "0.2",
+    "minOrderSize": "0.01",
+    "openSizeReduceRatio": "0.99",
+    "oraclePriceQuorum": "1",
+    "oraclePriceSignedAssetIds": [
+     "SPYUSD"
+    ],
+    "oraclePriceSigners": [
+     "0xb50cbeba205ddb685db2497eaea07f31a18a53ad"
+    ],
+    "quoteCoinId": "1000",
+    "resolution": "10000000000",
+    "riskTierList": [
+     {
+      "maintenanceMarginRate": "0.025",
+      "maxLeverage": "20",
+      "positionValueUpperBound": "200000",
+      "risk": "107374182",
+      "tier": 1,
+      "upperBound": "858993459200000000000"
+     },
+     {
+      "maintenanceMarginRate": "0.0333",
+      "maxLeverage": "15",
+      "positionValueUpperBound": "300000",
+      "risk": "143022410",
+      "tier": 2,
+      "upperBound": "1288490188800000000000"
+     },
+     {
+      "maintenanceMarginRate": "0.05",
+      "maxLeverage": "10",
+      "positionValueUpperBound": "500000",
+      "risk": "214748364",
+      "tier": 3,
+      "upperBound": "2147483648000000000000"
+     },
+     {
+      "maintenanceMarginRate": "0.0625",
+      "maxLeverage": "8",
+      "positionValueUpperBound": "1000000",
+      "risk": "268435456",
+      "tier": 4,
+      "upperBound": "4294967296000000000000"
+     },
+     {
+      "maintenanceMarginRate": "0.0833",
+      "maxLeverage": "6",
+      "positionValueUpperBound": "79228162514264337593543",
+      "risk": "357770775",
+      "tier": 5,
+      "upperBound": "340282366920938463463374607431768211455"
+     }
+    ],
+    "stepSize": "0.001",
+    "syntheticAssetId": "0x535059555344430000000000000000",
+    "tickSize": "0.01",
+    "tpslSpreadProtectionThreshold": "0.05"
+   },
+   {
+    "baseCoinId": "1162",
+    "contractId": "30000162",
+    "contractName": "EURUSDC",
+    "defaultLeverage": "10",
+    "defaultMakerFeeRate": "0.0004",
+    "defaultTakerFeeRate": "0.00045",
+    "displayDigitMerge": "0.0001,0.0002,0.0005,0.001",
+    "displayHotIcon": false,
+    "displayMaxLeverage": "50",
+    "displayMinLeverage": "1",
+    "displayNewIcon": false,
+    "enableBoosterCredit": false,
+    "enableDisplay": false,
+    "enableOpenPosition": true,
+    "enableTrade": true,
+    "fundingImpactMarginNotional": "10",
+    "fundingInterestRate": "0.0003",
+    "fundingMaxRate": "0.004",
+    "fundingMinRate": "-0.004",
+    "fundingQuoteImpactMarginNotional": "10",
+    "fundingRateIntervalMin": "240",
+    "isFx": true,
+    "isStock": false,
+    "liquidateFeeRate": "0.01",
+    "matchServerName": "edgex-match-server",
+    "maxMarketPositionSize": "5000",
+    "maxOrderBuyPriceRatio": "0.2",
+    "maxOrderSize": "10000",
+    "maxPositionSize": "20000",
+    "minOrderSellPriceRatio": "0.2",
+    "minOrderSize": "10",
+    "openSizeReduceRatio": "0.99",
+    "oraclePriceQuorum": "1",
+    "oraclePriceSignedAssetIds": [
+     "EURUSD"
+    ],
+    "oraclePriceSigners": [
+     "0xb50cbeba205ddb685db2497eaea07f31a18a53ad"
+    ],
+    "quoteCoinId": "1000",
+    "resolution": "10000000",
+    "riskTierList": [
+     {
+      "maintenanceMarginRate": "0.01",
+      "maxLeverage": "50",
+      "positionValueUpperBound": "300000",
+      "risk": "42949672",
+      "tier": 1,
+      "upperBound": "1288490188800000000000"
+     },
+     {
+      "maintenanceMarginRate": "0.02",
+      "maxLeverage": "25",
+      "positionValueUpperBound": "1000000",
+      "risk": "85899345",
+      "tier": 2,
+      "upperBound": "4294967296000000000000"
+     },
+     {
+      "maintenanceMarginRate": "0.025",
+      "maxLeverage": "20",
+      "positionValueUpperBound": "2000000",
+      "risk": "107374182",
+      "tier": 3,
+      "upperBound": "8589934592000000000000"
+     },
+     {
+      "maintenanceMarginRate": "0.05",
+      "maxLeverage": "10",
+      "positionValueUpperBound": "5000000",
+      "risk": "214748364",
+      "tier": 4,
+      "upperBound": "21474836480000000000000"
+     },
+     {
+      "maintenanceMarginRate": "0.0625",
+      "maxLeverage": "8",
+      "positionValueUpperBound": "10000000",
+      "risk": "268435456",
+      "tier": 5,
+      "upperBound": "42949672960000000000000"
+     },
+     {
+      "maintenanceMarginRate": "0.0833",
+      "maxLeverage": "6",
+      "positionValueUpperBound": "79228162514264337593543",
+      "risk": "357770775",
+      "tier": 6,
+      "upperBound": "340282366920938463463374607431768211455"
+     }
+    ],
+    "stepSize": "1",
+    "syntheticAssetId": "0x455552555344430000000000000000",
+    "tickSize": "0.0001",
+    "tpslSpreadProtectionThreshold": "0.03"
+   }
+  ]
+ },
+ "msg": null,
+ "errorParam": null,
+ "requestTime": "1",
+ "responseTime": "1",
+ "traceId": ""
+}

@@ -1,0 +1,138 @@
+# 升级指南（相对上一发布版本）
+
+本次重构**不保留向后兼容**。各场所的完整选项、参数、凭证字段与能力，用 `bex.Describe(name)`（无需凭证）查询。
+
+## 1. 包路径与构造
+
+| 旧 | 新 |
+|---|---|
+| `github.com/banbox/banexg/{binance,okx,bybit,bitget,gate,hyperliquid,china}` | `github.com/banbox/banexg/exchanges/{name}` |
+| 包内 `NewExchange(opts)` | `New(opts)`（返回具体类型） |
+| `bex.New` 返回 `BanExchange` | 返回 `banexg.Venue`；用 `bex.NewAs[banexg.BanExchange](name, opts)`、`banexg.As[T](v)` 或类型断言 |
+| `bex.WrapNew` | 删除；查询用 `bex.Supports[T](name)`、`bex.Find[T](assets...)` |
+| `banexg/adapter` 目录（只有测试） | 删除 |
+
+## 2. 接口与方法
+
+适配器只实现真正支持的方法，不再有返回“不支持”的桩。`HasApi` 由已实现的方法推导。
+
+| 旧 | 新 |
+|---|---|
+| `FetchTickerPrice` | 删除，用 `FetchTicker(s)` 或 `banexg.LastPrices` |
+| `BanExchange.FetchLastPrices` | 可选接口 `LastPriceFetcher`；通用调用 `banexg.LastPrices(v, symbols, params)` |
+| `FetchAccountAccess` 在 `BalanceFetcher` 中 | 独立可选接口 `AccountAccessFetcher` |
+| `InitLeverageBrackets`（接口方法） | 不在接口中，用 `LoadLeverageBrackets` |
+| `GetMarketById`、`SafeMarket` | `MarketByID(id, marketType)`（`""` 表示当前类型，找不到再取任意类型） |
+| `SafeSymbol` | `SymbolByID(id, marketType)` |
+| `GetMarketIDByArgs` | `GetMarketID(symbol)` / `LoadArgsMarket`；`GetMarket` 现在会自动加载市场 |
+| `GetTimeFrame(tf)` | `TimeFrame(tf)`，不支持的周期返回 `CodeInvalidTimeFrame` |
+| `GetPriceOnePip` | `PriceOnePip` |
+| `UpdateSubs` | `WsClient.AddSubs` / `DropSubs` / `Subscribe` |
+| `Market.DayTimes`、`NightTimes`、`GetTradeTimes()` | `Market.Sessions` + `Market.TimeZone`，`SessionsOn(date)` |
+| `Info map[string]interface{}` | `*banexg.Info`：`Map()`、`Get(k)`、`Decode(&v)`、`Raw()` |
+| `Market.Limits` 等指针 | 值类型，零值表示无限制 |
+| `ClientOrderIDCapability`、`BuildLegacyClientOrderID` | `ClientOrderCapability`、`BuildClientOrderID` |
+| `ExgInfo` 中的市场数据、`Exchange` 的 ws/回放字段 | 内嵌结构 `MarketStore`、`WsHub`；回放判断用 `IsReplay()` |
+
+## 3. 订单类型与下单参数
+
+订单类型只有 `market`、`limit`、`stop_market`、`stop_limit`、`take_profit_market`、`take_profit_limit`、`trailing_stop_market`。
+
+| 删除 | 改用 |
+|---|---|
+| `limit_maker` | `limit` + `ParamPostOnly` |
+| `stop`、`stop_loss`、`stop_loss_limit` | `stop_market` / `stop_limit` |
+| `take_profit` | `take_profit_market` / `take_profit_limit` |
+
+| 旧参数 | 新参数 |
+|---|---|
+| `trailingDelta`（`ParamTrailingDelta`） | `trailingDistance`（价差）或 `callbackRate`（百分比，1=1%）。binance 现货/杠杆的触发单仍接受原生 `trailingDelta` |
+| `workingType`（`ParamWorkingType`） | `triggerBy`：`last/mark/index/bid/ask/mid` |
+| `selfTradePreventionMode` | `selfTradePrevention`（值仍为场所原生值） |
+| K 线 `params["price"]` | `priceType`：`mark/index/premiumIndex/mid/bid/ask/last` |
+| 各场所自定义的滑点、到期时间、时段键 | `slippage`（比例，0.01=1%）、`goodTillDate`（UTC 毫秒）、`session`（`""/ext/night/all`） |
+| ws `ParamChanCap(s)`、`ParamReadLimit`、`ParamHandshakeTimeout`、`ParamWsURL` | 同名 `Opt*` 常量 |
+| `banexg` 中的单场所常量（`ParamSor`、`ParamTest`、`ParamPriceMatch`、`ParamPriceProtect`、`ParamSettledCash`、`OptWsTimeout`、`OptPositionMethod`、`ParamBanAmend`、`ParamAutoClip` 等） | 移到 `binance`、`okx`、`bybit` 包 |
+| `RateLimit` 选项 | `OptMinIntervalMs` |
+
+## 4. 各场所改名
+
+凭证新增 `Credential.Token`（`OptToken`，访问令牌）。`Password` 只表示密码/passphrase，`UID` 只表示交易账户/子账户 ID。
+令牌回调统一为 `banexg.OptOnToken`：`banexg.FuncOnToken(account string, t banexg.Token)`。
+
+| 场所 | 旧 | 新 |
+|---|---|---|
+| binance | `trailingDelta`（合约与普通单） | `callbackRate` |
+| okx | `workingType`、`trailingDelta`、`selfTradePreventionMode` | `triggerBy`、`trailingDistance`、`selfTradePrevention` |
+| bybit | `trailingDelta`、`selfTradePreventionMode`；翻页 `after` | `trailingDistance`、`selfTradePrevention`；`cursor` |
+| gate | `workingType`、`acctType` | `triggerBy`、`accountType` |
+
+下列场所在上一发布版本中尚未包含，仅影响用过重构前开发分支的代码。
+
+| 场所 | 旧 | 新 |
+|---|---|---|
+| bingx | `workingType` | `triggerBy` |
+| coinbase | `endTime` | `goodTillDate` |
+| ctrader | `Password`=访问令牌；`OnTokenRefresh` | `Token`；`OnToken` |
+| databento | 选项 `Dataset`、参数 `dataset`、`RateLimit` | `Feed`、`feed`、`MinIntervalMs` |
+| dydx | `UID`=地址；选项 `Subaccount`；`goodTilSeconds` | `ApiKey`=地址；`UID`=子账户号；`goodTillDate` |
+| edgex | `expireTime` | `goodTillDate` |
+| eodhd | `RateLimit` | `MinIntervalMs` |
+| extended | `expiryEpochMillis`、`selfTradeProtectionLevel`、`triggerPriceType` | `goodTillDate`、`selfTradePrevention`、`triggerBy` |
+| htx | `operator`、`lever_rate` | `triggerDirection`（`up/down`）、`leverage` |
+| ig | `UID`=用户名；选项 `AccountId` | 凭证项/选项 `Username`；`UID`=账户 ID |
+| ig | `stopDistance`、`limitDistance`、`trailingStop`、`trailingStopIncrement`、`price` | `stopLossDistance`、`takeProfitDistance`、`trailing`、`trailingStep`、`priceType` |
+| kis | `Password`=HTS ID；选项 `MasterURL` | `HtsId`；`Hosts` 的 `master` 键 |
+| kraken | `triggerSignal` | `triggerBy` |
+| lighter | `ApiKey` 必填；`UID`=API key 槽位；`orderExpiry` | `UID`=账户索引（或 `ApiKey`=L1 地址）；槽位用 `ApiKeyIndex`；`goodTillDate` |
+| longbridge | `Password`=访问令牌；`OnToken(acc, TokenInfo)`；`remark` | `Token`；`FuncOnToken`；`comment` |
+| massive | `RateLimit` | `MinIntervalMs`；另支持 `Assets` |
+| oanda、saxo | K 线 `price` | `priceType` |
+| pacifica | `slippagePercent`（百分数）、`triggerPriceType`、`orderExpiry` | `slippage`（**比例**）、`triggerBy`、`goodTillDate` |
+| paradex | `stp` | `selfTradePrevention` |
+| saxo | `ApiKey`=访问令牌、`Password`=刷新令牌、`AppKey` | `Token`、`RefreshToken`、`ApiKey`=应用 key |
+| saxo | 选项 `AccountKey`、`AssetTypes`；`OnToken(access, refresh, exp)` | `UID`、`Assets`（`forex/stock`）；`FuncOnToken` |
+| tiger | `Password`=令牌；选项 `Markets`、`ServerUrl`；`tradeSession` | `Token`；`Exchanges`（MIC）、`Hosts` 的 `api` 键；`session` |
+| tradovate | `UID`=cid；选项 `TradingAccount`；`text` | `Cid`；`UID`=交易账户；`comment` |
+| webull | `Password`=令牌；`Categories`；`trading_sessions` | `Token`；`Assets` / `Exchanges`；`session` |
+| zerodha | `Password`=访问令牌 | `Token` |
+
+## 5. 错误码
+
+| 删除 | 改用 |
+|---|---|
+| `CodeApiNotSupport`、`CodeNotImplement` | `CodeNotSupport` |
+| `CodeMissingApiKey` | `CodeCredsRequired` |
+| `CodeNoMarketForPair` | `CodeSymbolInvalid` |
+| `CodeSandboxApiNotSupport` | `CodeSandboxNotSupport` |
+| `Error.BizCode` | 删除，只按 `Code` 判断 |
+
+错误码是 `iota` 数值，删改后**数值已变化**，不要持久化或硬编码数字。
+
+## 6. 行为变化
+
+### 下单安全
+
+- 交易请求在网络错误、超时、408、5xx 后**不再重发**，返回 `CodeExecutionUnknown`；调用方须先按订单号/clientOrderId 对账。交易请求默认重试 0 次，读请求 1 次。
+- `NoTrade` 账户的交易操作返回 `CodeNoTrade`；`NoTrade`、账户选择等取值类型错误直接报错，不再回落到默认账户。
+- 下单参数校验更严：类型错误或非法值 `CodeParamInvalid`，场所不支持的选项或订单类型 `CodeNotSupport`，不再静默忽略；多个场所对改名键返回 `CodeParamInvalid` 并给出新键名（不是所有旧键都有此提示，请按上表全量替换）。
+- `take_profit_*` 一律是止盈触发，`stop_*` 一律是止损触发；与它们一起传的 `triggerPrice` 按类型解释。触发价不会被静默丢弃。
+- `*_market` 忽略传入的价格；`limit` / `*_limit` 缺价格报错。`postOnly` 与 `IOC`/`FOK` 冲突。
+- binance 合约 `postOnly` 发 `GTX`。okx 显式传 `stopLossPrice` 为条件单，传 `triggerPrice` 为计划委托。ctrader/oanda 的 `stop_market` + `positionId` 表示给持仓设止损。
+
+### 数据口径
+
+- 数字货币数量一律为基础资产单位（反向合约为张数；手/股计价品种为场所单位）。okx 线性合约与期权的数量精度和最小量随之换算。
+- `Order.Cost = Filled × Average`（不含合约乘数）；反向合约为计价币面值 `Filled × ContractSize`。
+- `Fee.Cost` 正数为支付，负数为返佣。
+- 单向持仓的 `PositionSide` 统一为 `both`。
+- `Ticker.Percentage` 为百分数，基准是前收盘价；时间戳一律 UTC 毫秒。
+
+### 其他
+
+- 参数取值不再 panic：数字、数字字符串、`"true"` 会自动转换，无法转换的记日志后用默认值（下单选项则报错）。
+- 未知 API、缺凭证返回错误，不再 `log.Panic`。
+- 未指定 `timeInForce` 时，股票/ETF/期货默认 `DAY`。
+- 单次 HTTP 请求默认 60 秒超时（`OptHttpTimeout`）。
+- 市场缓存按环境、费率、目录选项和市场类型分开；缓存的 `*Market` 在实例间共享，按只读使用。
+- dydx、edgex、extended、grvt、paradex 默认 `MarketType=linear`。htx、mexc 无沙盒，`Env=test` 直接报错；longbridge 也拒绝 `Env=test`（改用模拟账户的凭证）。

@@ -25,3 +25,5 @@ bot
 
 # Go workspace file
 go.work
+
+.secrets/

@@ -1,101 +1,59 @@
 ## 项目概述
 
-BanExg 是一个用Go语言开发的多交易所统一SDK类库，旨在为加密货币交易提供统一的API接口。目前支持Binance、OKX、Bybit、Bitget、Gate五个中心化交易所，链上永续DEX Hyperliquid，以及中国期货本地模拟；可选能力（保证金模式、历史成交、链上操作）通过可选接口提供，调用方类型断言使用。
+BanExg 是一个用Go语言开发的多市场统一SDK类库，为加密货币、股票、外汇、期货、债券提供统一的API接口。已注册的场所见 `bex/entrys.go`，进度、各场所的验证状态与待办见 `docs/exg_roadmap.md`；新增场所必须按 `docs/exg_workflow.md` 的固定流程执行。项目描述见 `docs/contribute.md`，破坏性变更见 `docs/upgrading.md`。
 
-## 一、整体文件组织架构
+接口是一片"森林"（`intf.go`、`asset_*.go`）：根接口 `Venue` 所有场所都实现；能力拆成小接口（如 `OHLCVFetcher`、`OrderTrader`、`CalendarProvider`、`ContractChainFetcher`、`GreeksFetcher`），再组合成 `DataSource` ⊂ `TradingVenue` ⊂ `SpotExchange` ⊂ `BanExchange`。适配器只实现自己真正支持的方法，不写返回 NotSupport 的桩；调用方用类型断言、`banexg.As[T]` 或 `bex.NewAs[T]` 获取能力。
 
-### 1.1 项目根目录结构
+## 一、文件组织
+
 ```
-banexg/
-├── 核心接口层
-│   ├── intf.go              # 核心接口定义 (BanExchange)
-│   ├── types.go             # 核心数据结构 (Exchange, Market, Order等)
-│   ├── base.go              # 基础功能实现
-│   ├── biz.go               # 通用业务逻辑
-│   ├── common.go            # 通用工具函数
-│   ├── data.go              # 常量和配置数据
-│   ├── exts.go              # 扩展工具函数
-│   └── websocket.go         # WebSocket客户端实现
-├── 交易所实现层
-│   ├── binance/             # Binance交易所完整实现
-│   ├── bybit/               # Bybit交易所实现
-│   ├── okx/                 # OKX交易所实现
-│   ├── bitget/              # Bitget交易所实现（API v2）
-│   ├── gate/                # Gate交易所实现（APIv4）
-│   ├── hyperliquid/         # Hyperliquid链上永续DEX（钱包签名）
-│   └── china/               # 中国区域交易所（模拟）
-├── 基础设施层
-│   ├── utils/               # 工具函数库
-│   ├── onchain/             # 链上交易所共用：钱包、keccak256、EIP-712签名
-│   ├── log/                 # 日志系统
-│   ├── errs/                # 错误处理
-│   └── bex/                 # 交易所工厂注册
-├── 测试和文档
-│   ├── */testdata/          # 测试数据
-│   ├── */readme.md          # 各模块文档
-│   └── contribute.md        # 贡献指南
-└── 配置文件
-    ├── go.mod               # Go模块配置
-    └── */local.json         # 本地配置文件
+banexg/                    # 根包 = 核心，按主题分文件
+├── intf.go、asset_*.go    # 能力接口与各资产类别的数据结构
+├── exchange*.go           # Exchange 基础结构、钩子与初始化
+├── rest*.go               # HTTP 请求、重试、REST 流水线与错误映射
+├── websocket.go、ws_*.go、stream_hooks.go   # 流式连接
+├── markets_*.go、market.go、order*.go、account*.go、params.go、options.go 等
+├── exchanges/<name>/      # 适配器
+├── bex/                   # 场所注册与发现（New/NewAs/Describe/Supports/Find）
+├── onchain/               # 链上场所共用：钱包、签名、stark/
+├── banexgtest/            # 适配器测试脚手架
+└── utils/ errs/ log/ docs/
 ```
 
 * docs/github.md: PR合并原则
 
-### 1.2 架构分层设计
+## 二、不可违反的规则
 
-**四层架构模式：**
-1. **接口抽象层** - 定义统一的交易所操作接口
-2. **业务逻辑层** - 实现通用的交易业务逻辑
-3. **适配器层** - 各交易所的具体实现适配
-4. **基础设施层** - 工具、日志、错误处理等支撑服务
+### 下单安全
+- 下单类请求（`Entry.Risky`）在网络错误、超时、408、5xx 后**绝不重发**，返回 `CodeExecutionUnknown`；只有限频等能证明未执行的情况才重试。REST 流水线中 `Auth: true` 的非 GET 端点自动视为 Risky；自写 `Sign`、ws/RPC 下单要自行标记，并检查 `CheckNoTrade`。
+- 时间戳与 nonce 用 `e.MilliSeconds()`（流水线中为 `r.TS`），不用 `time.Now()`。
 
-## 二、核心结构体和接口
+### 订单语义（真实资金）
+- `take_profit_*` 一定是止盈触发，`stop_*` 一定是止损触发；方向由 side+类型推导，除非用户给了 `triggerDirection`。
+- 触发价绝不静默丢弃；`*_market` 不发限价；`limit`/`*_limit` 必须有价格。
+- `postOnly`/`reduceOnly`/`positionSide` 绝不静默变成另一种订单；无法确认场所用哪个原生字段时返回 NotSupport，不猜。
+- 改名或删除的参数键返回 `CodeParamInvalid`（`banexg.RejectRenamed`），不静默忽略。
+- 每个修复配一个断言原生请求内容的测试。
 
-### 2.1 最重要的核心接口
+### 复用公共实现，不要复制
+- 下单选项只用 `e.ParseOrderOpts`（触发价用 `TypeTriggers`/`OneTrigger`，校验用 `CheckLimitPrice`/`CheckReduceSide`）。
+- REST 用 `Exchange.Auth`/`Unwrap`/`Split` + `banexg.RequestItem/RequestList`，错误码用 `banexg.ErrMap`；网关/RPC 类场所才自写 `Sign`。
+- 参数、解码、缓存、分页等用 `utils`；订阅、登录、重连等用根包 ws 辅助；完整清单见 `docs/exg_workflow.md` 第 5 步。
+- 统一的参数名（`Param*`）、选项名（`Opt*`）、订单类型和错误码优先于场所私有命名。
 
-#### BanExchange接口 (`intf.go`)
-**位置：** `intf.go`
+### 场所声明
+- `New` 中设置 `exg.Self = exg`（`HasApi` 由实现的方法推导，`Has` 只写按市场的例外）。
+- 用 `Exchange.Spec` 声明场所私有的选项与参数（`bex.Describe` 输出），与代码保持一致。
+- `TimeFrames` 写完整支持列表。
 
-**作用：** 定义所有交易所必须实现的统一接口，包含100+个方法，涵盖：
-- **市场数据获取**：`LoadMarkets`, `FetchTicker`, `FetchOHLCV`, `FetchOrderBook`
-- **交易操作**：`CreateOrder`, `CancelOrder`, `EditOrder`, `FetchOrder`
-- **账户管理**：`FetchBalance`, `FetchPositions`, `SetLeverage`
-- **实时数据**：`WatchOrderBooks`, `WatchTrades`, `WatchBalance`
-- **工具方法**：`CalculateFee`, `CalcMaintMargin`, `PrecAmount`
+### 签名测试
+- 改动签名或请求构造前，必须有固定签名请求（URL、查询顺序、body、请求头、签名）的 golden 测试（`golden_test.go`/`sign_test.go`）；没有就先用现有代码补上，重构后保持其不变。不得为了通过而削弱或删除测试。
 
-### 2.2 最重要的核心结构体
-
-#### Exchange结构体 (`types.go:59`)
-**位置：** `types.go:59`
-
-**作用：** 交易所的基础实现结构，所有具体交易所都嵌入此结构
-**关键字段：**
-- `ExgInfo`: 交易所基本信息（ID、名称、版本）
-- `Apis`: API端点映射表
-- `Accounts`: 多账户管理
-- `Markets`: 市场信息缓存
-- `WSClients`: WebSocket客户端池
-- `Options`: 配置选项管理
-
-
-## 三、项目整体架构风格
-
-### 3.1 设计模式运用
-
-- 核心`BanExchange`接口定义统一标准
-- 通过`bex`模块支持动态交易所注册
-- 可配置的重试策略和错误处理
-- 基础`Exchange`提供通用业务流程
-- 统一的初始化和配置流程
-- 使用标准的状态和返回格式，各交易所按需转换
-
-## 四、重要开发流程
-
-### 4.1 添加新接口
-1. 在`entry.go`下`Apis`添加对应的定义
-2. 在`data.go`下添加`MethodXXX`方法名常量
-3. 在合适位置如`biz_order_create.go`下添加对应的业务逻辑实现
-4. 在`types.go`下添加返回数据类型定义
+## 三、添加新接口
+1. 在 `exchanges/<name>/entry.go` 的 `Apis` 添加定义
+2. 在 `data.go` 添加 `MethodXXX` 常量
+3. 在对应的 `biz*.go` 实现业务逻辑
+4. 在 `types.go` 添加返回数据类型定义
 
 
 ## AI准则

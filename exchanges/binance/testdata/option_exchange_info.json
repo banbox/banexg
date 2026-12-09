@@ -1,0 +1,111 @@
+{
+ "timezone": "UTC",
+ "serverTime": 1796745960238,
+ "optionSymbols": [
+  {
+   "expiryDate": 1798185600000,
+   "filters": [
+    {
+     "filterType": "PRICE_FILTER",
+     "minPrice": "5.000",
+     "maxPrice": "750.000",
+     "tickSize": "5.000"
+    },
+    {
+     "filterType": "LOT_SIZE",
+     "minQty": "0.01",
+     "maxQty": "200",
+     "stepSize": "0.01"
+    }
+   ],
+   "symbol": "BTC-261225-85000-C",
+   "side": "CALL",
+   "strikePrice": "85000.000",
+   "underlying": "BTCUSDT",
+   "unit": 1,
+   "liquidationFeeRate": "0.001900",
+   "minQty": "0.01",
+   "maxQty": "200",
+   "initialMargin": "0.15000000",
+   "maintenanceMargin": "0.07500000",
+   "minInitialMargin": "0.10000000",
+   "minMaintenanceMargin": "0.05000000",
+   "priceScale": 3,
+   "quantityScale": 2,
+   "quoteAsset": "USDT",
+   "status": "TRADING",
+   "contractType": "CRYPTO_OPTIONS",
+   "underlyingType": "CRYPTO"
+  },
+  {
+   "expiryDate": 1798185600000,
+   "filters": [
+    {
+     "filterType": "PRICE_FILTER",
+     "minPrice": "198.2000",
+     "maxPrice": "1782.6000",
+     "tickSize": "0.2000"
+    },
+    {
+     "filterType": "LOT_SIZE",
+     "minQty": "0.01",
+     "maxQty": "2500",
+     "stepSize": "0.01"
+    }
+   ],
+   "symbol": "ETH-261225-2400-P",
+   "side": "PUT",
+   "strikePrice": "2400.0000",
+   "underlying": "ETHUSDT",
+   "unit": 1,
+   "liquidationFeeRate": "0.001900",
+   "minQty": "0.01",
+   "maxQty": "2500",
+   "initialMargin": "0.15000000",
+   "maintenanceMargin": "0.07500000",
+   "minInitialMargin": "0.10000000",
+   "minMaintenanceMargin": "0.05000000",
+   "priceScale": 4,
+   "quantityScale": 2,
+   "quoteAsset": "USDT",
+   "status": "TRADING",
+   "contractType": "CRYPTO_OPTIONS",
+   "underlyingType": "CRYPTO"
+  },
+  {
+   "expiryDate": 1796976000000,
+   "filters": [
+    {
+     "filterType": "PRICE_FILTER",
+     "minPrice": "0.4700",
+     "maxPrice": "4.1600",
+     "tickSize": "0.0100"
+    },
+    {
+     "filterType": "LOT_SIZE",
+     "minQty": "0.01",
+     "maxQty": "40000",
+     "stepSize": "0.01"
+    }
+   ],
+   "symbol": "DOGE-261211-0.047-C",
+   "side": "CALL",
+   "strikePrice": "0.0470",
+   "underlying": "DOGEUSDT",
+   "unit": 1000,
+   "liquidationFeeRate": "0.001900",
+   "minQty": "0.01",
+   "maxQty": "40000",
+   "initialMargin": "0.15000000",
+   "maintenanceMargin": "0.07500000",
+   "minInitialMargin": "0.10000000",
+   "minMaintenanceMargin": "0.05000000",
+   "priceScale": 4,
+   "quantityScale": 2,
+   "quoteAsset": "USDT",
+   "status": "TRADING",
+   "contractType": "CRYPTO_OPTIONS",
+   "underlyingType": "CRYPTO"
+  }
+ ]
+}

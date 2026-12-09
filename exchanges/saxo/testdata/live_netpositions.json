@@ -1,0 +1,59 @@
+{
+ "__count": 1,
+ "Data": [
+  {
+   "NetPositionBase": {
+    "Amount": 1000.0,
+    "AmountLong": 4000.0,
+    "AmountShort": 3000.0,
+    "AssetType": "FxSpot",
+    "CanBeClosed": true,
+    "ClientId": "1000001",
+    "HasForceOpenPositions": false,
+    "IsMarketOpen": true,
+    "MarketState": "Open",
+    "NonTradableReason": "None",
+    "NumberOfRelatedOrders": 0,
+    "OpenBondPoolFactor": 1.0,
+    "OpeningDirection": "Buy",
+    "OpenIpoOrdersCount": 0,
+    "OpenOrdersCount": 0,
+    "OpenTriggerOrdersCount": 0,
+    "PositionsAccount": "1000001",
+    "SinglePositionId": "5028436049",
+    "SinglePositionStatus": "Open",
+    "TradingStatus": "Tradable",
+    "Uic": 21,
+    "ValueDate": "2026-12-10T00:00:00.000000Z"
+   },
+   "NetPositionId": "EURUSD__FxSpot",
+   "NetPositionView": {
+    "Ask": 1.08504,
+    "AverageOpenPrice": 1.08503,
+    "AverageOpenPriceIncludingCosts": 1.10603,
+    "Bid": 1.08484,
+    "CalculationReliability": "Ok",
+    "ConversionRateCurrent": 0.921723,
+    "CurrentBondPoolFactor": 1.0,
+    "CurrentPrice": 1.08484,
+    "CurrentPriceDelayMinutes": 0,
+    "CurrentPriceType": "Bid",
+    "Exposure": 1000.0,
+    "ExposureCurrency": "EUR",
+    "ExposureInBaseCurrency": 1000.0,
+    "InstrumentPriceDayPercentChange": -0.2,
+    "MarketValue": -0.74,
+    "MarketValueInBaseCurrency": -0.68,
+    "PositionCount": 1,
+    "PositionsAverageBuyPrice": 1.0850325,
+    "PositionsAverageSellPrice": 1.08485,
+    "PositionsNotClosedCount": 1,
+    "ProfitLossOnTrade": -0.19,
+    "ProfitLossOnTradeInBaseCurrency": -0.18,
+    "Status": "Open",
+    "TradeCostsTotal": -6.0,
+    "TradeCostsTotalInBaseCurrency": -5.53
+   }
+  }
+ ]
+}

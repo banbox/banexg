@@ -1,0 +1,8 @@
+{
+  "count": 1,
+  "request_id": "8f5374516fec4a819070e53609f47fab",
+  "results": [
+    {"average_volume": 47500000, "cash": 0.19, "cik": "320193", "current": 0.68, "date": "2024-09-19", "debt_to_equity": 1.52, "dividend_yield": 0.0044, "earnings_per_share": 6.57, "enterprise_value": 3555509835190, "ev_to_ebitda": 26.98, "ev_to_sales": 9.22, "free_cash_flow": 104339000000, "market_cap": 3479770835190, "price": 228.87, "price_to_book": 52.16, "price_to_cash_flow": 30.78, "price_to_earnings": 34.84, "price_to_free_cash_flow": 33.35, "price_to_sales": 9.02, "quick": 0.63, "return_on_assets": 0.3075, "return_on_equity": 1.5284, "ticker": "AAPL"}
+  ],
+  "status": "OK"
+}

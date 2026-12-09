@@ -1,0 +1,1672 @@
+{
+ "Data": [
+  {
+   "AffiliateInfoRequired": false,
+   "AmountDecimals": 4,
+   "AssetType": "Stock",
+   "CurrencyCode": "USD",
+   "DefaultAmount": 0.0,
+   "DefaultSlippage": 0.0,
+   "DefaultSlippageType": "Ticks",
+   "Description": "Apple Inc.",
+   "Exchange": {
+    "CountryCode": "US",
+    "ExchangeId": "NASDAQ",
+    "Name": "NASDAQ",
+    "TimeZoneId": "3"
+   },
+   "Format": {
+    "Decimals": 2,
+    "OrderDecimals": 2
+   },
+   "FractionalMinimumLotSize": 0.0001,
+   "GroupId": 0,
+   "IncrementSize": 1.0,
+   "IsBailIn": false,
+   "IsBarrierEqualsStrike": false,
+   "IsComplex": false,
+   "IsExtendedTradingHoursEnabled": true,
+   "IsOcoOrderSupported": false,
+   "IsPEAEligible": false,
+   "IsPEASMEEligible": false,
+   "IsRedemptionByAmounts": false,
+   "IsSwitchBySameCurrency": false,
+   "IsSystematicInternaliser": false,
+   "IsTradable": true,
+   "LotSizeType": "OddLotsNotAllowed",
+   "MinimumLotSize": 1.0,
+   "MinimumTradeSize": 1.0,
+   "NonTradableReason": "None",
+   "OrderDistances": {
+    "EntryDefaultDistance": 0.25,
+    "EntryDefaultDistanceType": "Percentage",
+    "LimitDefaultDistance": 0.0,
+    "LimitDefaultDistanceType": "Percentage",
+    "StopLimitDefaultDistance": 5.0,
+    "StopLimitDefaultDistanceType": "Pips",
+    "StopLossDefaultDistance": 0.5,
+    "StopLossDefaultDistanceType": "Percentage",
+    "StopLossDefaultEnabled": false,
+    "StopLossDefaultOrderType": "Stop",
+    "TakeProfitDefaultDistance": 0.5,
+    "TakeProfitDefaultDistanceType": "Percentage",
+    "TakeProfitDefaultEnabled": false
+   },
+   "OrderSetting": {},
+   "PriceCurrency": "USD",
+   "PriceToContractFactor": 1.0,
+   "PrimaryListing": 211,
+   "RelatedInstruments": [
+    {
+     "AssetType": "CfdOnStock",
+     "Uic": 211
+    }
+   ],
+   "RelatedOptionRoots": [
+    309
+   ],
+   "RelatedOptionRootsEnhanced": [
+    {
+     "AssetType": "StockOption",
+     "OptionRootId": 309,
+     "OptionType": "Default",
+     "SupportedStrategies": [
+      "Custom",
+      "Vertical",
+      "BackRatio",
+      "Diagonal",
+      "Condor",
+      "Butterfly",
+      "IronButterfly",
+      "IronCondor",
+      "Straddle",
+      "Strangle",
+      "RiskReversal",
+      "CalendarSpread",
+      "Gut",
+      "Synthetic",
+      "Combo"
+     ]
+    }
+   ],
+   "StandardAmounts": [
+    1.0,
+    10.0,
+    100.0,
+    500.0,
+    1000.0,
+    10000.0,
+    50000.0,
+    100000.0
+   ],
+   "SupportedOrderTriggerPriceTypes": [
+    "LastTraded",
+    "Open"
+   ],
+   "SupportedOrderTypes": [
+    "TriggerStop",
+    "TriggerBreakout",
+    "TriggerLimit",
+    "StopLimit",
+    "StopIfTraded",
+    "TrailingStopIfTraded",
+    "Limit",
+    "Market"
+   ],
+   "SupportedStrategies": [
+    "VWAP",
+    "With Volume",
+    "Implementation Shortfall",
+    "Iceberg",
+    "Pre-Market Limit",
+    "TWAP",
+    "Market on Close (MOC)",
+    "Dark",
+    "Liquidity Seeking",
+    "Limit on Close (LOC)",
+    "Price Peg"
+   ],
+   "Symbol": "AAPL:xnas",
+   "TickSizeScheme": {
+    "DefaultTickSize": 0.01,
+    "Elements": [
+     {
+      "HighPrice": 0.9999,
+      "TickSize": 0.0001
+     }
+    ]
+   },
+   "TradableAs": [
+    "Stock"
+   ],
+   "TradableOn": [
+    "1000001"
+   ],
+   "TradingSignals": "Allowed",
+   "TradingStatus": "Tradable",
+   "Uic": 211,
+   "UnderlyingTypeCategory": "Instrument"
+  },
+  {
+   "AffiliateInfoRequired": false,
+   "AmountDecimals": 0,
+   "AssetType": "Stock",
+   "CurrencyCode": "CAD",
+   "DefaultAmount": 0.0,
+   "DefaultSlippage": 0.0,
+   "DefaultSlippageType": "Ticks",
+   "Description": "Topicus.com Inc.",
+   "Exchange": {
+    "CountryCode": "CA",
+    "ExchangeId": "TSX",
+    "Name": "TSX Venture Exchange",
+    "TimeZoneId": "3"
+   },
+   "Format": {
+    "Decimals": 2,
+    "OrderDecimals": 2
+   },
+   "FractionalMinimumLotSize": 0.0,
+   "GroupId": 0,
+   "IncrementSize": 1.0,
+   "IsBarrierEqualsStrike": false,
+   "IsComplex": false,
+   "IsExtendedTradingHoursEnabled": false,
+   "IsOcoOrderSupported": false,
+   "IsPEAEligible": false,
+   "IsPEASMEEligible": false,
+   "IsRedemptionByAmounts": false,
+   "IsSwitchBySameCurrency": false,
+   "IsSystematicInternaliser": false,
+   "IsTradable": true,
+   "LotSizeType": "NotUsed",
+   "MinimumTradeSize": 1.0,
+   "NonTradableReason": "None",
+   "OrderDistances": {
+    "EntryDefaultDistance": 0.25,
+    "EntryDefaultDistanceType": "Percentage",
+    "LimitDefaultDistance": 0.0,
+    "LimitDefaultDistanceType": "Percentage",
+    "StopLimitDefaultDistance": 5.0,
+    "StopLimitDefaultDistanceType": "Pips",
+    "StopLossDefaultDistance": 0.5,
+    "StopLossDefaultDistanceType": "Percentage",
+    "StopLossDefaultEnabled": false,
+    "StopLossDefaultOrderType": "Stop",
+    "TakeProfitDefaultDistance": 0.5,
+    "TakeProfitDefaultDistanceType": "Percentage",
+    "TakeProfitDefaultEnabled": false
+   },
+   "OrderSetting": {},
+   "PriceCurrency": "CAD",
+   "PriceToContractFactor": 1.0,
+   "PrimaryListing": 21308815,
+   "StandardAmounts": [
+    1.0,
+    10.0,
+    100.0,
+    500.0,
+    1000.0,
+    10000.0,
+    50000.0,
+    100000.0
+   ],
+   "SupportedOrderTriggerPriceTypes": [
+    "LastTraded",
+    "Open"
+   ],
+   "SupportedOrderTypes": [
+    "TriggerStop",
+    "TriggerBreakout",
+    "TriggerLimit",
+    "StopLimit",
+    "StopIfTraded",
+    "TrailingStopIfTraded",
+    "Limit",
+    "Market"
+   ],
+   "SupportedStrategies": [
+    "VWAP",
+    "With Volume",
+    "Implementation Shortfall",
+    "Iceberg",
+    "TWAP",
+    "Liquidity Seeking"
+   ],
+   "Symbol": "TOI:xtsx",
+   "TickSizeScheme": {
+    "DefaultTickSize": 0.01,
+    "Elements": [
+     {
+      "HighPrice": 0.495,
+      "TickSize": 0.005
+     }
+    ]
+   },
+   "TradableAs": [
+    "Stock"
+   ],
+   "TradableOn": [
+    "1000001"
+   ],
+   "TradingSignals": "NotAllowed",
+   "TradingStatus": "Tradable",
+   "Uic": 21308815,
+   "UnderlyingTypeCategory": "Instrument"
+  },
+  {
+   "AffiliateInfoRequired": false,
+   "AmountDecimals": 0,
+   "AssetType": "Stock",
+   "CurrencyCode": "EUR",
+   "DefaultAmount": 0.0,
+   "DefaultSlippage": 0.0,
+   "DefaultSlippageType": "Ticks",
+   "Description": "Prysmian",
+   "Exchange": {
+    "CountryCode": "IT",
+    "ExchangeId": "MIL",
+    "Name": "Borsa Italiana/Milan Stock Exchange",
+    "TimeZoneId": "4"
+   },
+   "Format": {
+    "Decimals": 2,
+    "OrderDecimals": 2
+   },
+   "FractionalMinimumLotSize": 0.0,
+   "GroupId": 0,
+   "IncrementSize": 1.0,
+   "IsBailIn": false,
+   "IsBarrierEqualsStrike": false,
+   "IsComplex": false,
+   "IsExtendedTradingHoursEnabled": false,
+   "IsOcoOrderSupported": false,
+   "IsPEAEligible": true,
+   "IsPEASMEEligible": false,
+   "IsRedemptionByAmounts": false,
+   "IsSwitchBySameCurrency": false,
+   "IsSystematicInternaliser": false,
+   "IsTradable": true,
+   "LotSizeType": "OddLotsNotAllowed",
+   "MinimumLotSize": 1.0,
+   "MinimumTradeSize": 1.0,
+   "NonTradableReason": "None",
+   "OrderDistances": {
+    "EntryDefaultDistance": 0.25,
+    "EntryDefaultDistanceType": "Percentage",
+    "LimitDefaultDistance": 0.0,
+    "LimitDefaultDistanceType": "Percentage",
+    "StopLimitDefaultDistance": 5.0,
+    "StopLimitDefaultDistanceType": "Pips",
+    "StopLossDefaultDistance": 0.5,
+    "StopLossDefaultDistanceType": "Percentage",
+    "StopLossDefaultEnabled": false,
+    "StopLossDefaultOrderType": "Stop",
+    "TakeProfitDefaultDistance": 0.5,
+    "TakeProfitDefaultDistanceType": "Percentage",
+    "TakeProfitDefaultEnabled": false
+   },
+   "OrderSetting": {},
+   "PriceCurrency": "EUR",
+   "PriceToContractFactor": 1.0,
+   "PrimaryListing": 26751,
+   "RelatedInstruments": [
+    {
+     "AssetType": "CfdOnStock",
+     "Uic": 26751
+    }
+   ],
+   "RelatedOptionRoots": [
+    2832
+   ],
+   "RelatedOptionRootsEnhanced": [
+    {
+     "AssetType": "StockOption",
+     "OptionRootId": 2832,
+     "OptionType": "Default",
+     "SupportedStrategies": []
+    }
+   ],
+   "StandardAmounts": [
+    1.0,
+    10.0,
+    100.0,
+    500.0,
+    1000.0,
+    10000.0,
+    50000.0,
+    100000.0
+   ],
+   "SupportedOrderTriggerPriceTypes": [
+    "LastTraded",
+    "Open"
+   ],
+   "SupportedOrderTypes": [
+    "TriggerStop",
+    "TriggerBreakout",
+    "TriggerLimit",
+    "StopLimit",
+    "StopIfTraded",
+    "TrailingStopIfTraded",
+    "Limit",
+    "Market"
+   ],
+   "SupportedStrategies": [
+    "VWAP",
+    "With Volume",
+    "Implementation Shortfall",
+    "Iceberg",
+    "TWAP",
+    "Market on Close (MOC)",
+    "Dark",
+    "Liquidity Seeking",
+    "Limit on Close (LOC)",
+    "Target Close",
+    "Price Peg"
+   ],
+   "Symbol": "PRY:xmil",
+   "TickSizeScheme": {
+    "DefaultTickSize": 20.0,
+    "Elements": [
+     {
+      "HighPrice": 0.4999,
+      "TickSize": 0.0001
+     },
+     {
+      "HighPrice": 0.9998,
+      "TickSize": 0.0002
+     },
+     {
+      "HighPrice": 1.9995,
+      "TickSize": 0.0005
+     },
+     {
+      "HighPrice": 4.999,
+      "TickSize": 0.001
+     },
+     {
+      "HighPrice": 9.998,
+      "TickSize": 0.002
+     },
+     {
+      "HighPrice": 19.995,
+      "TickSize": 0.005
+     },
+     {
+      "HighPrice": 49.99,
+      "TickSize": 0.01
+     },
+     {
+      "HighPrice": 99.98,
+      "TickSize": 0.02
+     },
+     {
+      "HighPrice": 199.95,
+      "TickSize": 0.05
+     },
+     {
+      "HighPrice": 499.9,
+      "TickSize": 0.1
+     },
+     {
+      "HighPrice": 999.8,
+      "TickSize": 0.2
+     },
+     {
+      "HighPrice": 1999.5,
+      "TickSize": 0.5
+     },
+     {
+      "HighPrice": 4999.0,
+      "TickSize": 1.0
+     },
+     {
+      "HighPrice": 9998.0,
+      "TickSize": 2.0
+     },
+     {
+      "HighPrice": 19995.0,
+      "TickSize": 5.0
+     },
+     {
+      "HighPrice": 49990.0,
+      "TickSize": 10.0
+     }
+    ]
+   },
+   "TradableAs": [
+    "Stock"
+   ],
+   "TradableOn": [
+    "1000001"
+   ],
+   "TradingSignals": "NotAllowed",
+   "TradingStatus": "Tradable",
+   "Uic": 26751,
+   "UnderlyingTypeCategory": "Instrument"
+  },
+  {
+   "AffiliateInfoRequired": false,
+   "AmountDecimals": 0,
+   "AssetType": "Stock",
+   "CurrencyCode": "EUR",
+   "DefaultAmount": 0.0,
+   "DefaultSlippage": 0.0,
+   "DefaultSlippageType": "Ticks",
+   "Description": "2CRSI SA",
+   "Exchange": {
+    "CountryCode": "FR",
+    "ExchangeId": "EGP",
+    "Name": "Euronext Growth Paris",
+    "TimeZoneId": "4"
+   },
+   "Format": {
+    "Decimals": 3,
+    "OrderDecimals": 3
+   },
+   "FractionalMinimumLotSize": 0.0,
+   "GroupId": 0,
+   "IncrementSize": 1.0,
+   "IsBailIn": false,
+   "IsBarrierEqualsStrike": false,
+   "IsComplex": false,
+   "IsExtendedTradingHoursEnabled": false,
+   "IsOcoOrderSupported": false,
+   "IsPEAEligible": true,
+   "IsPEASMEEligible": true,
+   "IsRedemptionByAmounts": false,
+   "IsSwitchBySameCurrency": false,
+   "IsSystematicInternaliser": false,
+   "IsTradable": true,
+   "LotSizeType": "OddLotsNotAllowed",
+   "MinimumLotSize": 1.0,
+   "MinimumTradeSize": 1.0,
+   "NonTradableReason": "None",
+   "OrderDistances": {
+    "EntryDefaultDistance": 0.25,
+    "EntryDefaultDistanceType": "Percentage",
+    "LimitDefaultDistance": 0.0,
+    "LimitDefaultDistanceType": "Percentage",
+    "StopLimitDefaultDistance": 5.0,
+    "StopLimitDefaultDistanceType": "Pips",
+    "StopLossDefaultDistance": 0.5,
+    "StopLossDefaultDistanceType": "Percentage",
+    "StopLossDefaultEnabled": false,
+    "StopLossDefaultOrderType": "Stop",
+    "TakeProfitDefaultDistance": 0.5,
+    "TakeProfitDefaultDistanceType": "Percentage",
+    "TakeProfitDefaultEnabled": false
+   },
+   "OrderSetting": {},
+   "PriceCurrency": "EUR",
+   "PriceToContractFactor": 1.0,
+   "PrimaryListing": 32603144,
+   "StandardAmounts": [
+    1.0,
+    10.0,
+    100.0,
+    500.0,
+    1000.0,
+    10000.0,
+    50000.0,
+    100000.0
+   ],
+   "SupportedOrderTriggerPriceTypes": [
+    "LastTraded",
+    "Open"
+   ],
+   "SupportedOrderTypes": [
+    "TriggerStop",
+    "TriggerBreakout",
+    "TriggerLimit",
+    "StopLimit",
+    "StopIfTraded",
+    "TrailingStopIfTraded",
+    "Limit",
+    "Market"
+   ],
+   "SupportedStrategies": [
+    "VWAP",
+    "With Volume",
+    "Implementation Shortfall",
+    "Iceberg",
+    "TWAP",
+    "Market on Close (MOC)",
+    "Dark",
+    "Liquidity Seeking",
+    "Limit on Close (LOC)",
+    "Target Close",
+    "Price Peg"
+   ],
+   "Symbol": "AL2SI:xpar",
+   "TickSizeScheme": {
+    "DefaultTickSize": 50.0,
+    "Elements": [
+     {
+      "HighPrice": 0.1999,
+      "TickSize": 0.0001
+     },
+     {
+      "HighPrice": 0.4998,
+      "TickSize": 0.0002
+     },
+     {
+      "HighPrice": 0.9995,
+      "TickSize": 0.0005
+     },
+     {
+      "HighPrice": 1.999,
+      "TickSize": 0.001
+     },
+     {
+      "HighPrice": 4.998,
+      "TickSize": 0.002
+     },
+     {
+      "HighPrice": 9.995,
+      "TickSize": 0.005
+     },
+     {
+      "HighPrice": 19.99,
+      "TickSize": 0.01
+     },
+     {
+      "HighPrice": 49.98,
+      "TickSize": 0.02
+     },
+     {
+      "HighPrice": 99.95,
+      "TickSize": 0.05
+     },
+     {
+      "HighPrice": 199.9,
+      "TickSize": 0.1
+     },
+     {
+      "HighPrice": 499.8,
+      "TickSize": 0.2
+     },
+     {
+      "HighPrice": 999.5,
+      "TickSize": 0.5
+     },
+     {
+      "HighPrice": 1999.0,
+      "TickSize": 1.0
+     },
+     {
+      "HighPrice": 4998.0,
+      "TickSize": 2.0
+     },
+     {
+      "HighPrice": 9995.0,
+      "TickSize": 5.0
+     },
+     {
+      "HighPrice": 19990.0,
+      "TickSize": 10.0
+     },
+     {
+      "HighPrice": 49980.0,
+      "TickSize": 20.0
+     }
+    ]
+   },
+   "TradableAs": [
+    "Stock"
+   ],
+   "TradableOn": [
+    "1000001"
+   ],
+   "TradingSignals": "NotAllowed",
+   "TradingStatus": "Tradable",
+   "Uic": 32603144,
+   "UnderlyingTypeCategory": "Instrument"
+  },
+  {
+   "AffiliateInfoRequired": false,
+   "AmountDecimals": 0,
+   "AssetType": "Stock",
+   "CurrencyCode": "CNH",
+   "DefaultAmount": 0.0,
+   "DefaultSlippage": 0.0,
+   "DefaultSlippageType": "Ticks",
+   "Description": "Foxconn Industrial Internet",
+   "Exchange": {
+    "CountryCode": "CN",
+    "ExchangeId": "SHANGHAI_SC",
+    "Name": "Shanghai-Hong Kong Stock Connect",
+    "TimeZoneId": "284"
+   },
+   "Format": {
+    "Decimals": 2,
+    "OrderDecimals": 2
+   },
+   "FractionalMinimumLotSize": 0.0,
+   "GroupId": 0,
+   "IncrementSize": 1.0,
+   "IsBarrierEqualsStrike": false,
+   "IsComplex": false,
+   "IsExtendedTradingHoursEnabled": false,
+   "IsOcoOrderSupported": false,
+   "IsPEAEligible": false,
+   "IsPEASMEEligible": false,
+   "IsRedemptionByAmounts": false,
+   "IsSwitchBySameCurrency": false,
+   "IsSystematicInternaliser": false,
+   "IsTradable": true,
+   "LotSize": 100.0,
+   "LotSizeType": "BuyOnly",
+   "MinimumLotSize": 0.0,
+   "MinimumTradeSize": 0.0,
+   "NonTradableReason": "None",
+   "OrderDistances": {
+    "EntryDefaultDistance": 0.25,
+    "EntryDefaultDistanceType": "Percentage",
+    "LimitDefaultDistance": 0.0,
+    "LimitDefaultDistanceType": "Percentage",
+    "StopLimitDefaultDistance": 5.0,
+    "StopLimitDefaultDistanceType": "Pips",
+    "StopLossDefaultDistance": 0.5,
+    "StopLossDefaultDistanceType": "Percentage",
+    "StopLossDefaultEnabled": false,
+    "StopLossDefaultOrderType": "Stop",
+    "TakeProfitDefaultDistance": 0.5,
+    "TakeProfitDefaultDistanceType": "Percentage",
+    "TakeProfitDefaultEnabled": false
+   },
+   "OrderSetting": {},
+   "PriceCurrency": "CNY",
+   "PriceToContractFactor": 1.0,
+   "PrimaryListing": 13567296,
+   "StandardAmounts": [
+    1.0,
+    10.0,
+    100.0,
+    500.0,
+    1000.0,
+    10000.0,
+    50000.0,
+    100000.0
+   ],
+   "SupportedOrderTriggerPriceTypes": [
+    "LastTraded",
+    "Open"
+   ],
+   "SupportedOrderTypes": [
+    "TriggerStop",
+    "TriggerBreakout",
+    "TriggerLimit",
+    "Limit"
+   ],
+   "SupportedStrategies": [
+    "VWAP",
+    "With Volume",
+    "Iceberg",
+    "TWAP",
+    "Price Peg"
+   ],
+   "Symbol": "601138:xssc",
+   "TickSize": 0.01,
+   "TradableAs": [
+    "Stock"
+   ],
+   "TradableOn": [
+    "1000001"
+   ],
+   "TradingSignals": "NotAllowed",
+   "TradingStatus": "Tradable",
+   "Uic": 13567296,
+   "UnderlyingTypeCategory": "Instrument"
+  },
+  {
+   "AffiliateInfoRequired": false,
+   "AmountDecimals": 0,
+   "AssetType": "Stock",
+   "CurrencyCode": "USD",
+   "DefaultAmount": 0.0,
+   "DefaultSlippage": 0.0,
+   "DefaultSlippageType": "Ticks",
+   "Description": "Tencent Holdings Ltd - ADR",
+   "Exchange": {
+    "CountryCode": "US",
+    "ExchangeId": "OOTC",
+    "Name": "OTC Markets Group (Pink Sheets)",
+    "TimeZoneId": "3"
+   },
+   "Format": {
+    "Decimals": 4,
+    "OrderDecimals": 4
+   },
+   "FractionalMinimumLotSize": 0.0,
+   "GroupId": 0,
+   "IncrementSize": 1.0,
+   "IsBarrierEqualsStrike": false,
+   "IsComplex": true,
+   "IsExtendedTradingHoursEnabled": false,
+   "IsOcoOrderSupported": false,
+   "IsPEAEligible": false,
+   "IsPEASMEEligible": false,
+   "IsRedemptionByAmounts": false,
+   "IsSwitchBySameCurrency": false,
+   "IsSystematicInternaliser": false,
+   "IsTradable": true,
+   "LotSizeType": "NotUsed",
+   "MinimumTradeSize": 1.0,
+   "NonTradableReason": "None",
+   "OrderDistances": {
+    "EntryDefaultDistance": 0.25,
+    "EntryDefaultDistanceType": "Percentage",
+    "LimitDefaultDistance": 0.0,
+    "LimitDefaultDistanceType": "Percentage",
+    "StopLimitDefaultDistance": 5.0,
+    "StopLimitDefaultDistanceType": "Pips",
+    "StopLossDefaultDistance": 0.5,
+    "StopLossDefaultDistanceType": "Percentage",
+    "StopLossDefaultEnabled": false,
+    "StopLossDefaultOrderType": "Stop",
+    "TakeProfitDefaultDistance": 0.5,
+    "TakeProfitDefaultDistanceType": "Percentage",
+    "TakeProfitDefaultEnabled": false
+   },
+   "OrderSetting": {},
+   "PriceCurrency": "USD",
+   "PriceToContractFactor": 1.0,
+   "PrimaryListing": 7391391,
+   "RelatedInstruments": [
+    {
+     "AssetType": "CfdOnStock",
+     "Uic": 30424
+    },
+    {
+     "AssetType": "Bond",
+     "Uic": 38582684
+    }
+   ],
+   "StandardAmounts": [
+    1.0,
+    10.0,
+    100.0,
+    500.0,
+    1000.0,
+    10000.0,
+    50000.0,
+    100000.0
+   ],
+   "SupportedOrderTriggerPriceTypes": [],
+   "SupportedOrderTypes": [
+    "TriggerStop",
+    "TriggerBreakout",
+    "TriggerLimit",
+    "Limit",
+    "Market"
+   ],
+   "Symbol": "TCEHY:xnas",
+   "TickSizeScheme": {
+    "DefaultTickSize": 0.01,
+    "Elements": [
+     {
+      "HighPrice": 0.9999,
+      "TickSize": 0.0001
+     }
+    ]
+   },
+   "TradableAs": [
+    "Stock"
+   ],
+   "TradableOn": [
+    "1000001"
+   ],
+   "TradingSignals": "NotAllowed",
+   "TradingStatus": "Tradable",
+   "Uic": 7391391,
+   "UnderlyingTypeCategory": "Instrument"
+  },
+  {
+   "AffiliateInfoRequired": false,
+   "AmountDecimals": 4,
+   "AssetType": "Stock",
+   "CurrencyCode": "CZK",
+   "DefaultAmount": 0.0,
+   "DefaultSlippage": 0.0,
+   "DefaultSlippageType": "Ticks",
+   "Description": "Komercni Banka a.s.",
+   "Exchange": {
+    "CountryCode": "CZ",
+    "ExchangeId": "PRA",
+    "Name": "Prague Stock Exchange",
+    "TimeZoneId": "4"
+   },
+   "Format": {
+    "Decimals": 2,
+    "OrderDecimals": 2
+   },
+   "FractionalMinimumLotSize": 0.0,
+   "GroupId": 0,
+   "IncrementSize": 1.0,
+   "IsBailIn": true,
+   "IsBarrierEqualsStrike": false,
+   "IsComplex": false,
+   "IsExtendedTradingHoursEnabled": false,
+   "IsOcoOrderSupported": false,
+   "IsPEAEligible": true,
+   "IsPEASMEEligible": false,
+   "IsRedemptionByAmounts": false,
+   "IsSwitchBySameCurrency": false,
+   "IsSystematicInternaliser": false,
+   "IsTradable": true,
+   "LotSizeType": "NotUsed",
+   "MinimumTradeSize": 1.0,
+   "NonTradableReason": "None",
+   "OrderDistances": {
+    "EntryDefaultDistance": 0.25,
+    "EntryDefaultDistanceType": "Percentage",
+    "LimitDefaultDistance": 0.0,
+    "LimitDefaultDistanceType": "Percentage",
+    "StopLimitDefaultDistance": 5.0,
+    "StopLimitDefaultDistanceType": "Pips",
+    "StopLossDefaultDistance": 0.5,
+    "StopLossDefaultDistanceType": "Percentage",
+    "StopLossDefaultEnabled": false,
+    "StopLossDefaultOrderType": "Stop",
+    "TakeProfitDefaultDistance": 0.5,
+    "TakeProfitDefaultDistanceType": "Percentage",
+    "TakeProfitDefaultEnabled": false
+   },
+   "OrderSetting": {},
+   "PriceCurrency": "CZK",
+   "PriceToContractFactor": 1.0,
+   "PrimaryListing": 107671,
+   "RelatedInstruments": [
+    {
+     "AssetType": "CfdOnStock",
+     "Uic": 107671
+    }
+   ],
+   "StandardAmounts": [
+    1.0,
+    10.0,
+    100.0,
+    500.0,
+    1000.0,
+    10000.0,
+    50000.0,
+    100000.0
+   ],
+   "SupportedOrderTriggerPriceTypes": [
+    "LastTraded",
+    "Open"
+   ],
+   "SupportedOrderTypes": [
+    "TriggerStop",
+    "TriggerBreakout",
+    "TriggerLimit",
+    "StopLimit",
+    "StopIfTraded",
+    "TrailingStopIfTraded",
+    "Limit",
+    "Market"
+   ],
+   "Symbol": "KOMB:xpra",
+   "TickSizeScheme": {
+    "DefaultTickSize": 50.0,
+    "Elements": [
+     {
+      "HighPrice": 0.1999,
+      "TickSize": 0.0001
+     },
+     {
+      "HighPrice": 0.4998,
+      "TickSize": 0.0002
+     },
+     {
+      "HighPrice": 0.9995,
+      "TickSize": 0.0005
+     },
+     {
+      "HighPrice": 1.999,
+      "TickSize": 0.001
+     },
+     {
+      "HighPrice": 4.998,
+      "TickSize": 0.002
+     },
+     {
+      "HighPrice": 9.995,
+      "TickSize": 0.005
+     },
+     {
+      "HighPrice": 19.99,
+      "TickSize": 0.01
+     },
+     {
+      "HighPrice": 49.98,
+      "TickSize": 0.02
+     },
+     {
+      "HighPrice": 99.95,
+      "TickSize": 0.05
+     },
+     {
+      "HighPrice": 199.9,
+      "TickSize": 0.1
+     },
+     {
+      "HighPrice": 499.8,
+      "TickSize": 0.2
+     },
+     {
+      "HighPrice": 999.5,
+      "TickSize": 0.5
+     },
+     {
+      "HighPrice": 1999.0,
+      "TickSize": 1.0
+     },
+     {
+      "HighPrice": 4998.0,
+      "TickSize": 2.0
+     },
+     {
+      "HighPrice": 9995.0,
+      "TickSize": 5.0
+     },
+     {
+      "HighPrice": 19990.0,
+      "TickSize": 10.0
+     },
+     {
+      "HighPrice": 49980.0,
+      "TickSize": 20.0
+     }
+    ]
+   },
+   "TradableAs": [
+    "Stock"
+   ],
+   "TradableOn": [
+    "1000001"
+   ],
+   "TradingSignals": "NotAllowed",
+   "TradingStatus": "Tradable",
+   "Uic": 107671,
+   "UnderlyingTypeCategory": "Instrument"
+  },
+  {
+   "AffiliateInfoRequired": false,
+   "AmountDecimals": 0,
+   "AssetType": "Stock",
+   "CurrencyCode": "DKK",
+   "DefaultAmount": 0.0,
+   "DefaultSlippage": 0.0,
+   "DefaultSlippageType": "Ticks",
+   "Description": "Danish Aerospace and Defence Company A/S",
+   "Exchange": {
+    "CountryCode": "DK",
+    "ExchangeId": "CSE_FN-DK",
+    "Name": "NASDAQ OMX Copenhagen (First North)",
+    "TimeZoneId": "4"
+   },
+   "Format": {
+    "Decimals": 3,
+    "OrderDecimals": 3
+   },
+   "FractionalMinimumLotSize": 0.0,
+   "GroupId": 0,
+   "IncrementSize": 1.0,
+   "IsBailIn": false,
+   "IsBarrierEqualsStrike": false,
+   "IsComplex": false,
+   "IsExtendedTradingHoursEnabled": false,
+   "IsOcoOrderSupported": false,
+   "IsPEAEligible": true,
+   "IsPEASMEEligible": false,
+   "IsRedemptionByAmounts": false,
+   "IsSwitchBySameCurrency": false,
+   "IsSystematicInternaliser": false,
+   "IsTradable": true,
+   "LotSizeType": "NotUsed",
+   "MinimumTradeSize": 1.0,
+   "NonTradableReason": "None",
+   "OrderDistances": {
+    "EntryDefaultDistance": 0.25,
+    "EntryDefaultDistanceType": "Percentage",
+    "LimitDefaultDistance": 0.0,
+    "LimitDefaultDistanceType": "Percentage",
+    "StopLimitDefaultDistance": 5.0,
+    "StopLimitDefaultDistanceType": "Pips",
+    "StopLossDefaultDistance": 0.5,
+    "StopLossDefaultDistanceType": "Percentage",
+    "StopLossDefaultEnabled": false,
+    "StopLossDefaultOrderType": "Stop",
+    "TakeProfitDefaultDistance": 0.5,
+    "TakeProfitDefaultDistanceType": "Percentage",
+    "TakeProfitDefaultEnabled": false
+   },
+   "OrderSetting": {},
+   "PriceCurrency": "DKK",
+   "PriceToContractFactor": 1.0,
+   "PrimaryListing": 57718561,
+   "StandardAmounts": [
+    1.0,
+    10.0,
+    100.0,
+    500.0,
+    1000.0,
+    10000.0,
+    50000.0,
+    100000.0
+   ],
+   "SupportedOrderTriggerPriceTypes": [
+    "LastTraded",
+    "Open"
+   ],
+   "SupportedOrderTypes": [
+    "TriggerStop",
+    "TriggerBreakout",
+    "TriggerLimit",
+    "StopLimit",
+    "Limit"
+   ],
+   "SupportedStrategies": [
+    "VWAP",
+    "Iceberg"
+   ],
+   "Symbol": "DADC:xcse",
+   "TickSizeScheme": {
+    "DefaultTickSize": 100.0,
+    "Elements": [
+     {
+      "HighPrice": 0.0999,
+      "TickSize": 0.0001
+     },
+     {
+      "HighPrice": 0.1998,
+      "TickSize": 0.0002
+     },
+     {
+      "HighPrice": 0.4995,
+      "TickSize": 0.0005
+     },
+     {
+      "HighPrice": 0.999,
+      "TickSize": 0.001
+     },
+     {
+      "HighPrice": 1.998,
+      "TickSize": 0.002
+     },
+     {
+      "HighPrice": 4.995,
+      "TickSize": 0.005
+     },
+     {
+      "HighPrice": 9.99,
+      "TickSize": 0.01
+     },
+     {
+      "HighPrice": 19.98,
+      "TickSize": 0.02
+     },
+     {
+      "HighPrice": 49.95,
+      "TickSize": 0.05
+     },
+     {
+      "HighPrice": 99.9,
+      "TickSize": 0.1
+     },
+     {
+      "HighPrice": 199.8,
+      "TickSize": 0.2
+     },
+     {
+      "HighPrice": 499.5,
+      "TickSize": 0.5
+     },
+     {
+      "HighPrice": 999.0,
+      "TickSize": 1.0
+     },
+     {
+      "HighPrice": 1998.0,
+      "TickSize": 2.0
+     },
+     {
+      "HighPrice": 4995.0,
+      "TickSize": 5.0
+     },
+     {
+      "HighPrice": 9990.0,
+      "TickSize": 10.0
+     },
+     {
+      "HighPrice": 19980.0,
+      "TickSize": 20.0
+     },
+     {
+      "HighPrice": 49950.0,
+      "TickSize": 50.0
+     }
+    ]
+   },
+   "TradableAs": [
+    "Stock"
+   ],
+   "TradableOn": [
+    "1000001"
+   ],
+   "TradingSignals": "NotAllowed",
+   "TradingStatus": "Tradable",
+   "Uic": 57718561,
+   "UnderlyingTypeCategory": "Instrument"
+  },
+  {
+   "AffiliateInfoRequired": false,
+   "AmountDecimals": 4,
+   "AssetType": "Stock",
+   "CurrencyCode": "EUR",
+   "DefaultAmount": 0.0,
+   "DefaultSlippage": 0.0,
+   "DefaultSlippageType": "Ticks",
+   "Description": "Rheinmetall AG",
+   "Exchange": {
+    "CountryCode": "DE",
+    "ExchangeId": "FSE",
+    "Name": "Deutsche Börse (XETRA)",
+    "TimeZoneId": "4"
+   },
+   "Format": {
+    "Decimals": 2,
+    "OrderDecimals": 2
+   },
+   "FractionalMinimumLotSize": 0.0001,
+   "GroupId": 0,
+   "IncrementSize": 1.0,
+   "IsBailIn": false,
+   "IsBarrierEqualsStrike": false,
+   "IsComplex": false,
+   "IsExtendedTradingHoursEnabled": false,
+   "IsOcoOrderSupported": false,
+   "IsPEAEligible": true,
+   "IsPEASMEEligible": false,
+   "IsRedemptionByAmounts": false,
+   "IsSwitchBySameCurrency": false,
+   "IsSystematicInternaliser": false,
+   "IsTradable": true,
+   "LotSizeType": "NotUsed",
+   "MinimumTradeSize": 1.0,
+   "NonTradableReason": "None",
+   "OrderDistances": {
+    "EntryDefaultDistance": 0.25,
+    "EntryDefaultDistanceType": "Percentage",
+    "LimitDefaultDistance": 0.0,
+    "LimitDefaultDistanceType": "Percentage",
+    "StopLimitDefaultDistance": 5.0,
+    "StopLimitDefaultDistanceType": "Pips",
+    "StopLossDefaultDistance": 0.5,
+    "StopLossDefaultDistanceType": "Percentage",
+    "StopLossDefaultEnabled": false,
+    "StopLossDefaultOrderType": "Stop",
+    "TakeProfitDefaultDistance": 0.5,
+    "TakeProfitDefaultDistanceType": "Percentage",
+    "TakeProfitDefaultEnabled": false
+   },
+   "OrderSetting": {},
+   "PriceCurrency": "EUR",
+   "PriceToContractFactor": 1.0,
+   "PrimaryListing": 16135,
+   "RelatedInstruments": [
+    {
+     "AssetType": "CfdOnStock",
+     "Uic": 16135
+    }
+   ],
+   "RelatedOptionRoots": [
+    5642
+   ],
+   "RelatedOptionRootsEnhanced": [
+    {
+     "AssetType": "StockOption",
+     "OptionRootId": 5642,
+     "OptionType": "DefaultWithDifferentMarket",
+     "SupportedStrategies": [
+      "Custom",
+      "Vertical",
+      "BackRatio",
+      "Diagonal",
+      "Condor",
+      "Butterfly",
+      "IronButterfly",
+      "IronCondor",
+      "Straddle",
+      "Strangle",
+      "RiskReversal",
+      "CalendarSpread",
+      "Gut",
+      "Synthetic",
+      "Combo"
+     ]
+    }
+   ],
+   "StandardAmounts": [
+    1.0,
+    10.0,
+    100.0,
+    500.0,
+    1000.0,
+    10000.0,
+    50000.0,
+    100000.0
+   ],
+   "SupportedOrderTriggerPriceTypes": [
+    "LastTraded",
+    "Open"
+   ],
+   "SupportedOrderTypes": [
+    "TriggerStop",
+    "TriggerBreakout",
+    "TriggerLimit",
+    "StopLimit",
+    "StopIfTraded",
+    "TrailingStopIfTraded",
+    "Limit",
+    "Market"
+   ],
+   "SupportedStrategies": [
+    "VWAP",
+    "With Volume",
+    "Implementation Shortfall",
+    "Iceberg",
+    "TWAP",
+    "Market on Close (MOC)",
+    "Dark",
+    "Liquidity Seeking",
+    "Limit on Close (LOC)",
+    "Target Close",
+    "Price Peg"
+   ],
+   "Symbol": "RHMG:xetr",
+   "TickSizeScheme": {
+    "DefaultTickSize": 10.0,
+    "Elements": [
+     {
+      "HighPrice": 0.9999,
+      "TickSize": 0.0001
+     },
+     {
+      "HighPrice": 1.9998,
+      "TickSize": 0.0002
+     },
+     {
+      "HighPrice": 4.9995,
+      "TickSize": 0.0005
+     },
+     {
+      "HighPrice": 9.999,
+      "TickSize": 0.001
+     },
+     {
+      "HighPrice": 19.998,
+      "TickSize": 0.002
+     },
+     {
+      "HighPrice": 49.995,
+      "TickSize": 0.005
+     },
+     {
+      "HighPrice": 99.99,
+      "TickSize": 0.01
+     },
+     {
+      "HighPrice": 199.98,
+      "TickSize": 0.02
+     },
+     {
+      "HighPrice": 499.95,
+      "TickSize": 0.05
+     },
+     {
+      "HighPrice": 999.9,
+      "TickSize": 0.1
+     },
+     {
+      "HighPrice": 1999.8,
+      "TickSize": 0.2
+     },
+     {
+      "HighPrice": 4999.5,
+      "TickSize": 0.5
+     },
+     {
+      "HighPrice": 9999.0,
+      "TickSize": 1.0
+     },
+     {
+      "HighPrice": 19998.0,
+      "TickSize": 2.0
+     },
+     {
+      "HighPrice": 49995.0,
+      "TickSize": 5.0
+     }
+    ]
+   },
+   "TradableAs": [
+    "Stock"
+   ],
+   "TradableOn": [
+    "1000001"
+   ],
+   "TradingSignals": "NotAllowed",
+   "TradingStatus": "Tradable",
+   "Uic": 16135,
+   "UnderlyingTypeCategory": "Instrument"
+  },
+  {
+   "AffiliateInfoRequired": false,
+   "AmountDecimals": 4,
+   "AssetType": "Stock",
+   "CurrencyCode": "GBP",
+   "DefaultAmount": 0.0,
+   "DefaultSlippage": 0.0,
+   "DefaultSlippageType": "Ticks",
+   "Description": "Rolls-Royce Holdings PLC",
+   "Exchange": {
+    "CountryCode": "GB",
+    "ExchangeId": "LSE_SETS",
+    "Name": "London Stock Exchange",
+    "TimeZoneId": "1"
+   },
+   "Format": {
+    "Decimals": 2,
+    "OrderDecimals": 2
+   },
+   "FractionalMinimumLotSize": 0.0,
+   "GroupId": 0,
+   "IncrementSize": 1.0,
+   "IsBailIn": false,
+   "IsBarrierEqualsStrike": false,
+   "IsComplex": false,
+   "IsExtendedTradingHoursEnabled": false,
+   "IsOcoOrderSupported": false,
+   "IsPEAEligible": false,
+   "IsPEASMEEligible": false,
+   "IsRedemptionByAmounts": false,
+   "IsSwitchBySameCurrency": false,
+   "IsSystematicInternaliser": false,
+   "IsTradable": true,
+   "LotSizeType": "OddLotsNotAllowed",
+   "MinimumLotSize": 1.0,
+   "MinimumTradeSize": 1.0,
+   "NonTradableReason": "None",
+   "OrderDistances": {
+    "EntryDefaultDistance": 0.25,
+    "EntryDefaultDistanceType": "Percentage",
+    "LimitDefaultDistance": 0.0,
+    "LimitDefaultDistanceType": "Percentage",
+    "StopLimitDefaultDistance": 5.0,
+    "StopLimitDefaultDistanceType": "Pips",
+    "StopLossDefaultDistance": 0.5,
+    "StopLossDefaultDistanceType": "Percentage",
+    "StopLossDefaultEnabled": false,
+    "StopLossDefaultOrderType": "Stop",
+    "TakeProfitDefaultDistance": 0.5,
+    "TakeProfitDefaultDistanceType": "Percentage",
+    "TakeProfitDefaultEnabled": false
+   },
+   "OrderSetting": {},
+   "PriceCurrency": "GBX",
+   "PriceToContractFactor": 0.01,
+   "PrimaryListing": 878,
+   "RelatedInstruments": [
+    {
+     "AssetType": "CfdOnStock",
+     "Uic": 878
+    }
+   ],
+   "RelatedOptionRoots": [
+    703
+   ],
+   "RelatedOptionRootsEnhanced": [
+    {
+     "AssetType": "StockOption",
+     "OptionRootId": 703,
+     "OptionType": "Default",
+     "SupportedStrategies": []
+    }
+   ],
+   "StandardAmounts": [
+    1.0,
+    10.0,
+    100.0,
+    500.0,
+    1000.0,
+    10000.0,
+    50000.0,
+    100000.0
+   ],
+   "SupportedOrderTriggerPriceTypes": [
+    "LastTraded",
+    "Open"
+   ],
+   "SupportedOrderTypes": [
+    "TriggerStop",
+    "TriggerBreakout",
+    "TriggerLimit",
+    "StopLimit",
+    "StopIfTraded",
+    "TrailingStopIfTraded",
+    "Limit",
+    "Market"
+   ],
+   "SupportedStrategies": [
+    "VWAP",
+    "With Volume",
+    "Implementation Shortfall",
+    "Iceberg",
+    "TWAP",
+    "Market on Close (MOC)",
+    "Dark",
+    "Liquidity Seeking",
+    "Limit on Close (LOC)",
+    "Target Close",
+    "Price Peg"
+   ],
+   "Symbol": "RR:xlon",
+   "TickSizeScheme": {
+    "DefaultTickSize": 10.0,
+    "Elements": [
+     {
+      "HighPrice": 0.9999,
+      "TickSize": 0.0001
+     },
+     {
+      "HighPrice": 1.9998,
+      "TickSize": 0.0002
+     },
+     {
+      "HighPrice": 4.9995,
+      "TickSize": 0.0005
+     },
+     {
+      "HighPrice": 9.999,
+      "TickSize": 0.001
+     },
+     {
+      "HighPrice": 19.998,
+      "TickSize": 0.002
+     },
+     {
+      "HighPrice": 49.995,
+      "TickSize": 0.005
+     },
+     {
+      "HighPrice": 99.99,
+      "TickSize": 0.01
+     },
+     {
+      "HighPrice": 199.98,
+      "TickSize": 0.02
+     },
+     {
+      "HighPrice": 499.95,
+      "TickSize": 0.05
+     },
+     {
+      "HighPrice": 999.9,
+      "TickSize": 0.1
+     },
+     {
+      "HighPrice": 1999.8,
+      "TickSize": 0.2
+     },
+     {
+      "HighPrice": 4999.5,
+      "TickSize": 0.5
+     },
+     {
+      "HighPrice": 9999.0,
+      "TickSize": 1.0
+     },
+     {
+      "HighPrice": 19998.0,
+      "TickSize": 2.0
+     },
+     {
+      "HighPrice": 49995.0,
+      "TickSize": 5.0
+     }
+    ]
+   },
+   "TradableAs": [
+    "Stock"
+   ],
+   "TradableOn": [
+    "1000001"
+   ],
+   "TradingSignals": "NotAllowed",
+   "TradingStatus": "Tradable",
+   "Uic": 878,
+   "UnderlyingTypeCategory": "Instrument"
+  },
+  {
+   "AffiliateInfoRequired": false,
+   "AmountDecimals": 0,
+   "AssetType": "Stock",
+   "CurrencyCode": "USD",
+   "DefaultAmount": 0.0,
+   "DefaultSlippage": 0.0,
+   "DefaultSlippageType": "Ticks",
+   "Description": "Ondas Inc.",
+   "Exchange": {
+    "CountryCode": "US",
+    "ExchangeId": "NSC",
+    "Name": "NASDAQ (Small cap)",
+    "TimeZoneId": "3"
+   },
+   "Format": {
+    "Decimals": 4,
+    "OrderDecimals": 4
+   },
+   "FractionalMinimumLotSize": 0.0,
+   "GroupId": 0,
+   "IncrementSize": 1.0,
+   "IsBarrierEqualsStrike": false,
+   "IsComplex": false,
+   "IsExtendedTradingHoursEnabled": true,
+   "IsOcoOrderSupported": false,
+   "IsPEAEligible": false,
+   "IsPEASMEEligible": false,
+   "IsRedemptionByAmounts": false,
+   "IsSwitchBySameCurrency": false,
+   "IsSystematicInternaliser": false,
+   "IsTradable": true,
+   "LotSizeType": "NotUsed",
+   "MinimumTradeSize": 1.0,
+   "NonTradableReason": "None",
+   "OrderDistances": {
+    "EntryDefaultDistance": 0.25,
+    "EntryDefaultDistanceType": "Percentage",
+    "LimitDefaultDistance": 0.0,
+    "LimitDefaultDistanceType": "Percentage",
+    "StopLimitDefaultDistance": 5.0,
+    "StopLimitDefaultDistanceType": "Pips",
+    "StopLossDefaultDistance": 0.5,
+    "StopLossDefaultDistanceType": "Percentage",
+    "StopLossDefaultEnabled": false,
+    "StopLossDefaultOrderType": "Stop",
+    "TakeProfitDefaultDistance": 0.5,
+    "TakeProfitDefaultDistanceType": "Percentage",
+    "TakeProfitDefaultEnabled": false
+   },
+   "OrderSetting": {},
+   "PriceCurrency": "USD",
+   "PriceToContractFactor": 1.0,
+   "PrimaryListing": 20926697,
+   "RelatedInstruments": [
+    {
+     "AssetType": "CfdOnStock",
+     "Uic": 20926697
+    }
+   ],
+   "StandardAmounts": [
+    1.0,
+    10.0,
+    100.0,
+    500.0,
+    1000.0,
+    10000.0,
+    50000.0,
+    100000.0
+   ],
+   "SupportedOrderTriggerPriceTypes": [
+    "LastTraded",
+    "Open"
+   ],
+   "SupportedOrderTypes": [
+    "TriggerStop",
+    "TriggerBreakout",
+    "TriggerLimit",
+    "StopLimit",
+    "StopIfTraded",
+    "TrailingStopIfTraded",
+    "Limit",
+    "Market"
+   ],
+   "SupportedStrategies": [
+    "VWAP",
+    "With Volume",
+    "Implementation Shortfall",
+    "Iceberg",
+    "Pre-Market Limit",
+    "TWAP",
+    "Market on Close (MOC)",
+    "Dark",
+    "Liquidity Seeking",
+    "Limit on Close (LOC)",
+    "Price Peg"
+   ],
+   "Symbol": "ONDS:xnas",
+   "TickSizeScheme": {
+    "DefaultTickSize": 0.01,
+    "Elements": [
+     {
+      "HighPrice": 0.9999,
+      "TickSize": 0.0001
+     }
+    ]
+   },
+   "TradableAs": [
+    "Stock"
+   ],
+   "TradableOn": [
+    "1000001"
+   ],
+   "TradingSignals": "NotAllowed",
+   "TradingStatus": "Tradable",
+   "Uic": 20926697,
+   "UnderlyingTypeCategory": "Instrument"
+  }
+ ]
+}

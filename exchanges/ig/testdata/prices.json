@@ -1,0 +1,4 @@
+{"instrumentType":"CURRENCIES","prices":[
+{"snapshotTime":"2024/05/06 11:00:00","snapshotTimeUTC":"2024-05-06T10:00:00","openPrice":{"bid":1.07120,"ask":1.07130,"lastTraded":null},"closePrice":{"bid":1.07200,"ask":1.07212,"lastTraded":null},"highPrice":{"bid":1.07260,"ask":1.07272,"lastTraded":null},"lowPrice":{"bid":1.07100,"ask":1.07110,"lastTraded":null},"lastTradedVolume":1503},
+{"snapshotTime":"2024/05/06 12:00:00","snapshotTimeUTC":"2024-05-06T11:00:00","openPrice":{"bid":1.07200,"ask":1.07212,"lastTraded":null},"closePrice":{"bid":1.07150,"ask":1.07160,"lastTraded":null},"highPrice":{"bid":1.07230,"ask":1.07240,"lastTraded":null},"lowPrice":{"bid":1.07120,"ask":1.07130,"lastTraded":null},"lastTradedVolume":1210}],
+"metadata":{"allowance":{"remainingAllowance":9996,"totalAllowance":10000,"allowanceExpiry":604000},"size":2,"pageData":{"pageSize":2,"pageNumber":1,"totalPages":1}}}

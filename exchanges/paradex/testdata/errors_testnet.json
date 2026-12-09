@@ -1,0 +1,8 @@
+[
+ {"status":401,"body":"{\"error\":\"INVALID_TOKEN\",\"message\":\"invalid or expired jwt\"}","code":"Unauthorized"},
+ {"status":401,"body":"{\"error\":\"INVALID_TOKEN\",\"message\":\"missing or malformed jwt\"}","code":"Unauthorized"},
+ {"status":400,"body":"{\"error\":\"ORDER_ID_NOT_FOUND\",\"message\":\"could not find order id\"}","code":"OrderNotFound"},
+ {"status":400,"body":"{\"error\":\"CLIENT_ORDER_ID_NOT_FOUND\",\"message\":\"could not find client order id\"}","code":"OrderNotFound"},
+ {"status":400,"body":"{\"error\":\"NOT_ONBOARDED\",\"message\":\"Account is not active\"}","code":"AccountRestricted"},
+ {"status":400,"body":"{\"error\":\"INVALID_STARKNET_ADDRESS\",\"message\":\"legacy proxy account creation is no longer supported; use GET /v1/onboarding to retrieve your account address\"}","code":"AccKeyError"}
+]

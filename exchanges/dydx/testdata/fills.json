@@ -1,0 +1,38 @@
+{
+ "fills": [
+  {
+   "id": "f3782946-68e3-5b91-a693-34252a498ff0",
+   "side": "BUY",
+   "liquidity": "TAKER",
+   "type": "LIMIT",
+   "market": "DOGE-USD",
+   "marketType": "PERPETUAL",
+   "price": "0.39069",
+   "size": "100",
+   "fee": "0.009768",
+   "affiliateRevShare": "0",
+   "createdAt": "2025-01-05T02:34:20.861Z",
+   "createdAtHeight": "34167169",
+   "orderId": "b3382252-d3cc-52a0-8f9c-14b2be738723",
+   "clientMetadata": "1",
+   "subaccountNumber": 0
+  },
+  {
+   "id": "bf602396-e75a-50c2-a5fd-a0b5c2e6a3ea",
+   "side": "SELL",
+   "liquidity": "TAKER",
+   "type": "LIMIT",
+   "market": "DOGE-USD",
+   "marketType": "PERPETUAL",
+   "price": "0.39226",
+   "size": "100",
+   "fee": "0.009807",
+   "affiliateRevShare": "0",
+   "createdAt": "2025-01-05T00:49:10.695Z",
+   "createdAtHeight": "34161065",
+   "orderId": "c43195c0-a9bb-58e4-9c06-22065872bbd4",
+   "clientMetadata": "0",
+   "subaccountNumber": 0
+  }
+ ]
+}

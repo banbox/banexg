@@ -1,0 +1,15 @@
+{
+ "ctidTraderAccountId": 42,
+ "symbolCategory": [
+  {
+   "id": 10,
+   "assetClassId": 100,
+   "name": "Majors"
+  },
+  {
+   "id": 11,
+   "assetClassId": 101,
+   "name": "Metals"
+  }
+ ]
+}

@@ -1,0 +1,4 @@
+{"feed": "open_positions", "account": "DemoUser", "positions": [
+ {"instrument": "PF_XRPUSD", "balance": 500.0, "pnl": -239.6506683474764, "entry_price": 0.3985, "mark_price": 0.4925844, "index_price": 0.49756, "liquidation_threshold": 0.0, "effective_leverage": 0.17404676894304316, "return_on_equity": -2.3609636135508127, "initial_margin": 101.5054475943615, "initial_margin_with_orders": 101.5054475943615, "maintenance_margin": 50.75272379718075},
+ {"instrument": "PF_XBTUSD", "balance": -0.04, "pnl": 119.56244985549435, "entry_price": 26911.75, "mark_price": 29900.81124638736, "index_price": 29900.47, "liquidation_threshold": 9572.804662403718, "effective_leverage": 0.31865408963748215, "return_on_equity": 5.553450159107747, "unrealized_funding": 0.0004114160669590132, "initial_margin": 21.5294, "initial_margin_with_orders": 21.5294, "maintenance_margin": 10.7647, "pnl_currency": "USD"}
+], "seq": 4, "timestamp": 1687383625330}

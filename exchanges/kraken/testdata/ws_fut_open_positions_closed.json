@@ -1,0 +1,3 @@
+{"feed": "open_positions", "account": "DemoUser", "positions": [
+ {"instrument": "PF_XBTUSD", "balance": -0.04, "pnl": 100.0, "entry_price": 26911.75, "mark_price": 29000, "liquidation_threshold": 9572.8, "initial_margin": 21.5, "maintenance_margin": 10.7}
+], "seq": 5, "timestamp": 1687383626330}

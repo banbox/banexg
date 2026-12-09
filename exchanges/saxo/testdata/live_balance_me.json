@@ -1,0 +1,63 @@
+{
+ "CalculationReliability": "Ok",
+ "CashBalance": 1000000.0,
+ "CashBlocked": 0.0,
+ "CashBlockedFromWithdrawal": 0.0,
+ "ChangesScheduled": false,
+ "ClosedPositionsCount": 0,
+ "CollateralAvailable": 1000000.0,
+ "CollateralCreditValue": {
+  "Line": 1000000.0,
+  "UtilizationPct": 0.0
+ },
+ "CorporateActionUnrealizedAmounts": 0.0,
+ "CostToClosePositions": 0.0,
+ "Currency": "EUR",
+ "CurrencyDecimals": 2,
+ "FinancingAccruals": 0.0,
+ "InitialMargin": {
+  "CollateralAvailable": 1000000.0,
+  "CollateralCreditValue": {
+   "Line": 1000000.0,
+   "UtilizationPct": 0.0
+  },
+  "MarginAvailable": 1000000.0,
+  "MarginCollateralNotAvailable": 0.0,
+  "MarginCollateralNotAvailableIncludingCostToClosePositions": 0.0,
+  "MarginUsedByCurrentPositions": 0.0,
+  "MarginUtilizationPct": 0.0,
+  "NetEquityForMargin": 1000000.0,
+  "OtherCollateralDeduction": 0.0
+ },
+ "IsPortfolioMarginModelSimple": true,
+ "MarginAndCollateralUtilizationPct": 0.0,
+ "MarginAvailableForTrading": 1000000.0,
+ "MarginCollateralNotAvailable": 0.0,
+ "MarginCollateralNotAvailableDetail": {
+  "InitialFxHaircut": 0.0,
+  "MaintenanceFxHaircut": 0.0
+ },
+ "MarginCollateralNotAvailableIncludingCostToClosePositions": 0.0,
+ "MarginExposureCoveragePct": 0.0,
+ "MarginNetExposure": 0.0,
+ "MarginUsedByCurrentPositions": 0.0,
+ "MarginUtilizationPct": 0.0,
+ "NetEquityForMargin": 1000000.0,
+ "NetPositionsCount": 0,
+ "NonMarginPositionsValue": 0.0,
+ "OpenIpoOrdersCount": 0,
+ "OpenPositionsCount": 0,
+ "OptionPremiumsMarketValue": 0.0,
+ "OrdersCount": 0,
+ "OtherCollateral": 0.0,
+ "SettlementValue": 0.0,
+ "SpendingPowerDetail": {},
+ "TotalValue": 1000000.0,
+ "TransactionsNotBooked": 0.0,
+ "TriggerOrdersCount": 0,
+ "UnrealizedMarginClosedProfitLoss": 0.0,
+ "UnrealizedMarginOpenProfitLoss": 0.0,
+ "UnrealizedMarginProfitLoss": 0.0,
+ "UnrealizedPositionsValue": 0.0,
+ "UnrealizedPositionsValueExcludingCostToClosePositions": 0.0
+}

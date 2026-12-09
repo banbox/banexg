@@ -2,10 +2,11 @@ package utils
 
 import (
 	"fmt"
-	"github.com/banbox/banexg/log"
-	"go.uber.org/zap"
 	"math"
 	"testing"
+
+	"github.com/banbox/banexg/log"
+	"go.uber.org/zap"
 )
 
 func TestSonicUnmarshal(t *testing.T) {

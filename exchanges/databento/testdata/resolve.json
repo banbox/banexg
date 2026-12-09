@@ -1,0 +1,1 @@
+{"result": {"ES.v.0": [{"d0": "2026-12-04", "d1": "2026-12-06", "s": "5483"}, {"d0": "2026-12-06", "d1": "2026-12-08", "s": "5482"}]}, "symbols": ["ES.v.0"], "stype_in": "continuous", "stype_out": "instrument_id", "start_date": "2026-12-04", "end_date": "2026-12-08", "partial": [], "not_found": [], "message": "OK", "status": 0}

@@ -1,0 +1,26 @@
+[
+ {
+  "firstPrice": "61.47",
+  "high": "62.88",
+  "lastPrice": "59.52",
+  "low": "58.59",
+  "priceChange": "-1.95",
+  "priceChangePercent": "-0.031723",
+  "quoteVolume": "5962855.4305",
+  "symbol": "SOL_USDC_PERP",
+  "trades": "7917",
+  "volume": "97944.4"
+ },
+ {
+  "firstPrice": "61.58",
+  "high": "62.91",
+  "lastPrice": "59.58",
+  "low": "58.67",
+  "priceChange": "-2",
+  "priceChangePercent": "-0.032478",
+  "quoteVolume": "1309686.7926",
+  "symbol": "SOL_USDC",
+  "trades": "4452",
+  "volume": "21604.95"
+ }
+]

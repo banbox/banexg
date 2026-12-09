@@ -1,0 +1,31 @@
+{
+ "Data": [
+  {
+   "AssetType": "Stock",
+   "Uic": 211,
+   "LastUpdated": "2025-03-03T15:00:00Z",
+   "Quote": {
+    "Ask": 240.05,
+    "Bid": 240.0,
+    "Mid": 240.025,
+    "DelayedByMinutes": 15,
+    "PriceTypeAsk": "Indicative",
+    "PriceTypeBid": "Indicative"
+   },
+   "PriceInfo": {
+    "High": 242,
+    "Low": 238.5,
+    "NetChange": 1.5,
+    "PercentChange": 0.63
+   },
+   "PriceInfoDetails": {
+    "AskSize": 100,
+    "BidSize": 200,
+    "LastClose": 238.5,
+    "LastTraded": 240.02,
+    "Open": 239,
+    "Volume": 1234567
+   }
+  }
+ ]
+}

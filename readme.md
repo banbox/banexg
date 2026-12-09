@@ -1,327 +1,199 @@
 [中文](readme.cn.md)
 
-# BanExg - CryptoCurrency Exchange Trading Library
-A Go library for cryptocurrency trading.    
-Currently supported exchanges: `binance`, `okx`, `bybit`, `bitget`, `gate`, `hyperliquid` (on-chain perp DEX) and `china` (local futures simulation). All implement the interface `BanExchange`.
+# BanExg
+One Go API for market data and trading across crypto exchanges and DEXs, stock and futures brokers, forex/CFD brokers and data vendors. 41 registered venues, no CGO.
 
 [![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/banbox/banexg)
 
-# Features
-* Support for multiple accounts, with seamless switching and no conflicts between them.
-* Comprehensive Websocket support, including subscribing and unsubscribing.
-* Support for Websocket dump and playback, which can be used for backtesting.
-* Automatic reconnection and resumption of subscriptions in case of a Websocket disconnection.
+## Supported venues
+| Market | Venues |
+| --- | --- |
+| Crypto CEX | `binance` `okx` `bybit` `bitget` `gate` `kucoin` `mexc` `htx` `kraken` `coinbase` `bingx` `cryptocom` `deribit` `backpack` |
+| Crypto DEX | `hyperliquid` `aster` `lighter` `paradex` `extended` `grvt` `edgex` `pacifica` `dydx` |
+| Stocks / ETFs (brokers) | `alpaca` (US) `longbridge` (HK/US) `tiger` `webull` `kis` (Korea) `zerodha` (India) `saxo` |
+| Futures | `tradovate` (CME etc.) `tqsdk` (China) `zerodha` (India) `china` (local China futures rules, no network) |
+| Forex / CFD | `oanda` `ctrader` `ig` `saxo` |
+| Bonds and rates (data only) | `ustreasury` |
+| Data only | `massive` (US stocks) `eodhd` (global EOD) `tushare` (China A-shares) `databento` (futures history) |
 
-# How to Use
+What each venue can do (market data, websockets, trading, positions, funding, archives ...), its markets, credentials and test environment: **[docs/support.md](docs/support.md)**.
+
+> **Verification status.** Most private and trading APIs have **not** been verified against the real venue; they are tested offline.
+> Orders have been exercised on a test environment only for `binance` (spot), `okx` (spot), `gate` (USDT perpetual), `deribit`, `alpaca` (paper) and `saxo` (SIM forex).
+> `paradex` and `dydx` are partly verified. Check [docs/support.md](docs/support.md) and test with small size before relying on any venue.
+
+Also: multiple accounts per instance, websocket auto-reconnect with resubscription, websocket dump and replay for backtesting.
+
+## Install
+```sh
+go get github.com/banbox/banexg
+```
+Create venues through the `bex` registry; each adapter lives in `exchanges/<name>/`.
+
+## Quickstart
+
+### Read klines
 ```go
-var options = map[string]interface{}{}
-// more option keys can be found by type `banexg.Opt...`
-options[banexg.OptMarketType] = banexg.MarketLinear  // usd based future market
-exchange, err := bex.New('binance', options)
+package main
 
-// You can also instantiate an exchange object directly
-// exchange, err := binance.NewExchange(options)
+import (
+	"fmt"
 
-// exchange is a BanExchange interface object
-res, err := exg.FetchOHLCV("ETH/USDT:USDT", "1d", 0, 10, nil)
-if err != nil {
-    panic(err)
-}
-for _, k := range res {
-    fmt.Printf("%v, %v %v %v %v %v\n", k.Time, k.Open, k.High, k.Low, k.Close, int(k.Volume))
+	"github.com/banbox/banexg"
+	"github.com/banbox/banexg/bex"
+)
+
+func main() {
+	// NewAs fails if the venue lacks the capability
+	exg, err := bex.NewAs[banexg.DataSource]("binance", map[string]interface{}{
+		banexg.OptMarketType: banexg.MarketLinear, // USD-M futures; default is spot
+	})
+	if err != nil {
+		panic(err)
+	}
+	defer exg.Close()
+	bars, err := exg.FetchOHLCV("ETH/USDT:USDT", "1d", 0, 10, nil)
+	if err != nil {
+		panic(err)
+	}
+	for _, k := range bars {
+		fmt.Println(k.Time, k.Open, k.High, k.Low, k.Close, k.Volume) // Time: UTC ms
+	}
 }
 ```
 
-# Complete Initialization Options
+### Place an order
 ```go
-// The following parameters can be passed when initializing the exchange object
-var options = map[string]interface{}{
-    // Proxy server address
-    banexg.OptProxy: "http://127.0.0.1:7890",  
-    
-    // API key configuration method 1: directly configure a single account
-    banexg.OptApiKey: "your-api-key",      // API Key
-    banexg.OptApiSecret: "your-secret",    // API Secret
-    
-    // API key configuration method 2: configure multiple accounts
-    banexg.OptAccCreds: map[string]map[string]interface{}{
-        "account1": {
-            "ApiKey": "key1",
-            "ApiSecret": "secret1", 
-        },
-        "account2": {
-            "ApiKey": "key2", 
-            "ApiSecret": "secret2",
-        },
-    },
-    banexg.OptAccName: "account1",  // Set default account
-    
-    // HTTP request related
-    banexg.OptUserAgent: "Mozilla/5.0",  // Custom User-Agent
-    banexg.OptReqHeaders: map[string]string{  // Custom request headers
-        "X-Custom": "value",
-    },
-    
-    // Market type settings
-    banexg.OptMarketType: banexg.MarketLinear,     // Set default market type: spot/contract etc
-    banexg.OptContractType: banexg.MarketSwap,     // Set contract type: perpetual/delivery
-    banexg.OptTimeInForce: banexg.TimeInForceGTC,  // Order validity type
-    
-    // WebSocket related
-    banexg.OptWsIntvs: map[string]int{  // WebSocket subscription intervals (milliseconds)
-        "WatchOrderBooks": 100,  // Orderbook subscription interval
-    },
-    
-    // API retry settings
-    banexg.OptRetries: map[string]int{  // API call retry count
-        "FetchOrderBook": 3,     // Retry 3 times when fetching orderbook
-        "FetchPositions": 2,     // Retry 2 times when fetching positions
-    },
-    
-    // API cache settings
-    banexg.OptApiCaches: map[string]int{  // API result cache time (seconds)
-        "FetchMarkets": 3600,    // Cache market info for 1 hour
-    },
-    
-    // Fee settings
-    banexg.OptFees: map[string]map[string]float64{
-        "linear": {              // USDT-M contract fees
-            "maker": 0.0002,     // Maker fee rate
-            "taker": 0.0004,     // Taker fee rate
-        },
-        "inverse": {             // Coin-M contract fees
-            "maker": 0.0001,
-            "taker": 0.0005,
-        },
-    },
-    
-    // Debug options
-    banexg.OptDebugWS: true,    // Print WebSocket debug info
-    banexg.OptDebugAPI: true,   // Print API debug info
-    
-    // Data capture and replay
-    banexg.OptDumpPath: "./ws_dump",      // WebSocket data save path
-    banexg.OptDumpBatchSize: 1000,        // Number of messages per batch save
-    banexg.OptReplayPath: "./ws_replay",  // Replay data path
-}
-
-// Create exchange instance with parameters
-exchange, err := bex.New("binance", options)
-if err != nil {
-    panic(err) 
-}
-```
-
-All above parameters are optional, pass according to actual needs. Some important notes:
-
-1. API key configuration supports two methods:
-   - Directly configure single account via OptApiKey and OptApiSecret
-   - Configure multiple accounts via OptAccCreds and specify default account with OptAccName
-
-2. Market type (OptMarketType) options:
-   - MarketSpot: Spot
-   - MarketMargin: Margin
-   - MarketLinear: USDT-M Futures
-   - MarketInverse: Coin-M Futures
-   - MarketOption: Options
-
-3. Contract type (OptContractType) options:
-   - MarketSwap: Perpetual contracts
-   - MarketFuture: Delivery contracts
-
-4. Time in force (OptTimeInForce) options:
-   - TimeInForceGTC: Good Till Cancel
-   - TimeInForceIOC: Immediate or Cancel
-   - TimeInForceFOK: Fill or Kill
-   - TimeInForceGTX: Good Till Crossing
-   - TimeInForceGTD: Good Till Date
-   - TimeInForcePO: Post Only
-
-5. API cache and retry counts can be set individually for different interfaces
-
-6. Fees can be set with different rates for different market types
-
-# Supported Exchanges
-| ID | Type | Markets | Notes |
-| --- | --- | --- | --- |
-| `binance` | CEX | spot / margin / USD-M / COIN-M / option | most complete; HMAC, RSA and Ed25519 keys |
-| `okx` | CEX | spot / margin / swap / futures / option | needs `Password`; sites `eea`/`us`; demo via `OptEnv: "test"` |
-| `bybit` | CEX | spot / linear / inverse / option (V5) | demo env `demo`; regional sites |
-| `bitget` | CEX | spot / USDT-M / USDC-M / COIN-M (API v2) | needs `Password`; demo trading via `OptEnv: "test"` |
-| `gate` | CEX | spot / USDT perpetual / BTC inverse perpetual (APIv4) | classic and unified accounts; testnet via `OptEnv: "test"` |
-| `hyperliquid` | on-chain DEX | perps `BTC/USDC:USDC`, spot `PURR/USDC` | wallet signed (EIP-712 / msgpack L1 actions); testnet via `OptEnv: "test"` |
-| `china` | simulation | China futures | local only, no network |
-
-Each exchange package has its own `readme.md` listing symbol formats, environments and the exchange specific keys accepted through `params`.
-
-```go
-exg, err := bex.New("hyperliquid", map[string]interface{}{
-    banexg.OptApiKey:    "0xYourAccountAddress",   // account (master) wallet address
-    banexg.OptApiSecret: "0xSignerPrivateKey",     // master key or an approved API/agent wallet
+exg, err := bex.NewAs[banexg.TradingVenue]("binance", map[string]interface{}{
+	banexg.OptEnv:       "test", // test environment: use testnet keys
+	banexg.OptApiKey:    os.Getenv("API_KEY"),
+	banexg.OptApiSecret: os.Getenv("API_SECRET"),
 })
+if err != nil {
+	panic(err)
+}
+defer exg.Close()
+order, err := exg.CreateOrder("BTC/USDT", banexg.OdTypeLimit, banexg.OdSideBuy, 0.001, 50000,
+	map[string]interface{}{
+		banexg.ParamClientOrderId: "demo-1",
+		banexg.ParamPostOnly:      true,
+	})
+switch {
+case err == nil:
+	fmt.Println(order.ID, order.Status)
+case err.Code == errs.CodeExecutionUnknown:
+	// The order MAY exist. Do not resend: look it up first.
+	open, qErr := exg.FetchOpenOrders("BTC/USDT", 0, 100, nil)
+	fmt.Println(open, qErr) // not listed does not prove it was never filled: check FetchOrders / positions too
+default:
+	fmt.Println(err.Short())
+}
 ```
 
-# Design: unified API + exchange specific parameters
-* Callers only use unified symbols (`BTC/USDT:USDT`) and unified types (`Order`, `Position`, `Balances`, `MyTrade`); exchange details stay inside each adapter.
-* Exchange specific knobs are passed through `params map[string]interface{}`: unified keys (`banexg.ParamClientOrderId`, `ParamReduceOnly`, `ParamPositionSide`, `ParamMarginMode`, ...) are mapped by the adapter, and unconsumed keys are forwarded to the exchange API as is.
-* Capabilities that only some exchanges have are **optional interfaces** outside `BanExchange`. Type-assert before use:
-
+### Discover venues and their options
 ```go
-if s, ok := exg.(banexg.MarginModeSetter); ok { s.SetMarginMode("BTC/USDT:USDT", banexg.MarginIsolated, nil) }
-if f, ok := exg.(banexg.MyTradesFetcher); ok { trades, err := f.FetchMyTrades("BTC/USDT:USDT", since, 100, nil) }
-if oc, ok := exg.(banexg.OnchainExchange); ok { oc.TransferInternal("USDC", 100, "spot", "perp", nil) }
+// venues that can trade stocks; no instance or credentials needed
+for _, e := range bex.Find[banexg.OrderTrader](banexg.AssetStock) {
+	fmt.Println(e.Name)
+}
+fmt.Println(bex.Supports[banexg.FundingFetcher]("hyperliquid"))
+
+info, err := bex.Describe("alpaca")
+if err != nil {
+	panic(err)
+}
+fmt.Println(info.Capabilities, info.Creds, info.TimeFrames)
+for _, o := range info.Options { // constructor options of this venue
+	fmt.Println(o.Key, o.Doc)
+}
+for _, p := range info.Params[banexg.ApiCreateOrder] { // extra params of this method
+	fmt.Println(p.Key, p.Doc)
+}
 ```
-| Interface | Meaning | Implemented by |
+
+### Venue-specific options, params and capabilities
+Options go in the constructor map, per-call settings in `params`. Capabilities only some venues have are separate interfaces: type-assert them.
+```go
+exg, err := bex.NewAs[banexg.TradingVenue]("alpaca", map[string]interface{}{
+	banexg.OptEnv:  "test",
+	banexg.OptFeed: "iex", // listed by Describe("alpaca")
+})
+if err != nil {
+	panic(err)
+}
+bars, err := exg.FetchOHLCV("AAPL.US", "1h", 0, 10, map[string]interface{}{banexg.ParamFeed: "iex"})
+fmt.Println(len(bars), err)
+
+if w, ok := exg.(banexg.OHLCVWatcher); ok {
+	ch, err := w.WatchOHLCVs([][2]string{{"AAPL.US", "1m"}}, nil)
+	if err == nil {
+		fmt.Println(<-ch)
+	}
+}
+if s, ok := exg.(banexg.MarginModeSetter); ok { // false for alpaca
+	_, err = s.SetMarginMode("BTC/USDT:USDT", banexg.MarginIsolated, nil)
+}
+```
+
+## Conventions
+
+### Symbols
+Always use unified symbols; `LoadMarkets` lists them and `GetMarket(symbol)` returns precision and limits.
+
+| Asset | Format | Examples |
 | --- | --- | --- |
-| `MarginModeSetter` | switch cross/isolated before ordering | binance, bybit, okx, bitget, gate, hyperliquid |
-| `MyTradesFetcher` | historical fills (REST) | bitget, gate, hyperliquid |
-| `OnchainExchange` | wallet address, `ApproveAgent`, `TransferInternal`, `Withdraw` for wallet-signed venues | hyperliquid |
-| `OHLCVArchiveFetcher` etc. | immutable historical archives | binance |
+| Crypto spot | `BASE/QUOTE` | `BTC/USDT` |
+| Perpetual | `BASE/QUOTE:SETTLE` | `BTC/USDT:USDT` (linear), `BTC/USD:BTC` (inverse) |
+| Dated future / option | `...-YYMMDD[-STRIKE-C\|P]` | `BTC/USD:BTC-261225`, `BTC/USD:BTC-270129-105000-C` |
+| Stocks / ETFs | `CODE.MARKET` | `AAPL.US`, `0700.HK`, `600519.SH`, `005930.KS`, `RELIANCE.NS` |
+| Exchange futures | product + contract month | `ES2612` (tradovate, databento), `rb2701` (China) |
+| Forex / CFD | `BASE/QUOTE` | `EUR/USD`, `XAU/USD` |
+| Bonds | CUSIP | `912810QX9` (FRED series ids such as `DGS10` for rate history) |
 
-The `onchain` package provides the shared wallet primitives for on-chain venues: secp256k1 wallet, keccak256 and EIP-712 typed data signing.
+### Credentials and environments
+* Options: `OptApiKey`, `OptApiSecret`, `OptPassword` (passphrase), `OptUID` (account id), `OptToken` (access token). Which ones a venue needs: `bex.Describe(name).Creds` (there `Secret` is `OptApiSecret`) and [docs/support.md](docs/support.md). Wallet-signed DEXs take a private key as `OptApiSecret`.
+* Several accounts: `OptAccCreds: map[string]map[string]interface{}{"a1": {"ApiKey": "..", "ApiSecret": ".."}}`, default chosen by `OptAccName`, per call by `params[banexg.ParamAccount]`.
+* `OptNoTrade: true` blocks trading requests (read-only account).
+* `OptEnv: "test"` selects the venue's testnet / paper / demo. Not every venue has one, and those without reject it: see the table in [docs/support.md](docs/support.md).
+* Other common options: `OptProxy`, `OptMarketType` (`MarketSpot/MarketMargin/MarketLinear/MarketInverse/MarketOption`), `OptContractType` (`MarketSwap/MarketFuture`), `OptTimeInForce`, `OptFees`, `OptHttpTimeout`.
 
-# API List
-```go
-// Load market information
-LoadMarkets(reload bool, params map[string]interface{}) (MarketMap, *errs.Error)
-GetCurMarkets() MarketMap
-GetMarket(symbol string) (*Market, *errs.Error)
-MapMarket(rawID string, year int) (*Market, *errs.Error)
-FetchTicker(symbol string, params map[string]interface{}) (*Ticker, *errs.Error)
-FetchTickers(symbols []string, params map[string]interface{}) ([]*Ticker, *errs.Error)
-FetchTickerPrice(symbol string, params map[string]interface{}) (map[string]float64, *errs.Error)
-LoadLeverageBrackets(reload bool, params map[string]interface{}) *errs.Error
-GetLeverage(symbol string, notional float64, account string) (float64, float64)
-CheckSymbols(symbols ...string) ([]string, []string)
-Info() *ExgInfo
+### Orders
+* Types: `market`, `limit`, `stop_market`, `stop_limit`, `take_profit_market`, `take_profit_limit`, `trailing_stop_market` (`banexg.OdType*`); sides `buy` / `sell`. No venue supports all of them.
+* `*_market` types ignore the price; `limit` and `*_limit` require it. Post-only is `ParamPostOnly`, not an order type.
+* Default time in force is `DAY` for stocks, ETFs and futures, otherwise `GTC`.
+* A shared option a venue cannot express returns an error; it is not silently dropped. Params an adapter does not know are usually sent to the venue as is.
 
-// Fetch OHLCV, orderbook, funding rate etc
-FetchOHLCV(symbol, timeframe string, since int64, limit int, params map[string]interface{}) ([]*Kline, *errs.Error)
-FetchOrderBook(symbol string, limit int, params map[string]interface{}) (*OrderBook, *errs.Error)
-FetchLastPrices(symbols []string, params map[string]interface{}) ([]*LastPrice, *errs.Error)
-FetchFundingRate(symbol string, params map[string]interface{}) (*FundingRateCur, *errs.Error)
-FetchFundingRates(symbols []string, params map[string]interface{}) ([]*FundingRateCur, *errs.Error)
-FetchFundingRateHistory(symbol string, since int64, limit int, params map[string]interface{}) ([]*FundingRate, *errs.Error)
+| Param (`banexg.Param...`) | Meaning |
+| --- | --- |
+| `ClientOrderId`, `TimeInForce`, `PostOnly`, `ReduceOnly` | usual order flags; client id formats differ per venue |
+| `PositionSide`, `MarginMode`, `PositionId` | hedge mode side, cross/isolated, forex/CFD position to close |
+| `TriggerPrice`, `TriggerBy`, `TriggerDirection` | trigger orders (`TriggerBy*`: last, mark, index ...) |
+| `StopLossPrice`, `TakeProfitPrice`, `StopLossDistance`, `TakeProfitDistance` | protective orders |
+| `TrailingDistance` (price), `CallbackRate` (percent), `ActivationPrice` | trailing stops |
+| `Cost`, `Slippage` (0.01 = 1%), `PriceBound` | market order by quote amount, price protection |
+| `GoodTillDate` (UTC ms), `Session` | stock/futures expiry and trading session |
 
-// Authentication: fetch orders, balance, positions
-FetchOrder(symbol, orderId string, params map[string]interface{}) (*Order, *errs.Error)
-FetchOrders(symbol string, since int64, limit int, params map[string]interface{}) ([]*Order, *errs.Error)
-FetchBalance(params map[string]interface{}) (*Balances, *errs.Error)
-FetchAccountPositions(symbols []string, params map[string]interface{}) ([]*Position, *errs.Error)
-FetchPositions(symbols []string, params map[string]interface{}) ([]*Position, *errs.Error)
-FetchOpenOrders(symbol string, since int64, limit int, params map[string]interface{}) ([]*Order, *errs.Error)
-FetchIncomeHistory(inType string, symbol string, since int64, limit int, params map[string]interface{}) ([]*Income, *errs.Error)
+`take_profit_*` is always a take-profit trigger and `stop_*` a stop trigger.
 
-// Authentication: create, modify, cancel orders
-CreateOrder(symbol, odType, side string, amount, price float64, params map[string]interface{}) (*Order, *errs.Error)
-EditOrder(symbol, orderId, side string, amount, price float64, params map[string]interface{}) (*Order, *errs.Error)
-CancelOrder(id string, symbol string, params map[string]interface{}) (*Order, *errs.Error)
+### Errors
+Calls return `*errs.Error` (nil on success); branch on `err.Code`. Keep it typed: assigning a nil `*errs.Error` to an `error` variable makes that variable non-nil.
 
-// Set/calculate fees; set leverage, calculate maintenance margin
-SetFees(fees map[string]map[string]float64)
-CalculateFee(symbol, odType, side string, amount float64, price float64, isMaker bool, params map[string]interface{}) (*Fee, *errs.Error)
-SetLeverage(leverage float64, symbol string, params map[string]interface{}) (map[string]interface{}, *errs.Error)
-CalcMaintMargin(symbol string, cost float64) (float64, *errs.Error)
-Call(method string, params map[string]interface{}) (*HttpRes, *errs.Error)
+| Code (`errs.Code...`) | Meaning |
+| --- | --- |
+| `ExecutionUnknown` | a trading request got no confirmation (timeout, network failure, 5xx). **Do not blindly resend**; query orders and positions first. The library does not retry it. |
+| `NotSupport`, `ParamInvalid`, `ParamRequired` | the venue cannot do this, or a bad argument |
+| `CredsRequired`, `Unauthorized`, `NoTrade` | credentials missing or rejected, read-only account |
+| `RateLimit`, `TemporarilyBanned` | slow down |
+| `InsufficientFunds`, `InsufficientMargin`, `OrderRejected`, `OrderNotFound`, `PrecisionViolation` | order outcomes |
+| `SandboxNotSupport` | no test environment for this |
 
-// WebSocket related: watch orderbook, klines, mark price, trades, balance, positions, account config
-WatchOrderBooks(symbols []string, limit int, params map[string]interface{}) (chan *OrderBook, *errs.Error)
-UnWatchOrderBooks(symbols []string, params map[string]interface{}) *errs.Error
-WatchOHLCVs(jobs [][2]string, params map[string]interface{}) (chan *PairTFKline, *errs.Error)
-UnWatchOHLCVs(jobs [][2]string, params map[string]interface{}) *errs.Error
-WatchMarkPrices(symbols []string, params map[string]interface{}) (chan map[string]float64, *errs.Error)
-UnWatchMarkPrices(symbols []string, params map[string]interface{}) *errs.Error
-WatchTrades(symbols []string, params map[string]interface{}) (chan *Trade, *errs.Error)
-UnWatchTrades(symbols []string, params map[string]interface{}) *errs.Error
-WatchMyTrades(params map[string]interface{}) (chan *MyTrade, *errs.Error)
-WatchBalance(params map[string]interface{}) (chan *Balances, *errs.Error)
-WatchPositions(params map[string]interface{}) (chan []*Position, *errs.Error)
-WatchAccountConfig(params map[string]interface{}) (chan *AccountConfig, *errs.Error)
+Round with `PrecPrice` / `PrecAmount` before ordering. Venue-native fields are in each result's `Info` (`Info.Get("key")`, `Info.Map()`, `Info.Raw()`).
 
-// WebSocket data capture and replay (for backtesting)
-SetDump(path string) *errs.Error
-SetReplay(path string) *errs.Error
-GetReplayTo() int64
-ReplayOne() *errs.Error
-ReplayAll() *errs.Error
-SetOnWsChan(cb FuncOnWsChan)
+## More
+* [docs/support.md](docs/support.md): support matrix; `exchanges/<name>/`: venue readme with symbols, params and limits
+* [docs/execution.md](docs/execution.md): optional live execution checks
+* [docs/contribute.md](docs/contribute.md): contributing; [docs/exg_roadmap.md](docs/exg_roadmap.md): roadmap
 
-// Precision handling
-PrecAmount(m *Market, amount float64) (float64, *errs.Error)
-PrecPrice(m *Market, price float64) (float64, *errs.Error)
-PrecCost(m *Market, cost float64) (float64, *errs.Error)
-PrecFee(m *Market, fee float64) (float64, *errs.Error)
-
-// Others
-HasApi(key, market string) bool
-SetOnHost(cb func(n string) string)
-PriceOnePip(symbol string) (float64, *errs.Error)
-IsContract(marketType string) bool
-MilliSeconds() int64
-
-GetAccount(id string) (*Account, *errs.Error)
-SetMarketType(marketType, contractType string) *errs.Error
-GetExg() *Exchange
-Close() *errs.Error
-```
-
-# Note
-### Use `Options` instead of `direct fields assign` to initialized a Exchange 
-When an exchange object is initialized, some fields of simple types like int will have default type values. When setting these in the `Init` method, it's impossible to distinguish whether the current value is one set by the user or the default value. 
-Therefore, any configuration needed from outside should be passed in through `Options`, and then these `Options` should be read and set onto the corresponding fields in the `Init` method.
-
-### Market Type
-<table>
-<tr>
-    <th rowspan="2"></th>
-    <th rowspan="2">Spot</th>
-    <th rowspan="2">Margin</th>
-    <th colspan="2">Contract Linear</th>
-    <th colspan="2">Contract Inverse</th>
-    <th colspan="2">Option</th>
-</tr>
-<tr>
-    <th>Swap Linear</th>
-    <th>future Linear</th>
-    <th>swap Inverse</th>
-    <th>future Inverse</th>
-    <th>option linear</th>
-    <th>option inverse</th>
-</tr>
-<tr>
-    <td>Desc</td>
-    <td>spot</td>
-    <td>margin</td>
-    <td>USDⓈ-M Perpetual</td>
-    <td>USDⓈ-M Futures</td>
-    <td>COIN-M Perpetual</td>
-    <td>COIN-M Futures</td>
-    <td>USDⓈ-M Option</td>
-    <td>COIN-M Option</td>
-</tr>
-</table>
-
-### Raw Data Dictionary Return
-The raw data returned by the exchange can be accessed through `Info`, and its type is `map[string]interface{}` or `[]map[string]interface{}`.
-
-Included types: Currency, ChainNetwork, Market, Ticker, Balances, Position, Order, Trade, MyTrade, FundingRate, FundingRateCur, LastPrice
-
-### Common parameter naming adjustments
-**`MarketType`**  
-The default market type of the current exchange. It can be set during initialization using `OptMarketType` or by modifying the `MarketType` property of the exchange at any time.  
-Valid Values: `MarketSpot/MarketMargin/MarketLinear/MarketInverse/MarketOption`  
-
-**`ContractType`**  
-The contract type for the current exchange, with options of `swap` for perpetual contracts and `future` for contracts with an expiration date.   
-It can be set during initialization using `OptContractType` or by modifying the `ContractType` property of the exchange after initialization.
-
-### Optional live execution capabilities
-Adapters may implement `ExecutionCapability` and `FundingCashCapability` without changing the `BanExchange` interface. See [execution capabilities](docs/execution.md) for read-only verification, request cancellation, complete order snapshots and settled funding cash.
-
-### Deadlock Detection
-This project uses the [go-deadlock](https://github.com/sasha-s/go-deadlock) library by default to detect deadlocks.  
-This may slow down the execution speed by more than ten times when frequently calling certain methods. You can disable it by setting `deadlock.Opts.Disable = true`.
-
-# Contact Me
+## Contact
 Email: `anyongjin163@163.com`  
-WeChat: `phiilo_null`  
+WeChat: `phiilo_null`

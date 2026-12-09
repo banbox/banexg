@@ -1,0 +1,1 @@
+{"feed": "balances", "account": "4a012c31-df95-484a-9473-d51e4a0c4ae7", "flex_futures": {"currencies": {"USDT": {"quantity": 120.0, "value": 120.0, "collateral_value": 120.0, "available": 90.0, "haircut": 0.0, "conversion_spread": 0.0}}}, "timestamp": 1640995260000, "seq": 1}

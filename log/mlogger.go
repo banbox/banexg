@@ -1,8 +1,9 @@
 package log
 
 import (
-	"go.uber.org/zap"
 	"sync/atomic"
+
+	"go.uber.org/zap"
 )
 
 // MLogger is a wrapper type of zap.Logger.

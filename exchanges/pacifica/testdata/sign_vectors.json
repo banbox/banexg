@@ -1,0 +1,148 @@
+{
+ "seed_hex": "0102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20",
+ "pubkey": "9C6hybhQ6Aycep9jaUnP6uL9ZYvDjUp1aSkFWPUFJtpj",
+ "keypair_b58": "2Ana1pUpv2ZbMVkwF5FXapYeBEjdxDatLn7nvJkhgTSdZd8hbDHTd21as7EAsg7ypityqfsw2pMQKJcVDVcAEsd",
+ "cases": [
+  {
+   "type": "create_order",
+   "payload": {
+    "symbol": "BTC",
+    "price": "100000",
+    "amount": "0.1",
+    "side": "bid",
+    "tif": "GTC",
+    "reduce_only": false,
+    "client_order_id": "12345678-1234-1234-1234-123456789abc"
+   },
+   "timestamp": 1748970123456,
+   "expiry_window": 5000,
+   "message": "{\"data\":{\"amount\":\"0.1\",\"client_order_id\":\"12345678-1234-1234-1234-123456789abc\",\"price\":\"100000\",\"reduce_only\":false,\"side\":\"bid\",\"symbol\":\"BTC\",\"tif\":\"GTC\"},\"expiry_window\":5000,\"timestamp\":1748970123456,\"type\":\"create_order\"}",
+   "signature": "VyL3HQYLoszNTx8wsvqnSv56BmmijJ1Xhxp43XYqKvU64w4CDesaRivjpz7Zon5Tj5dA7oVbmMw6yw83GAAK44h"
+  },
+  {
+   "type": "create_market_order",
+   "payload": {
+    "symbol": "ETH",
+    "amount": "1.5",
+    "side": "ask",
+    "slippage_percent": "0.5",
+    "reduce_only": true,
+    "client_order_id": "f47ac10b-58cc-4372-a567-0e02b2c3d479"
+   },
+   "timestamp": 1748970123456,
+   "expiry_window": 5000,
+   "message": "{\"data\":{\"amount\":\"1.5\",\"client_order_id\":\"f47ac10b-58cc-4372-a567-0e02b2c3d479\",\"reduce_only\":true,\"side\":\"ask\",\"slippage_percent\":\"0.5\",\"symbol\":\"ETH\"},\"expiry_window\":5000,\"timestamp\":1748970123456,\"type\":\"create_market_order\"}",
+   "signature": "44nv9tSLSXB6uaHfzR7ujHdFk54UZ1NdVZNteM6kgkP5DjZuf6PA5bkS5UduyzR4DY4F12iSsv4tznkTK2RWZ2Sh"
+  },
+  {
+   "type": "create_order",
+   "payload": {
+    "symbol": "BTC",
+    "price": "50000",
+    "amount": "0.1",
+    "side": "bid",
+    "tif": "ALO",
+    "reduce_only": false,
+    "take_profit": {
+     "stop_price": "55000",
+     "limit_price": "54950",
+     "client_order_id": "e36ac10b-58cc-4372-a567-0e02b2c3d479"
+    },
+    "stop_loss": {
+     "stop_price": "48000",
+     "trigger_price_type": "mark_price"
+    }
+   },
+   "timestamp": 1748970123456,
+   "expiry_window": 5000,
+   "message": "{\"data\":{\"amount\":\"0.1\",\"price\":\"50000\",\"reduce_only\":false,\"side\":\"bid\",\"stop_loss\":{\"stop_price\":\"48000\",\"trigger_price_type\":\"mark_price\"},\"symbol\":\"BTC\",\"take_profit\":{\"client_order_id\":\"e36ac10b-58cc-4372-a567-0e02b2c3d479\",\"limit_price\":\"54950\",\"stop_price\":\"55000\"},\"tif\":\"ALO\"},\"expiry_window\":5000,\"timestamp\":1748970123456,\"type\":\"create_order\"}",
+   "signature": "3NNT44i8qZX6Ya6drKdonp78mYNVMkmLeQUEwGLriHULQUC5DnQqY37GQMhkzd4KhGjUTkwH3RmgHDf4woRbPJxS"
+  },
+  {
+   "type": "cancel_order",
+   "payload": {
+    "symbol": "BTC",
+    "order_id": 123
+   },
+   "timestamp": 1748970123456,
+   "expiry_window": 5000,
+   "message": "{\"data\":{\"order_id\":123,\"symbol\":\"BTC\"},\"expiry_window\":5000,\"timestamp\":1748970123456,\"type\":\"cancel_order\"}",
+   "signature": "2vJfVuy8e4t6bHjNr7id61nCp5CoSr5cvt6DviezL3AK2jfbGC74SPNJwhHtfJTmaNNieFRmfhjZt9jgBpf9hhPd"
+  },
+  {
+   "type": "cancel_order",
+   "payload": {
+    "symbol": "kBONK",
+    "client_order_id": "f47ac10b-58cc-4372-a567-0e02b2c3d479"
+   },
+   "timestamp": 1748970123456,
+   "expiry_window": 5000,
+   "message": "{\"data\":{\"client_order_id\":\"f47ac10b-58cc-4372-a567-0e02b2c3d479\",\"symbol\":\"kBONK\"},\"expiry_window\":5000,\"timestamp\":1748970123456,\"type\":\"cancel_order\"}",
+   "signature": "5XqW76d2161F512KN6nT7vCcygxtZfwVk5Y46sAQuoGhp3w6rH5AsLEg83DsSGLgwDJuB8ZdjrdShAdcoK7ksDRa"
+  },
+  {
+   "type": "edit_order",
+   "payload": {
+    "symbol": "BTC",
+    "price": "90000",
+    "amount": "0.5",
+    "order_id": 123456789
+   },
+   "timestamp": 1748970123456,
+   "expiry_window": 5000,
+   "message": "{\"data\":{\"amount\":\"0.5\",\"order_id\":123456789,\"price\":\"90000\",\"symbol\":\"BTC\"},\"expiry_window\":5000,\"timestamp\":1748970123456,\"type\":\"edit_order\"}",
+   "signature": "2DeuYL2VdPxiYpatYZ3Y3uYHJQrFJ5VtyBdgAVXHR13Jzq7ufxiPtjjvMCG3cCR1iBU3uxjgqmGDry7uMCmsWRb8"
+  },
+  {
+   "type": "cancel_all_orders",
+   "payload": {
+    "all_symbols": true,
+    "exclude_reduce_only": false
+   },
+   "timestamp": 1748970123456,
+   "expiry_window": 5000,
+   "message": "{\"data\":{\"all_symbols\":true,\"exclude_reduce_only\":false},\"expiry_window\":5000,\"timestamp\":1748970123456,\"type\":\"cancel_all_orders\"}",
+   "signature": "gWDG7dXDPcTaf4YFx3u7xAWCW3zqm8DLebjDGAZXo6wfww3AT7aafG2RFXccBuXeNu5uBkeDxHmCKkx9z7RfRAk"
+  },
+  {
+   "type": "update_leverage",
+   "payload": {
+    "symbol": "BTC",
+    "leverage": 10
+   },
+   "timestamp": 1748970123456,
+   "expiry_window": 5000,
+   "message": "{\"data\":{\"leverage\":10,\"symbol\":\"BTC\"},\"expiry_window\":5000,\"timestamp\":1748970123456,\"type\":\"update_leverage\"}",
+   "signature": "2Q6k3PxsLCgT5s7WNAg8cHkPk9n1FCYcymHzZaNRmNPWQGa7qbCsdYqEmM85PPMekcGfh8qBBmm6UkjB4reCAutp"
+  },
+  {
+   "type": "update_margin_mode",
+   "payload": {
+    "symbol": "BTC",
+    "is_isolated": true
+   },
+   "timestamp": 1748970123456,
+   "expiry_window": 5000,
+   "message": "{\"data\":{\"is_isolated\":true,\"symbol\":\"BTC\"},\"expiry_window\":5000,\"timestamp\":1748970123456,\"type\":\"update_margin_mode\"}",
+   "signature": "33QzAPysvV3N6XhPvRCUcobtjJeiuTrP1pdNsz6Zzuo7BrsdUXmZ2HuP8tCC2d3yDnhaBeVTiMX9hvA2RdpUfuMu"
+  },
+  {
+   "type": "create_stop_order",
+   "payload": {
+    "symbol": "BTC",
+    "side": "ask",
+    "reduce_only": true,
+    "stop_order": {
+     "stop_price": "48000",
+     "limit_price": "47950",
+     "amount": "0.1",
+     "trigger_price_type": "mark_price"
+    }
+   },
+   "timestamp": 1748970123456,
+   "expiry_window": 5000,
+   "message": "{\"data\":{\"reduce_only\":true,\"side\":\"ask\",\"stop_order\":{\"amount\":\"0.1\",\"limit_price\":\"47950\",\"stop_price\":\"48000\",\"trigger_price_type\":\"mark_price\"},\"symbol\":\"BTC\"},\"expiry_window\":5000,\"timestamp\":1748970123456,\"type\":\"create_stop_order\"}",
+   "signature": "LcNH3wiNJPyNn6vdAe6aXZ9TJFiZMsRSgRwZ3X5PWcvezLMrxE8kNiV6eRWYUDpqKf5nDKieDLYDHGRv2Jyu3fk"
+  }
+ ]
+}

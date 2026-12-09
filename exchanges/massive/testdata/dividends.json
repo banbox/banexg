@@ -1,0 +1,7 @@
+{
+  "request_id": 1,
+  "results": [
+    {"cash_amount": 0.26, "currency": "USD", "declaration_date": "2025-07-31", "distribution_type": "recurring", "ex_dividend_date": "2025-08-11", "frequency": 4, "historical_adjustment_factor": 0.9988, "id": "E3", "pay_date": "2025-08-14", "record_date": "2025-08-11", "split_adjusted_cash_amount": 0.26, "ticker": "AAPL"}
+  ],
+  "status": "OK"
+}

@@ -1,0 +1,1 @@
+{"code":0,"message":"success","data":[{"symbol":"AAPL","period":"day","nextPageToken":"tok2","items":[{"time":1754366400000,"open":203.4,"high":205.34,"low":202.16,"close":202.92,"volume":44155079,"amount":8987659000},{"time":1754452800000,"open":205.63,"high":215.38,"low":205.59,"close":213.25,"volume":108483103,"amount":23154690000}]}]}

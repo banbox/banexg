@@ -1,0 +1,4 @@
+[
+ {"id":50,"accountId":5,"contractId":111,"timestamp":"2026-12-08T10:02:00.000Z","netPos":-3,"netPrice":5000.5,"prevPos":0,"prevPrice":0},
+ {"id":51,"accountId":5,"contractId":112,"timestamp":"2026-12-08T10:02:00.000Z","netPos":0,"netPrice":0,"prevPos":1,"prevPrice":5100}
+]

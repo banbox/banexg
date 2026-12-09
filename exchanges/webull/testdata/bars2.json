@@ -1,0 +1,3 @@
+{"result":[{"symbol":"AAPL","instrument_id":"913256135","result":[
+{"time":"2024-03-02T00:00:00.000+0000","open":"0.5","close":"1","high":"1.2","low":"0.4","volume":"50"},
+{"time":"2024-03-04T00:00:00.000+0000","open":"2","close":"2.5","high":"3","low":"1.5","volume":"200"}]}]}

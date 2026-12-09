@@ -1,0 +1,5 @@
+{"request_id":"sample","code":0,"msg":null,"data":{"fields":["ts_code","symbol","name","area","industry","market","exchange","curr_type","list_status","list_date","delist_date","is_hs"],"items":[
+["000001.SZ","000001","平安银行","深圳","银行","主板","SZSE","CNY","L","19910403",null,"S"],
+["600519.SH","600519","贵州茅台","贵州","白酒","主板","SSE","CNY","L","20010827",null,"H"],
+["688981.SH","688981","中芯国际","上海","半导体","科创板","SSE","CNY","L","20200716",null,"H"],
+["430047.BJ","430047","诺思兰德","北京","生物制药","北交所","BSE","CNY","L","20140103",null,"N"]]}}

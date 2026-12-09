@@ -1,0 +1,95 @@
+{
+ "auth": "1700003600:1:4:620afe08f7b83f4dc248822ec8d8359171164e849c670c1e9f7f4368e8f851d36d3a52d8fc5c4f01c29f961c32f37cfa347e3fff215e73a562e154e5a6987c3f",
+ "poseidon": [
+  {
+   "in": [],
+   "out": "00000000000000000000000000000000000000000000000000000000000000000000000000000000"
+  },
+  {
+   "in": [
+    1
+   ],
+   "out": "dbc24a6b2b8521675bdbc3a045045f78aac50e0b746624771953f28af0bc7eceda549a077dbd5e31"
+  },
+  {
+   "in": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+   ],
+   "out": "3d34119729533099cf1859ace0140479a30ca4cb077efcd37fe6ca00d942b76b5e2db386fd348ae7"
+  },
+  {
+   "in": [
+    304,
+    14,
+    42,
+    1700000000000,
+    1,
+    4,
+    0,
+    99,
+    100,
+    150000,
+    1,
+    0,
+    1,
+    0,
+    0,
+    1800000000000,
+    5
+   ],
+   "out": "9bdbd1ae377318923e33feff503b1e32ea9b539cbfba9f307a2a8644a48297f2b27680cb5dc2a9b8"
+  }
+ ],
+ "pub": "03d418a855029b59e256f9065f76015c155caafa10c2119fcadd8a252381bea942",
+ "txs": [
+  {
+   "hash": "9ad9efd4ef04e70f5cf792c2e73eb37ec8d377f979f8d0135c00f9b1199f691bcb645f2bf6873253",
+   "info": "{\"AccountIndex\":1,\"ApiKeyIndex\":4,\"MarketIndex\":0,\"ClientOrderIndex\":123456789,\"BaseAmount\":500,\"Price\":310000,\"IsAsk\":0,\"Type\":0,\"TimeInForce\":1,\"ReduceOnly\":0,\"TriggerPrice\":0,\"OrderExpiry\":1702419200000,\"ExpiredAt\":1700000600000,\"Nonce\":42,\"Sig\":\"/uwRWteAPmPnHZv33dcigZ9J7lRxAyQxCfQIBVyGL/d9M0WKLTDig3XduWfOvHS4ana1ey/O4nGUMqp5Vdfe/g==\",\"L2TxAttributes\":null}",
+   "name": "create",
+   "type": 14
+  },
+  {
+   "hash": "17cc443c96d89e65c2ce303cd810789e93bab11e267a7bb71c7f373c55756a427742e3f70fe59715",
+   "info": "{\"AccountIndex\":1,\"ApiKeyIndex\":4,\"MarketIndex\":1,\"ClientOrderIndex\":7,\"BaseAmount\":10,\"Price\":4000000,\"IsAsk\":1,\"Type\":1,\"TimeInForce\":0,\"ReduceOnly\":1,\"TriggerPrice\":0,\"OrderExpiry\":0,\"ExpiredAt\":1700000600000,\"Nonce\":42,\"Sig\":\"Y/PP/+OZ94j6GCKOft+FAh9dZk7Dr2oJalsMjgIZ5lBs8yXiwVmZRbIYDpnnLzOz9nWPIrMqTbV6u8Rmw+zB4g==\",\"L2TxAttributes\":null}",
+   "name": "create_market_reduce",
+   "type": 14
+  },
+  {
+   "hash": "4d7f322bbdd45b4a229aff4ec8bfc063a6fc0d3b764e941603aef240950ec9f48248f5335fe14828",
+   "info": "{\"AccountIndex\":1,\"ApiKeyIndex\":4,\"MarketIndex\":3,\"ClientOrderIndex\":8,\"BaseAmount\":10,\"Price\":4000,\"IsAsk\":1,\"Type\":3,\"TimeInForce\":0,\"ReduceOnly\":1,\"TriggerPrice\":3900,\"OrderExpiry\":1702419200000,\"ExpiredAt\":1700000600000,\"Nonce\":42,\"Sig\":\"qGf7FJPmxIznd3sd0XCv5DHWeDU/hHCKawOausDgcZ0GChsyGGsqEs09gFGfid21vqywYX4TmTldUngmOwFxnw==\",\"L2TxAttributes\":{\"4\":1}}",
+   "name": "create_attr",
+   "type": 14
+  },
+  {
+   "hash": "baed2dc8cb0e3be18b33f9b0fc0ecdb6a6a16af03165a8de71a3a5cecdbec4f48229845123478f80",
+   "info": "{\"AccountIndex\":1,\"ApiKeyIndex\":4,\"MarketIndex\":0,\"Index\":281474976710656,\"ExpiredAt\":1700000600000,\"Nonce\":42,\"Sig\":\"AMUHYcA8P1PjeEMB861SHyK49E045GKgn+TR+iHF+qpDfK7dO/xZ9Yi6GEsLl8zN9/jXE8SrcKjXq/XxvGyMaA==\",\"L2TxAttributes\":null}",
+   "name": "cancel",
+   "type": 15
+  },
+  {
+   "hash": "e5ae981340a4165369f928c5b780b5d1cd22a7c452b2c869f0d1e8dd031d77714e0b3126ce5c01e1",
+   "info": "{\"AccountIndex\":1,\"ApiKeyIndex\":4,\"MarketIndex\":0,\"Index\":123456789,\"BaseAmount\":600,\"Price\":311000,\"TriggerPrice\":0,\"ExpiredAt\":1700000600000,\"Nonce\":42,\"Sig\":\"9D+uxb+EMCRDhjZa7XGwes5yNLykJBqvhty2US+l6uY9Wip+ew1pmiINgYt2t47u2gY/2S6fy8i1M0qWU4YgZw==\",\"L2TxAttributes\":null}",
+   "name": "modify",
+   "type": 17
+  },
+  {
+   "hash": "64cbd34bc278ff540722363591596ccffb5095ad22dd25f15398bb14e539e8cfe143629849544cdf",
+   "info": "{\"AccountIndex\":1,\"ApiKeyIndex\":4,\"TimeInForce\":0,\"Time\":0,\"ExpiredAt\":1700000600000,\"Nonce\":42,\"Sig\":\"M3rusjjhpSKGljpXmJ3lT/6IQ51cyVwahiMcdoOw1eB+QdhyqE68lKl70cBNGiAZvHLQ4yQCZUbEtkiaJ6Gj/g==\",\"L2TxAttributes\":null}",
+   "name": "cancelall",
+   "type": 16
+  },
+  {
+   "hash": "f04ba5b65a4dea1809edaf153a7879090503762c8815e63d2deb27404d77828428ddbe984404354a",
+   "info": "{\"AccountIndex\":1,\"ApiKeyIndex\":4,\"MarketIndex\":0,\"InitialMarginFraction\":500,\"MarginMode\":0,\"ExpiredAt\":1700000600000,\"Nonce\":42,\"Sig\":\"LTx0FBJL7cgcbeJWacj0ZTFeFe/igaVaa5UWgLoOUT9rP3hx7+d1aE9Nuxvq1s+KpahMuIUBi+Vb9uasvazkqg==\",\"L2TxAttributes\":null}",
+   "name": "leverage",
+   "type": 20
+  }
+ ]
+}

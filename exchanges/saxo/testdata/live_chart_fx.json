@@ -1,0 +1,60 @@
+{
+ "Data": [
+  {
+   "CloseAsk": 1.08481,
+   "CloseBid": 1.08461,
+   "HighAsk": 1.08579,
+   "HighBid": 1.08559,
+   "LowAsk": 1.08471,
+   "LowBid": 1.08451,
+   "OpenAsk": 1.08566,
+   "OpenBid": 1.08546,
+   "Time": "2026-12-08T09:00:00Z"
+  },
+  {
+   "CloseAsk": 1.08563,
+   "CloseBid": 1.08543,
+   "HighAsk": 1.08597,
+   "HighBid": 1.08577,
+   "LowAsk": 1.08477,
+   "LowBid": 1.08457,
+   "OpenAsk": 1.0848,
+   "OpenBid": 1.0846,
+   "Time": "2026-12-08T10:00:00Z"
+  },
+  {
+   "CloseAsk": 1.08435,
+   "CloseBid": 1.08415,
+   "HighAsk": 1.08599,
+   "HighBid": 1.08579,
+   "LowAsk": 1.08382,
+   "LowBid": 1.08362,
+   "OpenAsk": 1.08563,
+   "OpenBid": 1.08543,
+   "Time": "2026-12-08T11:00:00Z"
+  },
+  {
+   "CloseAsk": 1.08481,
+   "CloseBid": 1.08461,
+   "HighAsk": 1.08482,
+   "HighBid": 1.08462,
+   "LowAsk": 1.08368,
+   "LowBid": 1.08348,
+   "OpenAsk": 1.08435,
+   "OpenBid": 1.08415,
+   "Time": "2026-12-08T12:00:00Z"
+  },
+  {
+   "CloseAsk": 1.08467,
+   "CloseBid": 1.08447,
+   "HighAsk": 1.08499,
+   "HighBid": 1.08479,
+   "LowAsk": 1.0845,
+   "LowBid": 1.0843,
+   "OpenAsk": 1.0848,
+   "OpenBid": 1.0846,
+   "Time": "2026-12-08T13:00:00Z"
+  }
+ ],
+ "DataVersion": 29944986
+}

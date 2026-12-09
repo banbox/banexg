@@ -1,0 +1,4 @@
+{"lastTransactionID":"6387","positions":[
+{"instrument":"EUR_USD","long":{"averagePrice":"1.13032","pl":"-54344.85056","resettablePL":"-54344.85056","tradeIDs":["6383","6385"],"units":"350","unrealizedPL":"-0.04700"},"marginUsed":"9.00","pl":"-54300.44169","resettablePL":"-54300.44169","short":{"averagePrice":"1.13100","pl":"44.40887","resettablePL":"44.40887","tradeIDs":["6390"],"units":"-150","unrealizedPL":"0.01000"},"unrealizedPL":"-0.03700"},
+{"instrument":"USD_JPY","long":{"pl":"-483.91941","resettablePL":"-483.91941","units":"0","unrealizedPL":"0.00000"},"marginUsed":"20.0","pl":"-486.16662","resettablePL":"-486.16662","short":{"averagePrice":"150.241","pl":"-2.24721","resettablePL":"-2.24721","tradeIDs":["6387"],"units":"-600","unrealizedPL":"-0.08525"},"unrealizedPL":"-0.08525"}
+]}

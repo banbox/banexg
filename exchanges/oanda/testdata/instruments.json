@@ -1,0 +1,6 @@
+{"instruments":[
+{"name":"EUR_USD","type":"CURRENCY","displayName":"EUR/USD","pipLocation":-4,"displayPrecision":5,"tradeUnitsPrecision":0,"minimumTradeSize":"1","maximumTrailingStopDistance":"1.00000","minimumTrailingStopDistance":"0.00050","maximumPositionSize":"0","maximumOrderUnits":"100000000","marginRate":"0.02","financing":{"longRate":"-0.0213","shortRate":"0.0075","financingDaysOfWeek":[{"dayOfWeek":"WEDNESDAY","daysCharged":3}]}},
+{"name":"USD_JPY","type":"CURRENCY","displayName":"USD/JPY","pipLocation":-2,"displayPrecision":3,"tradeUnitsPrecision":0,"minimumTradeSize":"1","maximumTrailingStopDistance":"100.000","minimumTrailingStopDistance":"0.050","maximumPositionSize":"0","maximumOrderUnits":"100000000","marginRate":"0.03333333333333"},
+{"name":"XAU_USD","type":"METAL","displayName":"Gold","pipLocation":-2,"displayPrecision":3,"tradeUnitsPrecision":0,"minimumTradeSize":"1","maximumTrailingStopDistance":"100.000","minimumTrailingStopDistance":"0.050","maximumPositionSize":"0","maximumOrderUnits":"50000","marginRate":"0.05"},
+{"name":"SPX500_USD","type":"CFD","displayName":"US SPX 500","pipLocation":0,"displayPrecision":1,"tradeUnitsPrecision":1,"minimumTradeSize":"0.1","maximumTrailingStopDistance":"1000.0","minimumTrailingStopDistance":"1.0","maximumPositionSize":"0","maximumOrderUnits":"1000","marginRate":"0.05"}
+],"lastTransactionID":"6410"}

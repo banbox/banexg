@@ -1,6 +1,8 @@
 package banexg
 
 import (
+	"bytes"
+	"compress/gzip"
 	"context"
 	"encoding/json"
 	"errors"
@@ -12,8 +14,11 @@ import (
 	"net/http"
 	"net/url"
 	"reflect"
+	"slices"
 	"strconv"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/banbox/banexg/errs"
@@ -21,7 +26,6 @@ import (
 	"github.com/banbox/banexg/utils"
 	"github.com/banbox/bntp"
 	"github.com/gorilla/websocket"
-	"github.com/sasha-s/go-deadlock"
 	"go.uber.org/zap"
 )
 
@@ -52,9 +56,13 @@ type WsClient struct {
 	NextConnId    int
 	connArgs      map[string]interface{}
 	connSubs      map[int]int
-	connLock      deadlock.Mutex
-	limitsLock    deadlock.Mutex // for odBookLimits
-	subsLock      deadlock.Mutex // for SubsKeyStamps
+	connLock      sync.Mutex
+	limitsLock    sync.Mutex // for odBookLimits
+	subsLock      sync.Mutex // for SubsKeyStamps
+	jobLock       sync.Mutex // for JobInfos
+	authLock      sync.Mutex // for logins
+	logins        map[int]*wsLogin
+	authPending   atomic.Int32 // logins waiting for their answer: frames are offered to WsAuth.Ack only while > 0
 }
 
 type AsyncConn struct {
@@ -78,7 +86,7 @@ func (c *AsyncConn) isConnected() bool {
 
 type WebSocket struct {
 	conn          *websocket.Conn // nil表示断开
-	lock          *deadlock.RWMutex
+	lock          *sync.RWMutex
 	url           string
 	logURL        string
 	dialer        *websocket.Dialer
@@ -88,8 +96,9 @@ type WebSocket struct {
 	ready         bool
 	readyDeferred bool
 	generation    uint64
+	readLimit     time.Duration // 0: no read deadline
 	stop          chan struct{}
-	reconnectLock deadlock.Mutex
+	reconnectLock sync.Mutex
 	dial          func() (*websocket.Conn, error)
 	waitReconnect func(time.Duration) bool
 }
@@ -143,7 +152,7 @@ func (ws *WebSocket) WriteClose() error {
 	return nil
 }
 
-func (ws *WebSocket) readConn() (*websocket.Conn, *deadlock.RWMutex) {
+func (ws *WebSocket) readConn() (*websocket.Conn, *sync.RWMutex) {
 	ws.lock.RLock()
 	return ws.conn, ws.lock
 }
@@ -251,7 +260,23 @@ func (ws *WebSocket) ReadMsg() ([]byte, error) {
 			}
 			continue
 		}
+		if ws.readLimit > 0 {
+			_ = conn.SetReadDeadline(time.Now().Add(ws.readLimit)) // any frame proves liveness
+		}
 		if msgType == websocket.TextMessage {
+			return msgRaw, nil
+		}
+		if msgType == websocket.BinaryMessage {
+			// gzip-compressed frames (e.g. HTX) are inflated; other binary frames are passed as is (e.g. Alpaca sends JSON in them)
+			if len(msgRaw) > 2 && msgRaw[0] == 0x1f && msgRaw[1] == 0x8b {
+				if zr, zerr := gzip.NewReader(bytes.NewReader(msgRaw)); zerr == nil {
+					out, rerr := io.ReadAll(zr)
+					_ = zr.Close()
+					if rerr == nil {
+						return out, nil
+					}
+				}
+			}
 			return msgRaw, nil
 		}
 	}
@@ -421,15 +446,17 @@ func (ws *WebSocket) SetID(v int) {
 
 func newWebSocket(id int, reqUrl, logURL string, args map[string]interface{}, onReConnect func() *errs.Error) (*AsyncConn, *errs.Error) {
 	var dialer = &websocket.Dialer{}
-	dialer.HandshakeTimeout = utils.GetMapVal(args, ParamHandshakeTimeout, time.Second*15)
+	dialer.HandshakeTimeout = utils.GetMapVal(args, OptHandshakeTimeout, time.Second*15)
 	var defProxy func(*http.Request) (*url.URL, error)
 	var proxy = utils.GetMapVal(args, ParamProxy, defProxy)
 	if proxy != nil {
 		dialer.Proxy = proxy
 	}
+	var defResolve func() (string, error)
+	resolveURL := utils.GetMapVal(args, OptWsURL, defResolve)
 	res := &WebSocket{id: id, dialer: dialer, url: reqUrl, logURL: logURL, onReConnect: onReConnect,
-		stop: make(chan struct{})}
-	res.lock = &deadlock.RWMutex{}
+		readLimit: utils.GetMapVal(args, OptReadLimit, time.Duration(0)), stop: make(chan struct{})}
+	res.lock = &sync.RWMutex{}
 	initialContext, _ := args[ParamContext].(context.Context)
 	if initialContext == nil {
 		initialContext = context.Background()
@@ -446,7 +473,14 @@ func newWebSocket(id int, reqUrl, logURL string, args map[string]interface{}, on
 			}
 			return conn, err
 		}
-		conn, rsp, err := requestDialer.DialContext(initialContext, reqUrl, http.Header{})
+		target := reqUrl
+		if resolveURL != nil {
+			var uerr error
+			if target, uerr = resolveURL(); uerr != nil {
+				return nil, fmt.Errorf("websocket resolve url %s: %w", logURL, uerr)
+			}
+		}
+		conn, rsp, err := requestDialer.DialContext(initialContext, target, http.Header{})
 		if stopCancel != nil {
 			stopCancel()
 		}
@@ -460,6 +494,9 @@ func newWebSocket(id int, reqUrl, logURL string, args map[string]interface{}, on
 				return nil, &permanentWsDialError{error: err}
 			}
 		}
+		if err == nil && res.readLimit > 0 {
+			armReadLimit(conn, res.readLimit)
+		}
 		return conn, err
 	}
 	err := res.initConn()
@@ -469,11 +506,7 @@ func newWebSocket(id int, reqUrl, logURL string, args map[string]interface{}, on
 	// Reconnects belong to the stream lifecycle, not the initialization request.
 	initialContext = context.Background()
 	res.markReady(0)
-	return &AsyncConn{
-		WsConn:  res,
-		send:    make(chan *wsWrite, 10),
-		control: make(chan int, 2),
-	}, nil
+	return newAsyncConn(res), nil
 }
 
 func wrapWsDialError(logURL string, err error, rsp *http.Response) error {
@@ -508,7 +541,7 @@ func isPermanentWsError(err *errs.Error) bool {
 		return false
 	}
 	switch err.Code {
-	case errs.CodeUnauthorized, errs.CodeForbidden, errs.CodeAccKeyError, errs.CodeMissingApiKey,
+	case errs.CodeUnauthorized, errs.CodeForbidden, errs.CodeAccKeyError,
 		errs.CodeCredsRequired, errs.CodeSignFail, errs.CodeParamInvalid:
 		return true
 	default:
@@ -517,9 +550,10 @@ func isPermanentWsError(err *errs.Error) bool {
 }
 
 var (
-	ParamHandshakeTimeout = "HandshakeTimeout"
-	ParamChanCaps         = "ChanCaps"
-	ParamChanCap          = "ChanCap"
+	OptHandshakeTimeout = "HandshakeTimeout"
+	OptChanCaps         = "ChanCaps"
+	OptChanCap          = "ChanCap"
+	OptReadLimit        = "ReadLimit" // time.Duration, set from Exchange.WsReadLimit
 )
 
 const (
@@ -536,6 +570,11 @@ var (
 func newWsClient(exg *Exchange, reqUrl, marketType, acc string, onMsg FuncOnWsMsg, onErr FuncOnWsErr,
 	onClose FuncOnWsClose, onReCon FuncOnWsReCon, params map[string]interface{}, debug bool) (*WsClient, *errs.Error) {
 	args := utils.SafeParams(params)
+	if onReCon == nil && exg != nil && exg.WsSubMsgs != nil {
+		onReCon = RestoreSubs
+	} else if onReCon == nil {
+		onReCon = func(*WsClient, int) *errs.Error { return nil }
+	}
 	var result = &WsClient{
 		Exg:           exg,
 		AccName:       acc,
@@ -558,10 +597,14 @@ func newWsClient(exg *Exchange, reqUrl, marketType, acc string, onMsg FuncOnWsMs
 		connArgs:      args,
 		connSubs:      make(map[int]int),
 	}
-	result.ChanCaps = DefChanCaps
-	chanCaps := utils.GetMapVal(args, ParamChanCaps, map[string]int{})
+	result.ChanCaps = maps.Clone(DefChanCaps)
+	chanCaps := utils.GetMapVal(args, OptChanCaps, map[string]int{})
 	for k, v := range chanCaps {
 		result.ChanCaps[k] = v
+	}
+	if exg != nil && exg.WsRefreshURL != nil {
+		refresh := exg.WsRefreshURL
+		args[OptWsURL] = func() (string, error) { return refresh(reqUrl, marketType, acc) }
 	}
 	var conn *AsyncConn
 	var err *errs.Error
@@ -617,7 +660,7 @@ func (e *Exchange) GetClientContext(ctx context.Context, wsUrl string, marketTyp
 		num := e.handleWsClientClosed(client)
 		log.Info("closed out chan for ws client", zap.Int("num", num))
 	}
-	client, err := newWsClient(e, wsUrl, marketType, accName, e.OnWsMsg, e.OnWsErr, onClosed,
+	client, err := newWsClient(e, wsUrl, marketType, accName, e.OnWsMsg, nil, onClosed,
 		e.OnWsReCon, params, e.DebugWS)
 	if err != nil {
 		return nil, err
@@ -640,15 +683,21 @@ func (e *Exchange) GetClientContext(ctx context.Context, wsUrl string, marketTyp
 }
 
 func (e *Exchange) startWsChecker() {
-	if e.CheckWsTimeout == nil {
+	ping := e.WsPing != nil && e.WsPing.Every > 0 && e.WsPing.Msg != nil
+	if e.CheckWsTimeout == nil && !ping {
 		return
 	}
 	e.wsCheckOnce.Do(func() {
-		e.WsChecking = true
-		go func() {
-			defer func() { e.WsChecking = false }()
-			e.CheckWsTimeout()
-		}()
+		if ping {
+			go e.runWsPing()
+		}
+		if e.CheckWsTimeout != nil {
+			e.WsChecking = true
+			go func() {
+				defer func() { e.WsChecking = false }()
+				e.CheckWsTimeout()
+			}()
+		}
 	})
 }
 
@@ -713,22 +762,17 @@ GetWsOutChan
 */
 func GetWsOutChan[T any](e *Exchange, chanKey string, create func(int) T, args map[string]interface{}) T {
 	e.lockOutChan.Lock()
-	outRaw, oldChan := e.WsOutChans[chanKey]
-	e.lockOutChan.Unlock()
-	if oldChan {
-		res := outRaw.(T)
-		return res
-	} else {
-		chanCap := utils.PopMapVal(args, ParamChanCap, 100)
-		res := create(chanCap)
-		e.lockOutChan.Lock()
-		e.WsOutChans[chanKey] = res
+	if outRaw, ok := e.WsOutChans[chanKey]; ok {
 		e.lockOutChan.Unlock()
-		if e.OnWsChan != nil {
-			e.OnWsChan(chanKey, res)
-		}
-		return res
+		return outRaw.(T)
 	}
+	res := create(utils.PopMapVal(args, OptChanCap, 100))
+	e.WsOutChans[chanKey] = res
+	e.lockOutChan.Unlock()
+	if e.OnWsChan != nil {
+		e.OnWsChan(chanKey, res)
+	}
+	return res
 }
 
 func WriteOutChan[T any](e *Exchange, chanKey string, msg T, popIfNeed bool) bool {
@@ -766,12 +810,12 @@ func WriteOutChan[T any](e *Exchange, chanKey string, msg T, popIfNeed bool) boo
 
 func (e *Exchange) AddWsChanRefs(chanKey string, keys ...string) {
 	e.lockWsRef.Lock()
+	defer e.lockWsRef.Unlock()
 	data, ok := e.WsChanRefs[chanKey]
 	if !ok {
 		data = make(map[string]struct{})
 		e.WsChanRefs[chanKey] = data
 	}
-	e.lockWsRef.Unlock()
 	for _, k := range keys {
 		data[k] = struct{}{}
 	}
@@ -780,14 +824,14 @@ func (e *Exchange) AddWsChanRefs(chanKey string, keys ...string) {
 func (e *Exchange) DelWsChanRefs(chanKey string, keys ...string) int {
 	e.lockWsRef.Lock()
 	data, ok := e.WsChanRefs[chanKey]
-	e.lockWsRef.Unlock()
-	if !ok {
-		return -1
-	}
 	for _, k := range keys {
 		delete(data, k)
 	}
 	hasNum := len(data)
+	e.lockWsRef.Unlock()
+	if !ok {
+		return -1
+	}
 	if hasNum == 0 {
 		e.lockOutChan.Lock()
 		if out, ok := e.WsOutChans[chanKey]; ok {
@@ -981,9 +1025,11 @@ func (c *WsClient) queueWrite(conn *AsyncConn, msg interface{}, info *WsJobInfo,
 		if info.ID == "" {
 			return errs.NewMsg(errs.CodeParamRequired, "WsJobInfo.ID is required")
 		}
+		c.jobLock.Lock()
 		if _, ok := c.JobInfos[info.ID]; !ok {
 			c.JobInfos[info.ID] = info
 		}
+		c.jobLock.Unlock()
 	}
 	if c.Debug {
 		log.Debug("write ws msg", zap.String("url", c.LogURL), zap.Int("id", conn.GetID()),
@@ -1173,26 +1219,51 @@ func (c *WsClient) read(conn *AsyncConn) {
 				continue
 			}
 		}
+		if p := c.Exg.WsPing; p != nil && p.OnFrame != nil {
+			if reply, ok := p.OnFrame(msgRaw); ok {
+				if reply != nil {
+					_ = c.writeAny(conn, reply)
+				}
+				continue
+			}
+		}
 		// skip ws msg in replay mode
 		if c.Exg.WsDecoder == nil {
 			// We cannot start a goroutine for each message here, otherwise it will result in incorrect message processing order
 			// 这里不能对每个消息启动一个goroutine，否则会导致消息处理顺序错误
-			c.Exg.DumpWS("wsMsg", []string{c.LogURL, c.MarketType, c.AccName, string(redactJSONSecrets(msgRaw))})
-			c.HandleRawMsg(msgRaw)
+			c.handleFrame(conn, msgRaw)
 		}
 	}
 }
 
+// handleFrame records the frame when dumping is enabled, then dispatches it.
+func (c *WsClient) handleFrame(conn *AsyncConn, msgRaw []byte) {
+	if c.Exg.WsEncoder != nil {
+		c.Exg.DumpWS("wsMsg", []string{c.LogURL, c.MarketType, c.AccName, wsDumpText(msgRaw)})
+	}
+	c.handleMsg(conn, msgRaw)
+}
+
 func (c *WsClient) HandleRawMsg(msgRaw []byte) {
-	msgText := string(msgRaw)
+	c.handleMsg(nil, msgRaw)
+}
+
+// handleMsg dispatches a frame; conn (nil when replayed) is the connection it was read from.
+func (c *WsClient) handleMsg(conn *AsyncConn, msgRaw []byte) {
 	if c.Debug {
 		log.Debug("receive ws msg", zap.String("url", c.LogURL), zap.ByteString("msg", redactJSONSecrets(msgRaw)))
 	}
-	if msgText == "pong" {
+	var msg *WsMsg
+	var err *errs.Error
+	if c.Exg != nil && c.Exg.WsDecode != nil {
+		if msg, err = c.Exg.WsDecode(c, wsUndumpText(msgRaw)); err == nil && msg == nil {
+			return
+		}
+	} else if string(msgRaw) == "pong" {
 		return
+	} else {
+		msg = &WsMsg{Text: string(msgRaw)}
 	}
-	// fmt.Printf("receive %s\n", msgText)
-	msg, err := NewWsMsg(msgText)
 	if err != nil {
 		if c.OnError != nil {
 			c.OnError(c, err)
@@ -1200,11 +1271,19 @@ func (c *WsClient) HandleRawMsg(msgRaw []byte) {
 		log.Error("invalid ws msg", zap.ByteString("msg", redactJSONSecrets(msgRaw)), zap.Error(err))
 		return
 	}
+	if conn != nil && c.authPending.Load() > 0 && c.onLoginFrame(conn, msg) {
+		return
+	}
 	if !msg.IsArray && msg.ID != "" {
-		if sub, ok := c.JobInfos[msg.ID]; ok && sub.Method != nil {
+		c.jobLock.Lock()
+		sub := c.JobInfos[msg.ID]
+		if sub != nil && sub.Method != nil {
+			delete(c.JobInfos, msg.ID)
+		}
+		c.jobLock.Unlock()
+		if sub != nil && sub.Method != nil {
 			// 订阅信息中提供了处理函数，则调用处理函数
 			sub.Method(c, msg.Object, sub)
-			delete(c.JobInfos, msg.ID)
 			return
 		}
 	}
@@ -1212,91 +1291,152 @@ func (c *WsClient) HandleRawMsg(msgRaw []byte) {
 	c.OnMessage(c, msg)
 }
 
+// RestoreSubs is the default Exchange.OnWsReCon of exchanges with WsSubMsgs: it subscribes the keys of the
+// reconnected connection again.
+func RestoreSubs(client *WsClient, connID int) *errs.Error {
+	if client.needAuth() { // log in again first; the login ack restores the subscriptions
+		return client.relogin(connID)
+	}
+	if keys := client.GetSubKeys(connID); len(keys) > 0 {
+		return client.Subscribe(connID, keys, true)
+	}
+	return nil
+}
+
 func (c *WsClient) Prefix(key string) string {
 	var arr = []string{c.AccName, "@", c.URL, "#", key}
 	return strings.Join(arr, "")
 }
 
-func (c *WsClient) UpdateSubs(connID int, isSub bool, keys []string) (string, *AsyncConn) {
-	method := "SUBSCRIBE"
-	var conn *AsyncConn
-	if !isSub {
-		method = "UNSUBSCRIBE"
+// DropSubs forgets the keys and returns the subscribed ones grouped by the connection that held them,
+// so the caller can write one unsubscribe message per connection.
+func (c *WsClient) DropSubs(keys []string) map[int][]string {
+	byConn := make(map[int][]string)
+	c.subsLock.Lock()
+	for _, key := range keys {
+		if cid, ok := c.SubscribeKeys[key]; ok {
+			byConn[cid] = append(byConn[cid], key)
+			c.decrementConnSub(cid)
+			delete(c.SubscribeKeys, key)
+			delete(c.SubsKeyStamps, key)
+		}
+	}
+	c.subsLock.Unlock()
+	return byConn
+}
+
+// maxSubs is the hard cap of subscriptions per connection; 0 means none.
+func (c *WsClient) maxSubs() int {
+	if c.Exg != nil && c.Exg.WsMaxSubs != nil {
+		return c.Exg.WsMaxSubs(c.MarketType)
+	}
+	return 0
+}
+
+// subsFit reports whether connection cid can carry keys without exceeding Exchange.WsMaxSubs.
+func (c *WsClient) subsFit(cid int, keys []string) bool {
+	limit := c.maxSubs()
+	if limit <= 0 {
+		return true
+	}
+	c.subsLock.Lock()
+	defer c.subsLock.Unlock()
+	n := c.connSubs[cid]
+	for _, key := range keys {
+		if c.SubscribeKeys[key] != cid {
+			n++
+		}
+	}
+	return n <= limit
+}
+
+// AddSubs records the keys on connection connID, or on a connection picked (or opened) for them when connID is 0 or
+// unknown. All keys land on the same connection; with Exchange.WsMaxSubs set, a connection never exceeds it:
+// another connection is used or opened (up to WsMaxConns) and CodeParamInvalid is returned when none has room.
+func (c *WsClient) AddSubs(connID int, keys []string) (*AsyncConn, *errs.Error) {
+	maxSubs := c.maxSubs()
+	if maxSubs > 0 && len(keys) > maxSubs {
+		return nil, errs.NewMsg(errs.CodeParamInvalid, "%d subscriptions exceed the %d per connection of %s", len(keys), maxSubs, c.LogURL)
+	}
+	connMap, lock := c.LockConns()
+	conn, _ := connMap[connID]
+	connNum := len(connMap)
+	// Check if there are any existing connections that have not reached the minimum number of subscriptions
+	// 检查已有连接，是否有未达到最低订阅数的
+	var connDups map[int]*AsyncConn
+	if conn == nil {
+		connDups = maps.Clone(connMap)
+	}
+	lock.Unlock()
+	reconnecting := false
+	for cid, con := range connDups {
+		// IsOk would require new lock, we should release LockConns first
 		c.subsLock.Lock()
-		for _, key := range keys {
-			if cid, ok := c.SubscribeKeys[key]; ok {
-				c.decrementConnSub(cid)
-				delete(c.SubscribeKeys, key)
-				delete(c.SubsKeyStamps, key)
+		num := c.connSubs[cid]
+		c.subsLock.Unlock()
+		if num < connMinSubs && con.IsOK() && c.subsFit(cid, keys) {
+			conn = con
+			break
+		}
+		if con.isConnected() && !con.IsOK() {
+			// connected but not ready yet: its recovery will restore subscriptions
+			reconnecting = true
+		}
+	}
+	if conn == nil && reconnecting {
+		return nil, errs.NewMsg(errs.CodeRunTime, "websocket connection is reconnecting: %s", c.LogURL)
+	}
+	// Attempt to create a new connection
+	// 尝试创建新连接
+	if conn == nil && connNum < c.maxConns() {
+		var err *errs.Error
+		conn, err = c.newConn(true)
+		if err != nil {
+			log.Warn("make new websocket fail", zap.String("url", c.LogURL), zap.String("err", err.Short()))
+		}
+	}
+	// Randomly select one from existing connections that have room
+	// 从有空位的已有连接随机挑一个
+	if conn == nil {
+		lock.Lock()
+		var cids []int
+		for cid := range connMap {
+			if c.subsFit(cid, keys) {
+				cids = append(cids, cid)
 			}
 		}
-		c.subsLock.Unlock()
-	} else {
-		connMap, lock := c.LockConns()
-		conn, _ = connMap[connID]
-		connNum := len(connMap)
-		// Check if there are any existing connections that have not reached the minimum number of subscriptions
-		// 检查已有连接，是否有未达到最低订阅数的
-		var connDups map[int]*AsyncConn
-		if conn == nil {
-			connDups = maps.Clone(connMap)
+		if len(cids) > 0 {
+			conn = connMap[cids[rand.Intn(len(cids))]]
 		}
 		lock.Unlock()
-		reconnecting := false
-		if len(connDups) > 0 {
-			// IsOk would require new lock, we should release LockConns first
-			for cid, con := range connDups {
-				num, _ := c.connSubs[cid]
-				if num < connMinSubs && con.IsOK() {
-					conn = con
-					break
-				}
-				if con.isConnected() {
-					reconnecting = true
-				}
-			}
+		if conn == nil && connNum > 0 {
+			return nil, errs.NewMsg(errs.CodeParamInvalid, "%s has no room for %d more subscriptions (%d per connection, %d connections)",
+				c.LogURL, len(keys), maxSubs, connNum)
 		}
-		if conn == nil && reconnecting {
-			return method, nil
-		}
-		// Attempt to create a new connection
-		// 尝试创建新连接
-		if conn == nil && connNum < maxClientConn {
-			var err *errs.Error
-			conn, err = c.newConn(true)
-			if err != nil {
-				log.Warn("make new websocket fail", zap.String("url", c.LogURL), zap.String("err", err.Short()))
-			}
-		}
-		// Randomly select one from existing connections
-		// 从已有连接随机挑一个
-		if conn == nil {
-			if connNum == 0 {
-				return method, nil
-			}
-			lock.Lock()
-			cids := utils.KeysOfMap(connMap)
-			conn = connMap[cids[rand.Intn(len(cids))]]
-			lock.Unlock()
-		}
-		connID = conn.GetID()
-		curMS := bntp.UTCStamp()
-		c.subsLock.Lock()
-		for _, key := range keys {
-			oldId, ok := c.SubscribeKeys[key]
-			if oldId != connID {
-				if ok {
-					c.decrementConnSub(oldId)
-				}
-				num, _ := c.connSubs[connID]
-				c.connSubs[connID] = num + 1
-			}
-			c.SubscribeKeys[key] = connID
-			c.SubsKeyStamps[key] = curMS
-		}
-		c.subsLock.Unlock()
 	}
-	return method, conn
+	if conn == nil {
+		return nil, errs.NewMsg(errs.CodeRunTime, "get ws conn fail: %s", c.LogURL)
+	}
+	if !c.subsFit(conn.GetID(), keys) {
+		return nil, errs.NewMsg(errs.CodeParamInvalid, "connection %d of %s has no room for %d more subscriptions (%d per connection)",
+			conn.GetID(), c.LogURL, len(keys), maxSubs)
+	}
+	connID = conn.GetID()
+	curMS := bntp.UTCStamp()
+	c.subsLock.Lock()
+	for _, key := range keys {
+		oldId, ok := c.SubscribeKeys[key]
+		if oldId != connID {
+			if ok {
+				c.decrementConnSub(oldId)
+			}
+			c.connSubs[connID]++
+		}
+		c.SubscribeKeys[key] = connID
+		c.SubsKeyStamps[key] = curMS
+	}
+	c.subsLock.Unlock()
+	return conn, nil
 }
 
 func (c *WsClient) decrementConnSub(cid int) {
@@ -1317,6 +1457,7 @@ func (c *WsClient) GetSubKeys(connID int) []string {
 		}
 	}
 	c.subsLock.Unlock()
+	slices.Sort(keys) // a stable order for the restored subscriptions
 	return keys
 }
 
@@ -1334,9 +1475,18 @@ func (c *WsClient) HasSubKeyPrefix(prefix string) bool {
 
 func (c *WsClient) newConn(add bool) (*AsyncConn, *errs.Error) {
 	connID := c.NextConnId
-	conn, err := newWebSocket(connID, c.URL, c.LogURL, c.connArgs, func() *errs.Error {
-		return c.OnReConn(c, connID)
-	})
+	var conn *AsyncConn
+	var err *errs.Error
+	if c.Exg != nil && c.Exg.WsDial != nil {
+		conn, err = c.newCustomConn(c.Exg.WsDial, connID)
+	} else {
+		if c.Exg != nil && c.Exg.WsReadLimit > 0 {
+			c.connArgs[OptReadLimit] = c.Exg.WsReadLimit
+		}
+		conn, err = newWebSocket(connID, c.URL, c.LogURL, c.connArgs, func() *errs.Error {
+			return c.OnReConn(c, connID)
+		})
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -1362,12 +1512,12 @@ func (c *WsClient) addConn(conn *AsyncConn) {
 	go c.write(conn)
 }
 
-func (c *WsClient) LockConns() (map[int]*AsyncConn, *deadlock.Mutex) {
+func (c *WsClient) LockConns() (map[int]*AsyncConn, *sync.Mutex) {
 	c.connLock.Lock()
 	return c.conns, &c.connLock
 }
 
-func (c *WsClient) LockOdBookLimits() (map[string]int, *deadlock.Mutex) {
+func (c *WsClient) LockOdBookLimits() (map[string]int, *sync.Mutex) {
 	c.limitsLock.Lock()
 	return c.odBookLimits, &c.limitsLock
 }
@@ -1406,11 +1556,15 @@ func safeWsChannelKey(key string) string {
 func isSecretKey(key string) bool {
 	normalized := strings.NewReplacer("-", "", "_", "").Replace(strings.ToLower(key))
 	switch normalized {
-	case "listenkey", "listentoken", "apikey", "secret", "signature", "sign", "authorization":
+	case "listenkey", "listentoken", "sign", "authorization", "cookie":
 		return true
-	default:
-		return strings.Contains(normalized, "apikey") || strings.Contains(normalized, "accesskey")
 	}
+	for _, part := range []string{"apikey", "accesskey", "secret", "passphrase", "password", "signature", "accesssign", "token"} {
+		if strings.Contains(normalized, part) {
+			return true
+		}
+	}
+	return false
 }
 
 func redactJSONSecrets(raw []byte) []byte {
@@ -1472,11 +1626,26 @@ func redactSecretValue(value interface{}) {
 	}
 }
 
+// DecodeWsMap is a FuncWsDecode that parses a JSON frame into WsMsg.Event ("e"), ID ("id"), Object or List
+// (values as strings). Without a WsDecode hook frames are only passed on as WsMsg.Text.
+func DecodeWsMap(_ *WsClient, raw []byte) (*WsMsg, *errs.Error) {
+	return newWsMsgBytes(raw)
+}
+
 func NewWsMsg(msgText string) (*WsMsg, *errs.Error) {
+	return parseWsMsg(msgText, []byte(msgText))
+}
+
+// newWsMsgBytes parses a frame with a single string copy (for WsMsg.Text).
+func newWsMsgBytes(raw []byte) (*WsMsg, *errs.Error) {
+	return parseWsMsg(string(raw), raw)
+}
+
+func parseWsMsg(msgText string, raw []byte) (*WsMsg, *errs.Error) {
 	var err_ error
 	if strings.HasPrefix(msgText, "{") {
 		var msg = make(map[string]interface{})
-		err_ = utils.UnmarshalString(msgText, &msg, utils.JsonNumStr)
+		err_ = utils.Unmarshal(raw, &msg, utils.JsonNumStr)
 		if err_ == nil {
 			var obj = utils.MapValStr(msg)
 			event, _ := utils.SafeMapVal(obj, "e", "")
@@ -1485,7 +1654,7 @@ func NewWsMsg(msgText string) (*WsMsg, *errs.Error) {
 		}
 	} else if strings.HasPrefix(msgText, "[") {
 		var msgs = make([]map[string]interface{}, 0)
-		err_ = utils.UnmarshalString(msgText, &msgs, utils.JsonNumStr)
+		err_ = utils.Unmarshal(raw, &msgs, utils.JsonNumStr)
 		if err_ == nil && len(msgs) > 0 {
 			var event string
 			var itemList = make([]map[string]string, len(msgs))

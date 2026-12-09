@@ -1,0 +1,5 @@
+[
+ {"id":1,"name":"ES","description":"E-Mini S&P 500","productType":"Futures","status":"ReadyToTrade","currencyId":1,"exchangeId":1,"valuePerPoint":50,"tickSize":0.25},
+ {"id":2,"name":"ESOPT","description":"ES option","productType":"Options","status":"ReadyToTrade","currencyId":1,"exchangeId":1,"valuePerPoint":50,"tickSize":0.05},
+ {"id":3,"name":"CL","description":"Crude Oil","productType":"Futures","status":"ReadyToTrade","currencyId":1,"exchangeId":3,"valuePerPoint":1000,"tickSize":0.01}
+]

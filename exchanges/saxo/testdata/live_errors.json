@@ -1,0 +1,45 @@
+{
+ "small": {
+  "ErrorInfo": {
+   "ErrorCode": "OrderValueToSmall",
+   "Message": "The nominal value of your order must be above the minimum trade amount. Please see Trading Conditions for more information."
+  }
+ },
+ "margin": {
+  "ErrorInfo": {
+   "ErrorCode": "WouldExceedMargin",
+   "Message": "This trade would exceed your (initial) margin available. Please review your positions and open orders."
+  }
+ },
+ "tick": {
+  "ErrorInfo": {
+   "ErrorCode": "PriceNotInTickSizeIncrements",
+   "Message": "The order price is not in tick size increments. Please see Trading Conditions for more information."
+  }
+ },
+ "far": {
+  "ErrorInfo": {
+   "ErrorCode": "TooFarFromMarket",
+   "Message": "The order price is too far from the market. Please adjust the price to be closer to the current market price."
+  }
+ },
+ "frac": {
+  "ErrorInfo": {
+   "ErrorCode": "OtherError",
+   "Message": "Account is not enabled for Fractional Trading"
+  }
+ },
+ "model": {
+  "Message": "The request is invalid.",
+  "ModelState": {
+   "OrderType": [
+    "\"Bogus\" is not a valid value for OrderType"
+   ]
+  },
+  "ErrorCode": "InvalidModelState"
+ },
+ "rate_limit": {
+  "ErrorCode": "RateLimitExceeded",
+  "Message": "Rate limit exceeded!"
+ }
+}

@@ -1,0 +1,45 @@
+{
+ "ctidTraderAccountId": 42,
+ "hasMore": false,
+ "deal": [
+  {
+   "dealId": 9002,
+   "orderId": 801,
+   "positionId": 501,
+   "volume": 100000,
+   "filledVolume": 100000,
+   "symbolId": 1,
+   "createTimestamp": 1700000900000,
+   "executionTimestamp": 1700000900500,
+   "executionPrice": 1.105,
+   "tradeSide": 2,
+   "dealStatus": 2,
+   "commission": -350,
+   "moneyDigits": 2,
+   "closePositionDetail": {
+    "entryPrice": 1.1,
+    "grossProfit": 500,
+    "swap": -10,
+    "commission": -350,
+    "balance": 1000100,
+    "closedVolume": 100000,
+    "moneyDigits": 2
+   }
+  },
+  {
+   "dealId": 9001,
+   "orderId": 800,
+   "positionId": 501,
+   "volume": 300000,
+   "filledVolume": 300000,
+   "symbolId": 1,
+   "createTimestamp": 1700000000000,
+   "executionTimestamp": 1700000000400,
+   "executionPrice": 1.1,
+   "tradeSide": 1,
+   "dealStatus": 2,
+   "commission": -1050,
+   "moneyDigits": 2
+  }
+ ]
+}

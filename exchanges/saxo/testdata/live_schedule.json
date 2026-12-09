@@ -1,0 +1,47 @@
+{
+ "Sessions": [
+  {
+   "EndTime": "2026-12-08T14:30:00.000000Z",
+   "StartTime": "2026-12-08T09:00:00.000000Z",
+   "State": "PreMarket"
+  },
+  {
+   "EndTime": "2026-12-08T21:00:00.000000Z",
+   "StartTime": "2026-12-08T14:30:00.000000Z",
+   "State": "AutomatedTrading"
+  },
+  {
+   "EndTime": "2026-12-09T01:00:00.000000Z",
+   "StartTime": "2026-12-08T21:00:00.000000Z",
+   "State": "PostMarket"
+  },
+  {
+   "EndTime": "2026-12-09T02:00:00.000000Z",
+   "StartTime": "2026-12-09T01:00:00.000000Z",
+   "State": "Closed"
+  },
+  {
+   "EndTime": "2026-12-09T09:00:00.000000Z",
+   "StartTime": "2026-12-09T02:00:00.000000Z",
+   "State": "OvernightMarket"
+  },
+  {
+   "EndTime": "2026-12-09T14:30:00.000000Z",
+   "StartTime": "2026-12-09T09:00:00.000000Z",
+   "State": "PreMarket"
+  },
+  {
+   "EndTime": "2026-12-09T21:00:00.000000Z",
+   "StartTime": "2026-12-09T14:30:00.000000Z",
+   "State": "AutomatedTrading"
+  },
+  {
+   "EndTime": "2026-12-10T01:00:00.000000Z",
+   "StartTime": "2026-12-09T21:00:00.000000Z",
+   "State": "PostMarket"
+  }
+ ],
+ "TimeZone": 3,
+ "TimeZoneAbbreviation": "EST",
+ "TimeZoneOffset": "-05:00:00"
+}

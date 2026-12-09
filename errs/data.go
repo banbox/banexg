@@ -1,7 +1,7 @@
 package errs
 
 import (
-	"github.com/sasha-s/go-deadlock"
+	"sync"
 )
 
 const (
@@ -9,16 +9,12 @@ const (
 	CodeNotSupport
 	CodeInvalidRequest
 	CodeAccKeyError
-	CodeMissingApiKey
 	CodeCredsRequired
 	CodeSignFail
 	CodeRunTime
-	CodeNotImplement
 	CodeMarketNotLoad
-	CodeNoMarketForPair
 	CodeUnsupportMarket
-	CodeSandboxApiNotSupport
-	CodeApiNotSupport
+	CodeSandboxNotSupport
 	CodeInvalidResponse
 	CodeMarshalFail
 	CodeUnmarshalFail
@@ -70,7 +66,7 @@ const (
 
 var (
 	PrintErr     func(e error) string // print string for common error
-	codeNameLock = deadlock.Mutex{}
+	codeNameLock = sync.Mutex{}
 )
 
 var errCodeNames = map[int]string{
@@ -78,16 +74,12 @@ var errCodeNames = map[int]string{
 	CodeNotSupport:           "NotSupport",
 	CodeInvalidRequest:       "InvalidRequest",
 	CodeAccKeyError:          "AccKeyError",
-	CodeMissingApiKey:        "MissingApiKey",
 	CodeCredsRequired:        "CredsRequired",
 	CodeSignFail:             "SignFail",
 	CodeRunTime:              "RunTime",
-	CodeNotImplement:         "NotImplement",
 	CodeMarketNotLoad:        "MarketNotLoad",
-	CodeNoMarketForPair:      "NoMarketForPair",
 	CodeUnsupportMarket:      "UnsupportMarket",
-	CodeSandboxApiNotSupport: "SandboxApiNotSupport",
-	CodeApiNotSupport:        "ApiNotSupport",
+	CodeSandboxNotSupport:    "SandboxNotSupport",
 	CodeInvalidResponse:      "InvalidResponse",
 	CodeMarshalFail:          "MarshalFail",
 	CodeUnmarshalFail:        "UnmarshalFail",

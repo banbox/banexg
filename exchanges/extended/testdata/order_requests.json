@@ -1,0 +1,196 @@
+{
+ "priv": "0x1234567890abcdef1234567890abcdef1234567890abcdef1234567890abc",
+ "pub": "0x72a7e8731f78466cad846c763d4a60a864d4ae6861f6ef9dbb5545e3b331399",
+ "vault": 100001,
+ "expiry_ms": 1796800000123,
+ "cases": [
+  {
+   "market": "BTC-USD",
+   "l2": {
+    "type": "STARKX",
+    "collateralId": "0x1",
+    "collateralResolution": 1000000,
+    "syntheticId": "0x4254432d3600000000000000000000",
+    "syntheticResolution": 1000000
+   },
+   "in": {
+    "amount_of_synthetic": "0.12345",
+    "price": "47551",
+    "side": "BUY",
+    "nonce": "123456789",
+    "post_only": "False"
+   },
+   "request": {
+    "id": "ext-123456789",
+    "market": "BTC-USD",
+    "type": "LIMIT",
+    "side": "BUY",
+    "qty": "0.12345",
+    "price": "47551",
+    "reduceOnly": false,
+    "postOnly": false,
+    "timeInForce": "GTT",
+    "expiryEpochMillis": 1796800000123,
+    "fee": "0.00055",
+    "nonce": "123456789",
+    "selfTradeProtectionLevel": "ACCOUNT",
+    "settlement": {
+     "signature": {
+      "r": "0x652f3ea3a2cb78b9fa5736f0c383776db0326d11c6cd28670fc294142d33095",
+      "s": "0xbdd84834b5366ded2a8f7404eadc9134045a0c2902027c8be89fe60cded795"
+     },
+     "starkKey": "0x72a7e8731f78466cad846c763d4a60a864d4ae6861f6ef9dbb5545e3b331399",
+     "collateralPosition": "100001"
+    },
+    "debuggingAmounts": {
+     "collateralAmount": "-5870170950",
+     "feeAmount": "3228595",
+     "syntheticAmount": "123450"
+    }
+   }
+  },
+  {
+   "market": "BTC-USD",
+   "l2": {
+    "type": "STARKX",
+    "collateralId": "0x1",
+    "collateralResolution": 1000000,
+    "syntheticId": "0x4254432d3600000000000000000000",
+    "syntheticResolution": 1000000
+   },
+   "in": {
+    "amount_of_synthetic": "0.00031",
+    "price": "47551.5",
+    "side": "SELL",
+    "nonce": "2",
+    "post_only": "True"
+   },
+   "request": {
+    "id": "ext-2",
+    "market": "BTC-USD",
+    "type": "LIMIT",
+    "side": "SELL",
+    "qty": "0.00031",
+    "price": "47551.5",
+    "reduceOnly": false,
+    "postOnly": true,
+    "timeInForce": "GTT",
+    "expiryEpochMillis": 1796800000123,
+    "fee": "0.00055",
+    "nonce": "2",
+    "selfTradeProtectionLevel": "ACCOUNT",
+    "settlement": {
+     "signature": {
+      "r": "0x4c70088410de914593bdde12a0d4e2dbcfc6096590e69c250750f86e55f896a",
+      "s": "0x5b94c444ac9495efe546b892183bd65084148276729a39454154361da981eb3"
+     },
+     "starkKey": "0x72a7e8731f78466cad846c763d4a60a864d4ae6861f6ef9dbb5545e3b331399",
+     "collateralPosition": "100001"
+    },
+    "debuggingAmounts": {
+     "collateralAmount": "14740965",
+     "feeAmount": "8108",
+     "syntheticAmount": "-310"
+    }
+   }
+  },
+  {
+   "market": "ENA-USD",
+   "l2": {
+    "type": "STARKX",
+    "collateralId": "0x1",
+    "collateralResolution": 1000000,
+    "syntheticId": "0x454e412d3000000000000000000000",
+    "syntheticResolution": 1
+   },
+   "in": {
+    "amount_of_synthetic": "1234",
+    "price": "0.08999",
+    "side": "BUY",
+    "nonce": "77",
+    "order_type": "MARKET",
+    "time_in_force": "IOC",
+    "reduce_only": "True"
+   },
+   "request": {
+    "id": "ext-77",
+    "market": "ENA-USD",
+    "type": "MARKET",
+    "side": "BUY",
+    "qty": "1234",
+    "price": "0.08999",
+    "reduceOnly": true,
+    "postOnly": false,
+    "timeInForce": "IOC",
+    "expiryEpochMillis": 1796800000123,
+    "fee": "0.00055",
+    "nonce": "77",
+    "selfTradeProtectionLevel": "ACCOUNT",
+    "settlement": {
+     "signature": {
+      "r": "0x25df379d90aa6a8ae4a2abaf712ae9f04038d41bd1098c17357174151473508",
+      "s": "0x3b02ab7f7d1145ab657b055f2f84e2dd09e5040468f2ac6d8aabe9c4965845d"
+     },
+     "starkKey": "0x72a7e8731f78466cad846c763d4a60a864d4ae6861f6ef9dbb5545e3b331399",
+     "collateralPosition": "100001"
+    },
+    "debuggingAmounts": {
+     "collateralAmount": "-111047660",
+     "feeAmount": "61077",
+     "syntheticAmount": "1234"
+    }
+   }
+  },
+  {
+   "market": "BTC-USD",
+   "l2": {
+    "type": "STARKX",
+    "collateralId": "0x1",
+    "collateralResolution": 1000000,
+    "syntheticId": "0x4254432d3600000000000000000000",
+    "syntheticResolution": 1000000
+   },
+   "in": {
+    "amount_of_synthetic": "0.5",
+    "price": "48000",
+    "side": "SELL",
+    "nonce": "99",
+    "order_type": "CONDITIONAL"
+   },
+   "request": {
+    "id": "ext-99",
+    "market": "BTC-USD",
+    "type": "CONDITIONAL",
+    "side": "SELL",
+    "qty": "0.5",
+    "price": "48000",
+    "reduceOnly": false,
+    "postOnly": false,
+    "timeInForce": "GTT",
+    "expiryEpochMillis": 1796800000123,
+    "fee": "0.00055",
+    "nonce": "99",
+    "selfTradeProtectionLevel": "ACCOUNT",
+    "settlement": {
+     "signature": {
+      "r": "0x2eaebe962486a1fbb0e555219266bfba331d096d2ed1e35ddb6736e926a829b",
+      "s": "0x45e82a4abc091000e10e01bd4cb44fc27862b78614ce8b06dc1c7fa5fb1a06b"
+     },
+     "starkKey": "0x72a7e8731f78466cad846c763d4a60a864d4ae6861f6ef9dbb5545e3b331399",
+     "collateralPosition": "100001"
+    },
+    "trigger": {
+     "triggerPrice": "48100",
+     "triggerPriceType": "MARK",
+     "direction": "UP",
+     "executionPriceType": "LIMIT"
+    },
+    "debuggingAmounts": {
+     "collateralAmount": "24000000000",
+     "feeAmount": "13200000",
+     "syntheticAmount": "-500000"
+    }
+   }
+  }
+ ]
+}

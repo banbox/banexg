@@ -1,0 +1,4 @@
+{"feed": "fills", "account": "DemoUser", "fills": [
+ {"instrument": "PF_XBTUSD", "time": 1600256910739, "price": 10937.5, "seq": 36, "buy": true, "qty": 0.3, "remaining_order_qty": 0.2, "order_id": "9e30258b-5a98-4002-968a-5b0e149bcfbf", "cli_ord_id": "my-cid", "fill_id": "cad76f07-814e-4dc6-8478-7867407b6bff", "fill_type": "maker", "fee_paid": -0.00009142857, "fee_currency": "BTC", "taker_order_type": "ioc", "order_type": "limit"},
+ {"instrument": "PF_XBTUSD", "time": 1600256945531, "price": 10940, "seq": 37, "buy": true, "qty": 0.2, "remaining_order_qty": 0.0, "order_id": "9e30258b-5a98-4002-968a-5b0e149bcfbf", "fill_id": "b1aa44b2-4f2a-4031-999c-ae1175c91580", "fill_type": "taker", "fee_paid": 0.00685588921, "fee_currency": "XBT", "taker_order_type": "market", "order_type": "limit"}
+]}

@@ -1,0 +1,21 @@
+{
+ "subaccount": {
+  "address": "dydx18tkxrnrkqc2t0lr3zxr5g6a4hdvqksylxqje4r",
+  "subaccountNumber": 0,
+  "equity": "1493622.952258",
+  "freeCollateral": "1493622.952258",
+  "openPerpetualPositions": {},
+  "assetPositions": {
+   "USDC": {
+    "size": "1493622.952258",
+    "symbol": "USDC",
+    "side": "LONG",
+    "assetId": "0",
+    "subaccountNumber": 0
+   }
+  },
+  "marginEnabled": true,
+  "updatedAtHeight": "117061292",
+  "latestProcessedBlockHeight": "117061417"
+ }
+}

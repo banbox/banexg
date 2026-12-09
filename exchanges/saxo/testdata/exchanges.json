@@ -1,0 +1,40 @@
+{
+ "Data": [
+  {
+   "ExchangeId": "NASDAQ",
+   "Name": "NASDAQ",
+   "CountryCode": "US",
+   "Currency": "USD",
+   "IsoMic": "XNAS",
+   "Mic": "XNAS",
+   "TimeZoneId": "Eastern Standard Time"
+  },
+  {
+   "ExchangeId": "SBF",
+   "Name": "Euronext Paris",
+   "CountryCode": "FR",
+   "Currency": "EUR",
+   "IsoMic": "XPAR",
+   "Mic": "XPAR",
+   "TimeZoneId": "Romance Standard Time"
+  },
+  {
+   "ExchangeId": "HKEX",
+   "Name": "Hong Kong Stock Exchange",
+   "CountryCode": "HK",
+   "Currency": "HKD",
+   "IsoMic": "XHKG",
+   "Mic": "XHKG",
+   "TimeZoneId": "China Standard Time"
+  },
+  {
+   "ExchangeId": "SBFX",
+   "Name": "Saxo FX",
+   "CountryCode": "DK",
+   "Currency": "USD",
+   "IsoMic": "",
+   "Mic": "",
+   "TimeZoneId": "UTC"
+  }
+ ]
+}

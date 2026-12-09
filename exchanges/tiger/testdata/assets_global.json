@@ -1,0 +1,1 @@
+{"code":0,"message":"success","data":{"items":[{"account":"20190101","currency":"USD","netLiquidation":10500.5,"cashValue":4200.25,"availableFunds":4000,"buyingPower":8000,"segments":[{"category":"S","currency":"USD","netLiquidation":10500.5,"cashValue":4200.25}]}]}}

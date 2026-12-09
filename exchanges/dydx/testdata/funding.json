@@ -1,0 +1,25 @@
+{
+ "historicalFunding": [
+  {
+   "ticker": "BTC-USD",
+   "rate": "-0.000000125",
+   "price": "47525.92071",
+   "effectiveAtHeight": "117060282",
+   "effectiveAt": "2026-12-08T06:00:00.032Z"
+  },
+  {
+   "ticker": "BTC-USD",
+   "rate": "0",
+   "price": "47292.48833",
+   "effectiveAtHeight": "117054746",
+   "effectiveAt": "2026-12-08T05:00:00.431Z"
+  },
+  {
+   "ticker": "BTC-USD",
+   "rate": "0",
+   "price": "47004.78606",
+   "effectiveAtHeight": "117049124",
+   "effectiveAt": "2026-12-08T04:00:00.255Z"
+  }
+ ]
+}

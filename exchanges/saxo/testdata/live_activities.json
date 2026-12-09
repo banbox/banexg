@@ -1,0 +1,52 @@
+{
+ "__count": 2,
+ "__nextPoll": "https://gateway.saxobank.com:443/sim/openapi/cs/v1/audit/orderactivities?clientkey=FAKEclientKey0000000%3D%3D&$skiptoken=1",
+ "Data": [
+  {
+   "AccountId": "1000001",
+   "ActivityTime": "2026-12-08T13:27:45.470000Z",
+   "Amount": 1000.0,
+   "AssetType": "FxSpot",
+   "BuySell": "Buy",
+   "ClientId": "1000001",
+   "CorrelationKey": "cd4978ec-a728-491f-a5be-4e8460f44ef8",
+   "Duration": {
+    "DurationType": "GoodTillCancel"
+   },
+   "HandledBy": "1000001",
+   "LogId": "258254559",
+   "OrderId": "5042339465",
+   "OrderRelation": "StandAlone",
+   "OrderType": "Limit",
+   "Price": 0.9,
+   "RelatedOrders": [],
+   "Status": "Placed",
+   "SubStatus": "Requested",
+   "Uic": 21,
+   "UserId": "1000001"
+  },
+  {
+   "AccountId": "1000001",
+   "ActivityTime": "2026-12-08T13:27:45.474000Z",
+   "Amount": 1000.0,
+   "AssetType": "FxSpot",
+   "BuySell": "Buy",
+   "ClientId": "1000001",
+   "CorrelationKey": "cd4978ec-a728-491f-a5be-4e8460f44ef8",
+   "Duration": {
+    "DurationType": "GoodTillCancel"
+   },
+   "HandledBy": "1000001",
+   "LogId": "258254560",
+   "OrderId": "5042339465",
+   "OrderRelation": "StandAlone",
+   "OrderType": "Limit",
+   "Price": 0.9,
+   "RelatedOrders": [],
+   "Status": "Placed",
+   "SubStatus": "Confirmed",
+   "Uic": 21,
+   "UserId": "1000001"
+  }
+ ]
+}

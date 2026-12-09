@@ -1,0 +1,17 @@
+{
+ "ctidTraderAccountId": 42,
+ "asset": [
+  {
+   "assetId": 1,
+   "name": "EUR"
+  },
+  {
+   "assetId": 2,
+   "name": "USD"
+  },
+  {
+   "assetId": 3,
+   "name": "XAU"
+  }
+ ]
+}

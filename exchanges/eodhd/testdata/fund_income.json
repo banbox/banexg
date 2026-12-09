@@ -1,0 +1,26 @@
+{
+ "2026-03-31": {
+  "date": "2026-03-31",
+  "filing_date": "2026-05-01",
+  "currency_symbol": "USD",
+  "totalRevenue": "111184000000.00",
+  "netIncome": "29578000000.00",
+  "grossProfit": "54781000000.00"
+ },
+ "2026-06-30": {
+  "date": "2026-06-30",
+  "filing_date": "2026-07-31",
+  "currency_symbol": "USD",
+  "totalRevenue": "109417000000.00",
+  "netIncome": "29789000000.00",
+  "grossProfit": "54770000000.00"
+ },
+ "2026-09-30": {
+  "date": "2026-09-30",
+  "filing_date": "2026-11-03",
+  "currency_symbol": "USD",
+  "totalRevenue": "114477000000.00",
+  "netIncome": "30711000000.00",
+  "grossProfit": "54820000000.00"
+ }
+}

@@ -1,0 +1,1 @@
+{"errorCode":"INSUFFICIENT_MARGIN","errorMessage":"Order rejected: insufficient margin","lastTransactionID":"7003","orderRejectTransaction":{"id":"7003","type":"MARKET_ORDER_REJECT","instrument":"EUR_USD","units":"100000000","rejectReason":"INSUFFICIENT_MARGIN"},"relatedTransactionIDs":["7003"]}

@@ -1,0 +1,38 @@
+[
+ {
+  "id": "b0b6dd9d-8b9b-48a9-ba46-b9d54906e415",
+  "class": "us_equity",
+  "exchange": "NASDAQ",
+  "symbol": "AAPL",
+  "name": "Apple Inc. Common Stock",
+  "status": "active",
+  "tradable": true,
+  "marginable": true,
+  "shortable": true,
+  "fractionable": true
+ },
+ {
+  "id": "11111111-8b9b-48a9-ba46-b9d54906e415",
+  "class": "us_equity",
+  "exchange": "NYSE",
+  "symbol": "BRK.B",
+  "name": "Berkshire Hathaway Inc. Class B",
+  "status": "active",
+  "tradable": true,
+  "marginable": true,
+  "shortable": false,
+  "fractionable": false
+ },
+ {
+  "id": "22222222-8b9b-48a9-ba46-b9d54906e415",
+  "class": "us_equity",
+  "exchange": "OTC",
+  "symbol": "ZZZZ",
+  "name": "Halted Corp",
+  "status": "active",
+  "tradable": false,
+  "marginable": false,
+  "shortable": false,
+  "fractionable": false
+ }
+]

@@ -1,0 +1,129 @@
+[
+ {
+  "id": "082bb20d-ab0a-4b2d-b73b-d8481336585c",
+  "class": "us_equity",
+  "exchange": "OTC",
+  "symbol": "AHTIP",
+  "name": "Ashford Hospitality Trust, Inc. 7.50% Series I Cumulative Preferred Stock",
+  "status": "active",
+  "tradable": false,
+  "marginable": false,
+  "maintenance_margin_requirement": 100,
+  "margin_requirement_long": "100",
+  "margin_requirement_short": "100",
+  "shortable": false,
+  "easy_to_borrow": false,
+  "borrow_status": "hard_to_borrow",
+  "fractionable": false,
+  "attributes": []
+ },
+ {
+  "id": "b0b6dd9d-8b9b-48a9-ba46-b9d54906e415",
+  "class": "us_equity",
+  "exchange": "NASDAQ",
+  "symbol": "AAPL",
+  "name": "Apple Inc. Common Stock",
+  "status": "active",
+  "tradable": true,
+  "marginable": true,
+  "maintenance_margin_requirement": 30,
+  "margin_requirement_long": "30",
+  "margin_requirement_short": "30",
+  "shortable": true,
+  "easy_to_borrow": true,
+  "borrow_status": "easy_to_borrow",
+  "fractionable": true,
+  "attributes": [
+   "fractional_eh_enabled",
+   "has_options",
+   "has_options_extended_hours",
+   "overnight_tradable"
+  ]
+ },
+ {
+  "id": "71bb19d0-6c5f-4881-9552-33224badd810",
+  "class": "us_equity",
+  "exchange": "NYSE",
+  "symbol": "BRK.B",
+  "name": "BERKSHIRE HATHAWAY Class B",
+  "status": "active",
+  "tradable": true,
+  "marginable": true,
+  "maintenance_margin_requirement": 30,
+  "margin_requirement_long": "30",
+  "margin_requirement_short": "30",
+  "shortable": true,
+  "easy_to_borrow": true,
+  "borrow_status": "easy_to_borrow",
+  "fractionable": true,
+  "attributes": [
+   "fractional_eh_enabled",
+   "has_options",
+   "overnight_tradable"
+  ]
+ },
+ {
+  "id": "810cda61-391f-4719-994a-0b5660517c19",
+  "class": "us_equity",
+  "exchange": "NYSE",
+  "symbol": "TSI",
+  "name": "TCW Strategic Income Fund, Inc.",
+  "status": "active",
+  "tradable": true,
+  "marginable": true,
+  "maintenance_margin_requirement": 30,
+  "margin_requirement_long": "30",
+  "margin_requirement_short": "30",
+  "shortable": false,
+  "easy_to_borrow": false,
+  "borrow_status": "hard_to_borrow",
+  "fractionable": false,
+  "attributes": [
+   "overnight_tradable"
+  ]
+ },
+ {
+  "id": "b28f4066-5c6d-479b-a2af-85dc1a8f16fb",
+  "class": "us_equity",
+  "exchange": "ARCA",
+  "symbol": "SPY",
+  "name": "State Street SPDR S&P 500 ETF Trust",
+  "status": "active",
+  "tradable": true,
+  "marginable": true,
+  "maintenance_margin_requirement": 30,
+  "margin_requirement_long": "30",
+  "margin_requirement_short": "30",
+  "shortable": true,
+  "easy_to_borrow": true,
+  "borrow_status": "easy_to_borrow",
+  "fractionable": true,
+  "attributes": [
+   "fractional_eh_enabled",
+   "has_options",
+   "has_options_extended_hours",
+   "options_late_close",
+   "overnight_tradable"
+  ]
+ },
+ {
+  "id": "ddb8c07e-d30c-40fe-ae95-a7f01a893aad",
+  "class": "us_equity",
+  "exchange": "TXSE",
+  "symbol": "ICOM",
+  "name": "Tema Commodity Income ETF",
+  "status": "active",
+  "tradable": true,
+  "marginable": true,
+  "maintenance_margin_requirement": 30,
+  "margin_requirement_long": "30",
+  "margin_requirement_short": "30",
+  "shortable": false,
+  "easy_to_borrow": false,
+  "borrow_status": "hard_to_borrow",
+  "fractionable": false,
+  "attributes": [
+   "overnight_tradable"
+  ]
+ }
+]

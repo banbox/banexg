@@ -1,0 +1,31 @@
+[
+ {
+  "asset_class": "us_equity",
+  "asset_id": "b0b6dd9d-8b9b-48a9-ba46-b9d54906e415",
+  "avg_entry_price": "100",
+  "change_today": "0.0084",
+  "cost_basis": "1000",
+  "current_price": "105",
+  "exchange": "NASDAQ",
+  "lastday_price": "104.13",
+  "market_value": "1050",
+  "qty": "10",
+  "qty_available": "10",
+  "side": "long",
+  "symbol": "AAPL",
+  "unrealized_pl": "50",
+  "unrealized_plpc": "0.05"
+ },
+ {
+  "asset_class": "us_equity",
+  "asset_id": "11111111-8b9b-48a9-ba46-b9d54906e415",
+  "avg_entry_price": "400",
+  "current_price": "390",
+  "market_value": "-780",
+  "qty": "-2",
+  "side": "short",
+  "symbol": "BRK.B",
+  "unrealized_pl": "20",
+  "unrealized_plpc": "0.025"
+ }
+]

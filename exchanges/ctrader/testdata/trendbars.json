@@ -1,0 +1,26 @@
+{
+ "ctidTraderAccountId": 42,
+ "period": 9,
+ "symbolId": 1,
+ "hasMore": false,
+ "trendbar": [
+  {
+   "volume": 1200,
+   "period": 9,
+   "low": 110000,
+   "deltaOpen": 50,
+   "deltaClose": 100,
+   "deltaHigh": 200,
+   "utcTimestampInMinutes": 28333320
+  },
+  {
+   "volume": 900,
+   "period": 9,
+   "low": 110050,
+   "deltaOpen": 10,
+   "deltaClose": 0,
+   "deltaHigh": 150,
+   "utcTimestampInMinutes": 28333380
+  }
+ ]
+}

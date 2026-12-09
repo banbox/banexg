@@ -1,0 +1,37 @@
+{
+ "Data": [
+  {
+   "AccountKey": "AK1==",
+   "Amount": 100,
+   "AssetType": "Stock",
+   "BuySell": "Buy",
+   "OpenOrderType": "Limit",
+   "Price": 230.5,
+   "Status": "Working",
+   "OrderId": "74993782",
+   "OrderTime": "2025-03-03T14:00:00.000000Z",
+   "Duration": {
+    "DurationType": "GoodTillCancel"
+   },
+   "ExternalReference": "my-ref-1",
+   "Uic": 211
+  },
+  {
+   "AccountKey": "AK1==",
+   "Amount": 10000,
+   "FilledAmount": 4000,
+   "AssetType": "FxSpot",
+   "BuySell": "Sell",
+   "OpenOrderType": "StopLimit",
+   "Price": 1.04,
+   "StopLimitPrice": 1.039,
+   "Status": "Working",
+   "OrderId": "74993790",
+   "OrderTime": "2025-03-03T14:05:00Z",
+   "Duration": {
+    "DurationType": "DayOrder"
+   },
+   "Uic": 21
+  }
+ ]
+}

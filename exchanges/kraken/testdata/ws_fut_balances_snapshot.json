@@ -1,0 +1,4 @@
+{"feed": "balances_snapshot", "account": "4a012c31-df95-484a-9473-d51e4a0c4ae7", "holding": {"USDT": 4997.5012493753}, "futures": {},
+ "flex_futures": {"currencies": {"USDT": {"quantity": 100.0, "value": 100.0, "collateral_value": 100.0, "available": 60.0, "haircut": 0.0, "conversion_spread": 0.0}, "USD": {"quantity": 5000.0, "value": 5000.0, "collateral_value": 5000.0, "available": 5000.0, "haircut": 0.0, "conversion_spread": 0.0}},
+  "balance_value": 5100.0, "margin_equity": 5100.0, "available_margin": 5060.0},
+ "timestamp": 1640995200000, "seq": 0}

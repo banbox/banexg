@@ -1,0 +1,29 @@
+{
+ "Snapshot": {
+  "Quote": {
+   "Ask": 240.05,
+   "Bid": 240.0,
+   "Mid": 240.025
+  },
+  "LastUpdated": "2025-03-03T15:00:00Z",
+  "MarketDepth": {
+   "Ask": [
+    240.05,
+    240.06
+   ],
+   "AskSize": [
+    100,
+    200
+   ],
+   "Bid": [
+    240.0
+   ],
+   "BidSize": [
+    300
+   ]
+  }
+ },
+ "ContextId": "x",
+ "ReferenceId": "p211-Stock",
+ "State": "Active"
+}

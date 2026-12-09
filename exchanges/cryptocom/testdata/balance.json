@@ -1,0 +1,1 @@
+{"id":"11","method":"private/user-balance","code":"0","result":{"data":[{"total_available_balance":"4721.05898582","instrument_name":"USD","position_balances":[{"instrument_name":"CRO","quantity":"24422.72427884","reserved_qty":"0.00000000"},{"instrument_name":"USD","quantity":"3113.50747209","reserved_qty":"113.5"},{"instrument_name":"BTC","quantity":"0","reserved_qty":"0"}]}]}}

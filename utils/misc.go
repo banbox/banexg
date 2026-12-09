@@ -7,18 +7,22 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"github.com/bytedance/sonic"
-	"github.com/bytedance/sonic/decoder"
-	"github.com/go-viper/mapstructure/v2"
+	"maps"
 	"math/rand"
 	"net/url"
 	"os"
 	"os/exec"
 	"reflect"
 	"runtime"
+	"slices"
 	"strconv"
 	"strings"
 
+	"github.com/bytedance/sonic"
+	"github.com/bytedance/sonic/decoder"
+	"github.com/go-viper/mapstructure/v2"
+
+	"github.com/banbox/banexg/errs"
 	"github.com/banbox/banexg/log"
 	"go.uber.org/zap"
 )
@@ -49,17 +53,29 @@ func ArrContains[T comparable](s []T, e T) bool {
 	return false
 }
 
+// ParamStr formats a request parameter; floats are written as plain decimals because %v would give 1e-05,
+// which exchanges reject.
+func ParamStr(v interface{}) string {
+	switch f := v.(type) {
+	case float64:
+		return strconv.FormatFloat(f, 'f', -1, 64)
+	case float32:
+		return strconv.FormatFloat(float64(f), 'f', -1, 32)
+	}
+	return fmt.Sprint(v)
+}
+
 /*
 UrlEncodeMap
 将map编码为url查询字符串
 escape: 是否对键和值进行编码
 */
 func UrlEncodeMap(params map[string]interface{}, escape bool) string {
-	var parts []string
-	for k, v := range params {
-		// 将值转换为字符串
-		// 注意：这里的实现可能需要根据具体的情况调整，例如，如何处理非字符串的值等
-		valueStr := fmt.Sprintf("%v", v)
+	// 按键排序，保证输出确定（签名串与实际发送内容需一致）
+	keys := slices.Sorted(maps.Keys(params))
+	parts := make([]string, 0, len(keys))
+	for _, k := range keys {
+		valueStr := ParamStr(params[k])
 		// 对键和值进行URL编码
 		if escape {
 			parts = append(parts, url.QueryEscape(k)+"="+url.QueryEscape(valueStr))
@@ -93,80 +109,101 @@ func GetMapFloat(data map[string]interface{}, key string) float64 {
 	return 0.0
 }
 
-/*
-GetMapVal
-从map中获取指定类型的值。只支持简单类型，不支持slice,map,array,struct等
-*/
-func GetMapVal[T any](items map[string]interface{}, key string, defVal T) T {
-	if val, ok := items[key]; ok {
-		if tVal, ok := val.(T); ok {
-			return tVal
-		} else if _, isDestSliceMap := any(defVal).([]map[string]interface{}); isDestSliceMap {
-			// 特殊处理 []interface{} 到 []map[string]interface{} 的转换
-			if srcSlice, ok := val.([]interface{}); ok {
-				result := make([]map[string]interface{}, len(srcSlice))
-				for i, item := range srcSlice {
-					if mapItem, ok := item.(map[string]interface{}); ok {
-						result[i] = mapItem
-					} else {
-						panic(fmt.Sprintf("[%d] option %s should be map[string]interface{}, but got %T", i, key, item))
-					}
-				}
-				return any(result).(T)
-			}
-		} else {
-			// 处理切片类型的特殊情况
-			var zero T
-			dstType := reflect.TypeOf(zero)
-			srcType := reflect.TypeOf(val)
-
-			// 如果目标是切片类型且源是[]interface{}
-			if dstType.Kind() == reflect.Slice && srcType.String() == "[]interface {}" {
-				srcSlice := val.([]interface{})
-				dstElemType := dstType.Elem()
-
-				// 创建目标类型的新切片
-				dstSlice := reflect.MakeSlice(dstType, len(srcSlice), len(srcSlice))
-
-				// 尝试转换每个元素
-				for i, elem := range srcSlice {
-					if reflect.TypeOf(elem).ConvertibleTo(dstElemType) {
-						dstSlice.Index(i).Set(reflect.ValueOf(elem).Convert(dstElemType))
-					} else {
-						reqType := reflect.TypeOf(zero).String()
-						curType := reflect.TypeOf(val).String()
-						panic(fmt.Sprintf("[%d] option %s should be %s, but is %s", i, key, reqType, curType))
-					}
-				}
-
-				return dstSlice.Interface().(T)
-			}
-
-			reqType := reflect.TypeOf(zero).String()
-			curType := reflect.TypeOf(val).String()
-			panic(fmt.Sprintf("option %s should be %s, but is %s", key, reqType, curType))
-		}
+// Coerce converts a param/option value to T: numbers of any width, json.Number and numeric strings convert into
+// numeric types, "true"/"false" into bool, numbers into string, and []interface{} into slices. ok is false when val
+// cannot be a T (including nil).
+func Coerce[T any](val interface{}) (res T, ok bool) {
+	if v, ok := val.(T); ok {
+		return v, true
 	}
-	return defVal
+	if val == nil {
+		return res, false
+	}
+	var err error
+	switch p := any(&res).(type) {
+	case *int64:
+		*p, err = ParseInt64(val)
+	case *int:
+		var n int64
+		n, err = ParseInt64(val)
+		*p = int(n)
+	case *float64:
+		*p, err = ParseNum(val)
+	case *bool:
+		var s string
+		if s, ok = val.(string); !ok {
+			return res, false
+		}
+		*p, err = strconv.ParseBool(s)
+	case *string:
+		switch val.(type) {
+		case int, int8, int16, int32, int64, uint, uint8, uint16, uint32, uint64, json.Number:
+			*p = fmt.Sprint(val) // not through float64, which corrupts 19 digit ids
+		default:
+			var f float64
+			if f, err = ParseNum(val); err == nil {
+				*p = FmtFloat(f)
+			}
+		}
+	default:
+		src, isList := val.([]interface{})
+		dst := reflect.TypeOf(&res).Elem()
+		if !isList || dst.Kind() != reflect.Slice {
+			return res, false
+		}
+		out := reflect.MakeSlice(dst, len(src), len(src))
+		for i, elem := range src {
+			v := reflect.ValueOf(elem)
+			if !v.IsValid() || !v.Type().ConvertibleTo(dst.Elem()) {
+				return res, false
+			}
+			out.Index(i).Set(v.Convert(dst.Elem()))
+		}
+		return out.Interface().(T), true
+	}
+	if err != nil {
+		var zero T
+		return zero, false
+	}
+	return res, true
 }
 
-/*
-PopMapVal
-从map中获取指定类型的值并删除。只支持简单类型，不支持slice,map,array,struct等
-*/
-func PopMapVal[T any](items map[string]interface{}, key string, defVal T) T {
-	if val, ok := items[key]; ok {
-		delete(items, key)
-		if tVal, ok := val.(T); ok {
-			return tVal
-		} else {
-			var zero T
-			typ := reflect.TypeOf(zero)
-			cur := reflect.TypeOf(val)
-			panic(fmt.Sprintf("option %s should be %s, got %v", key, typ.String(), cur.String()))
-		}
+// GetMapVal reads a typed value, converting as Coerce does; defVal when absent or not convertible.
+func GetMapVal[T any](items map[string]interface{}, key string, defVal T) T {
+	val, ok := items[key]
+	if !ok {
+		return defVal
 	}
-	return defVal
+	res, ok := Coerce[T](val)
+	if !ok {
+		if val != nil {
+			log.Error("ignore param of wrong type", zap.String("key", key), zap.String("want", fmt.Sprintf("%T", defVal)),
+				zap.String("got", fmt.Sprintf("%T", val)))
+		}
+		return defVal
+	}
+	return res
+}
+
+// StrictMapVal is GetMapVal for values that select an account or environment, or restrict trading: a value that
+// cannot be a T is an error instead of the default. Absent and nil give defVal.
+func StrictMapVal[T any](items map[string]interface{}, key string, defVal T) (T, *errs.Error) {
+	val := items[key]
+	if val == nil {
+		return defVal, nil
+	}
+	res, ok := Coerce[T](val)
+	if !ok {
+		return defVal, errs.NewMsg(errs.CodeParamInvalid, "%s should be %T, got %T", key, defVal, val)
+	}
+	return res, nil
+}
+
+// PopMapVal is GetMapVal that also removes the key.
+func PopMapVal[T any](items map[string]interface{}, key string, defVal T) T {
+	res := GetMapVal(items, key, defVal)
+	delete(items, key)
+	return res
 }
 
 /*
@@ -356,31 +393,32 @@ func Unmarshal(data []byte, out interface{}, numType int) error {
 	return dec.Decode(out)
 }
 
-func UnmarshalStringMap(text string, out interface{}) (map[string]interface{}, error) {
-	err := UnmarshalString(text, out, JsonNumDefault)
-	if err != nil {
+// UnmarshalStringMap decodes text into out and keeps the text itself as the lazily parsed Info.
+func UnmarshalStringMap(text string, out interface{}) (*Info, error) {
+	data := []byte(text)
+	if err := Unmarshal(data, out, JsonNumDefault); err != nil {
 		return nil, err
 	}
-	var raw = make(map[string]interface{})
-	err = UnmarshalString(text, &raw, JsonNumAuto)
-	if err != nil {
-		return nil, err
-	}
-	return raw, nil
+	return NewInfo(data), nil
 }
 
-func UnmarshalStringMapArr(text string, out interface{}) ([]map[string]interface{}, error) {
-	err := UnmarshalString(text, out, JsonNumDefault)
-	if err != nil {
+// UnmarshalStringMapArr decodes a JSON array text into out and keeps each row's text as its Info.
+func UnmarshalStringMapArr(text string, out interface{}) ([]*Info, error) {
+	data := []byte(text)
+	if err := Unmarshal(data, out, JsonNumDefault); err != nil {
 		return nil, err
 	}
-	arrLen := reflect.ValueOf(out).Elem().Len()
-	var raw = make([]map[string]interface{}, 0, arrLen)
-	err = UnmarshalString(text, &raw, JsonNumAuto)
-	if err != nil {
+	var rows []json.RawMessage
+	if err := sonic.Unmarshal(data, &rows); err != nil {
 		return nil, err
 	}
-	return raw, nil
+	slab := make([]Info, len(rows))
+	infos := make([]*Info, len(rows))
+	for i, row := range rows {
+		slab[i].raw = row
+		infos[i] = &slab[i]
+	}
+	return infos, nil
 }
 
 func Marshal(v any) ([]byte, error) {

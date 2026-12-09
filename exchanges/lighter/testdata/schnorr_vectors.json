@@ -1,0 +1,43 @@
+{
+ "key": "11223344556677889900aabbccddeeff00112233445566778899aabbccddeeff0011223344556677",
+ "pub": "62ead3df6db2cb492b51572aeed360d799cf56b043430c2cfbc6e9f18c95429bf99f61311c20c92c",
+ "auth": "1700003600:1:4:71cb54effde9c15273cd43133eb5576a5cf08cc0358af69fcfe4fa110719ef194fad492ee011000f8e0d77caea95e123be813fb8fb15bbfbcf61f2c843c5537682f8b979110837b9c2b1ad4f9bb6fa71",
+ "txs": [
+  {
+   "name": "create",
+   "type": 14,
+   "hash": "9ad9efd4ef04e70f5cf792c2e73eb37ec8d377f979f8d0135c00f9b1199f691bcb645f2bf6873253",
+   "info": "{\"AccountIndex\":1,\"ApiKeyIndex\":4,\"MarketIndex\":0,\"ClientOrderIndex\":123456789,\"BaseAmount\":500,\"Price\":310000,\"IsAsk\":0,\"Type\":0,\"TimeInForce\":1,\"ReduceOnly\":0,\"TriggerPrice\":0,\"OrderExpiry\":1702419200000,\"ExpiredAt\":1700000600000,\"Nonce\":42,\"Sig\":\"fsgry3dPDQrVw+24lM6ntOYc02Gu/+qpFRv0tAmU6FcVv7KSXAVeF/SBMguwepPxeQMLAs4ED+TRK7LtcjaSOCKfPpeYpuyoYInW4M+kwTw=\",\"L2TxAttributes\":null}"
+  },
+  {
+   "name": "create_market_reduce",
+   "type": 14,
+   "hash": "17cc443c96d89e65c2ce303cd810789e93bab11e267a7bb71c7f373c55756a427742e3f70fe59715",
+   "info": "{\"AccountIndex\":1,\"ApiKeyIndex\":4,\"MarketIndex\":1,\"ClientOrderIndex\":7,\"BaseAmount\":10,\"Price\":4000000,\"IsAsk\":1,\"Type\":1,\"TimeInForce\":0,\"ReduceOnly\":1,\"TriggerPrice\":0,\"OrderExpiry\":0,\"ExpiredAt\":1700000600000,\"Nonce\":42,\"Sig\":\"tOrVK/M0hTvu8oTVHhVmaKWBzjZNwnV/wToB+jYAJOriG1AVq8N7DfqvwVLRcYJBXR6fNZNobOqViOKg9Dp5ZLo6bcPwmB4zAbtDitegKVs=\",\"L2TxAttributes\":null}"
+  },
+  {
+   "name": "cancel",
+   "type": 15,
+   "hash": "baed2dc8cb0e3be18b33f9b0fc0ecdb6a6a16af03165a8de71a3a5cecdbec4f48229845123478f80",
+   "info": "{\"AccountIndex\":1,\"ApiKeyIndex\":4,\"MarketIndex\":0,\"Index\":281474976710656,\"ExpiredAt\":1700000600000,\"Nonce\":42,\"Sig\":\"hjVe4QyvrNKSkrchy6Caao5GJrM25oaqDUGe8hUSXIAGreVt+SUMLo8EIh9bnL8v6Y7itiW5sg6l6UV0k9I6erY7QSe2cSxoVvccgsv8B1M=\",\"L2TxAttributes\":null}"
+  },
+  {
+   "name": "modify",
+   "type": 17,
+   "hash": "e5ae981340a4165369f928c5b780b5d1cd22a7c452b2c869f0d1e8dd031d77714e0b3126ce5c01e1",
+   "info": "{\"AccountIndex\":1,\"ApiKeyIndex\":4,\"MarketIndex\":0,\"Index\":123456789,\"BaseAmount\":600,\"Price\":311000,\"TriggerPrice\":0,\"ExpiredAt\":1700000600000,\"Nonce\":42,\"Sig\":\"app1R4pb5Mq6FTYHQzAA41hA0d3y3JHwBcbWaWtBq8c1gEPdOtlJSrrPWfDMTRXCF1+Nv1sGDfWQFeO/RtV8gfE8FVBNuJKNYJDdRgdmFGY=\",\"L2TxAttributes\":null}"
+  },
+  {
+   "name": "cancelall",
+   "type": 16,
+   "hash": "64cbd34bc278ff540722363591596ccffb5095ad22dd25f15398bb14e539e8cfe143629849544cdf",
+   "info": "{\"AccountIndex\":1,\"ApiKeyIndex\":4,\"TimeInForce\":0,\"Time\":0,\"ExpiredAt\":1700000600000,\"Nonce\":42,\"Sig\":\"V7QhPL1h8etlp+z58iDlvTpdq5Qq4sn4F1WrEwJ0NHONOnb7C6b4AgsVyCjYHXPi0AHbd2m+lGXBvAB+eGZy0sfy4WZzMd24+m44ob1XeWY=\",\"L2TxAttributes\":null}"
+  },
+  {
+   "name": "leverage",
+   "type": 20,
+   "hash": "f04ba5b65a4dea1809edaf153a7879090503762c8815e63d2deb27404d77828428ddbe984404354a",
+   "info": "{\"AccountIndex\":1,\"ApiKeyIndex\":4,\"MarketIndex\":0,\"InitialMarginFraction\":500,\"MarginMode\":0,\"ExpiredAt\":1700000600000,\"Nonce\":42,\"Sig\":\"nUcNCMuRGVTW4ZoiYZlSFn4dMfA3xSFgygJuRWa3aOR49xtQPN3EEJ308Pvd0mYVKUPBKR6/lLWSGlxICYB0jVUJnZXB3gro6zOl2ujsCy4=\",\"L2TxAttributes\":null}"
+  }
+ ]
+}

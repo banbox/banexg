@@ -1,0 +1,31 @@
+{
+ "stream": "trade_updates",
+ "data": {
+  "event": "fill",
+  "execution_id": "2f63ea93-423d-4169-b3f6-3fdafc10c418",
+  "order": {
+   "asset_class": "us_equity",
+   "client_order_id": "4642fd68-d59a-47d7-a9ac-e22f536828d1",
+   "created_at": "2022-04-19T13:45:04.981350886-04:00",
+   "filled_at": "2022-04-19T17:45:05.024916716Z",
+   "filled_avg_price": "105.8988475",
+   "filled_qty": "10",
+   "id": "a5be8f5e-fdfa-41f5-a644-7a74fe947a8f",
+   "limit_price": null,
+   "notional": null,
+   "qty": "10",
+   "side": "sell",
+   "status": "filled",
+   "stop_price": null,
+   "submitted_at": "2022-04-19T13:45:04.980944666-04:00",
+   "symbol": "AAPL",
+   "time_in_force": "gtc",
+   "type": "market",
+   "updated_at": "2022-04-19T13:45:05.027690731-04:00"
+  },
+  "position_qty": "0",
+  "price": "105.8988475",
+  "qty": "10",
+  "timestamp": "2022-04-19T17:45:05.024916716Z"
+ }
+}

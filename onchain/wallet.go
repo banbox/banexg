@@ -68,3 +68,16 @@ func (w *Wallet) SignTypedData(td *TypedData) (Signature, error) {
 	}
 	return w.SignHash(digest), nil
 }
+
+// ChecksumAddress renders a 0x address in EIP-55 mixed-case checksum form.
+func ChecksumAddress(addr string) string {
+	lower := strings.TrimPrefix(strings.ToLower(addr), "0x")
+	hash := hex.EncodeToString(Keccak256([]byte(lower)))
+	out := []byte(lower)
+	for i, c := range out {
+		if c >= 'a' && c <= 'f' && hash[i] >= '8' {
+			out[i] = c - 32
+		}
+	}
+	return "0x" + string(out)
+}

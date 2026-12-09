@@ -1,0 +1,1 @@
+{"code":0,"message":"success","data":{"items":[{"id":100,"orderId":1,"symbol":"AAPL","market":"US","currency":"USD","action":"BUY","orderType":"TRAIL","totalQuantity":1,"trailingPercent":2,"filledQuantity":0,"status":"Inactive","openTime":1000}]}}

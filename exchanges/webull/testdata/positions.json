@@ -1,0 +1,2 @@
+[{"symbol":"AAPL","currency":"USD","quantity":"10","cost_price":"150","last_price":"185.5","market_value":"1855","unrealized_profit_loss":"355","unrealized_profit_loss_rate":"0.2367","instrument_type":"EQUITY"},
+{"symbol":"00700","currency":"HKD","quantity":"-100","cost_price":"380","last_price":"390","market_value":"-39000","unrealized_profit_loss":"-1000","unrealized_profit_loss_rate":"-0.0263","instrument_type":"EQUITY"}]

@@ -1,0 +1,34 @@
+# Paradex
+
+Starknet perpetual DEX. `bex.New("paradex", opts)`. Linear perpetuals only, symbol `BTC/USD:USDC` (id `BTC-USD-PERP`); options and spot are not loaded.
+
+## Features
+
+- Markets, tickers, OHLCV (1m 3m 5m 15m 30m 1h), order book (max 100 levels), funding.
+- Balance, positions, create/edit/cancel/query orders, my trades, account access.
+- Websocket: order book (15 levels), trades, my trades, positions.
+- Not supported: order, balance, mark price or candle streams; leverage and margin mode.
+
+## Credentials
+
+- `ApiSecret`: Stark private key (hex) of the account or of a registered subkey.
+- `UID`: account address; optional for the main key, required for a subkey.
+- `Env: "test"`: testnet.
+
+## Order notes
+
+- Types: `market`, `limit`.
+- `clientOrderId`, `postOnly`, `reduceOnly`, `timeInForce` GTC/IOC/PO/RPI, `selfTradePrevention` (`EXPIRE_MAKER`, `EXPIRE_TAKER`, `EXPIRE_BOTH`; replaces `stp`), `recvWindow` (ms after signing the order is still accepted).
+- One of `triggerPrice`, `stopLossPrice`, `takeProfitPrice` makes a conditional order. SL/TP orders are reduce-only, and amount 0 closes the position.
+- Sizes and prices must be exact multiples of the 8-decimal chain scale.
+- `CancelOrder` returns `canceling`.
+- Closed orders are found only within the latest 1000 history rows.
+- Candle `Volume` is estimated from quote volume; empty buckets are absent.
+
+## Verification (testnet, 2026-12-08)
+
+Verified: onboarding, authentication and token renewal, private reads, private websocket subscribe, public binary market data, some error mappings.
+
+**Not verified**: placing, editing, cancelling, filling orders and fill/position pushes. A new account is only deployed by its first deposit (until then orders fail with `AccountRestricted`), and the test funds never arrived.
+
+Live tests: `BANEXG_LIVE=1`, plus `PARADEX_TEST_ETH_KEY=0x<throwaway key>` for private ones (never use a key holding real funds).

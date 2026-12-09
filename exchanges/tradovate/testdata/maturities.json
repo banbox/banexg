@@ -1,0 +1,5 @@
+[
+ {"id":11,"productId":1,"expirationMonth":202612,"expirationDate":"2026-12-18T00:00:00.000Z","isFront":true},
+ {"id":12,"productId":1,"expirationMonth":202703,"expirationDate":"2027-03-19T00:00:00.000Z","isFront":false},
+ {"id":31,"productId":3,"expirationMonth":202701,"expirationDate":"2026-12-21T00:00:00.000Z","isFront":true}
+]

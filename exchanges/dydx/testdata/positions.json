@@ -1,0 +1,4 @@
+{"positions":[
+ {"market":"BTC-USD","status":"OPEN","side":"SHORT","size":"-0.407","maxSize":"-0.009","entryPrice":"118692.04840909090909090909","exitPrice":"119526.565625","realizedPnl":"476.42665909090909090909088","unrealizedPnl":"-57.26681734000000000000037","createdAt":"2025-07-14T07:53:55.631Z","createdAtHeight":"44140908","closedAt":null,"sumOpen":"0.44","sumClose":"0.032","netFunding":"503.13121","subaccountNumber":0},
+ {"market":"ETH-USD","status":"OPEN","side":"LONG","size":"2.5","maxSize":"2.5","entryPrice":"2500","exitPrice":null,"realizedPnl":"0","unrealizedPnl":"12.5","createdAt":"2025-07-15T07:53:55.631Z","createdAtHeight":"44140999","closedAt":null,"sumOpen":"2.5","sumClose":"0","netFunding":"-1.2","subaccountNumber":0}
+]}

@@ -1,0 +1,5 @@
+{"lastTransactionID":"6412","transactions":[
+{"accountBalance":"43650.51319","accountID":"ACC1","batchID":"6409","commission":"0.5","financing":"0.00000","id":"6410","instrument":"EUR_USD","orderID":"6409","pl":"-1.25","price":"1.13031","reason":"MARKET_ORDER_TRADE_CLOSE","time":"1466620812.655959799","tradesClosed":[{"tradeID":"6400","units":"-100","price":"1.13031","realizedPL":"-1.25"}],"type":"ORDER_FILL","units":"100","userID":1},
+{"accountBalance":"43651.0","amount":"1000.0","fundingReason":"CLIENT_FUNDING","id":"6411","time":"1466620900.0","type":"TRANSFER_FUNDS"},
+{"accountBalance":"43650.0","financing":"-1.0","id":"6412","positionFinancings":[{"financing":"-0.6","instrument":"EUR_USD"},{"financing":"-0.4","instrument":"USD_JPY"}],"time":"1466621000.0","type":"DAILY_FINANCING"}
+]}

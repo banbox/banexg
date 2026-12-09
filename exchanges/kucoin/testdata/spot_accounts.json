@@ -1,0 +1,21 @@
+{
+ "code": "200000",
+ "data": [
+  {
+   "id": "548674591753",
+   "currency": "USDT",
+   "type": "trade",
+   "balance": "26.66759503",
+   "available": "26.66759503",
+   "holds": "0"
+  },
+  {
+   "id": "63355cd156298d0001b66e61",
+   "currency": "USDT",
+   "type": "main",
+   "balance": "0.01",
+   "available": "0.01",
+   "holds": "0"
+  }
+ ]
+}

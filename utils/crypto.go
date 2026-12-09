@@ -12,15 +12,16 @@ import (
 	"crypto/x509"
 	"encoding/base64"
 	"encoding/hex"
+	"encoding/json"
 	"encoding/pem"
 	"errors"
-	"github.com/banbox/banexg/errs"
-	"github.com/banbox/banexg/log"
-	"golang.org/x/text/encoding/charmap"
-	"golang.org/x/text/transform"
 	"hash"
 	"io"
 	"strings"
+
+	"github.com/banbox/banexg/errs"
+	"golang.org/x/text/encoding/charmap"
+	"golang.org/x/text/transform"
 )
 
 /*
@@ -68,7 +69,6 @@ func Signature(data string, secret string, method string, hashName string, diges
 		return sign, nil
 	} else {
 		msgText := "unsupport sign method: " + method
-		log.Panic(msgText)
 		return "", errs.NewMsg(errs.CodeSignFail, msgText)
 	}
 	if err != nil {
@@ -193,4 +193,24 @@ func EncodeToLatin1(input string) ([]byte, error) {
 	encoder := charmap.ISO8859_1.NewEncoder()
 	reader := transform.NewReader(bytes.NewReader([]byte(input)), encoder)
 	return io.ReadAll(reader)
+}
+
+// JWTExpiry reads the exp claim of a JWT-shaped token as unix milliseconds; 0 when there is none. The signature
+// is not verified.
+func JWTExpiry(token string) int64 {
+	parts := strings.Split(token, ".")
+	if len(parts) < 2 {
+		return 0
+	}
+	raw, err := base64.RawURLEncoding.DecodeString(strings.TrimRight(parts[1], "="))
+	if err != nil {
+		return 0
+	}
+	var claims struct {
+		Exp Num `json:"exp"`
+	}
+	if json.Unmarshal(raw, &claims) != nil {
+		return 0
+	}
+	return int64(claims.Exp) * 1000
 }

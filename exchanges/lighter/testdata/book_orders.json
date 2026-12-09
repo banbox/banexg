@@ -1,0 +1,129 @@
+{
+ "code": 200,
+ "total_asks": 6,
+ "asks": [
+  {
+   "order_index": 281478625615570,
+   "order_id": "281478625615570",
+   "owner_account_index": 317087,
+   "initial_base_amount": "0.9228",
+   "remaining_base_amount": "0.9228",
+   "price": "1441.75",
+   "order_expiry": 1799124003090,
+   "transaction_time": 0
+  },
+  {
+   "order_index": 281478625615565,
+   "order_id": "281478625615565",
+   "owner_account_index": 281474976511093,
+   "initial_base_amount": "1.3871",
+   "remaining_base_amount": "1.3871",
+   "price": "1441.80",
+   "order_expiry": 1796705402072,
+   "transaction_time": 0
+  },
+  {
+   "order_index": 281478625615562,
+   "order_id": "281478625615562",
+   "owner_account_index": 281474976511093,
+   "initial_base_amount": "2.0806",
+   "remaining_base_amount": "2.0806",
+   "price": "1441.84",
+   "order_expiry": 1796705402018,
+   "transaction_time": 0
+  },
+  {
+   "order_index": 281478625601457,
+   "order_id": "281478625601457",
+   "owner_account_index": 281474976644047,
+   "initial_base_amount": "1.3765",
+   "remaining_base_amount": "1.3765",
+   "price": "1441.84",
+   "order_expiry": 1799123825152,
+   "transaction_time": 0
+  },
+  {
+   "order_index": 281478625615321,
+   "order_id": "281478625615321",
+   "owner_account_index": 702389,
+   "initial_base_amount": "8.5116",
+   "remaining_base_amount": "8.5116",
+   "price": "1441.87",
+   "order_expiry": 1796791200666,
+   "transaction_time": 0
+  },
+  {
+   "order_index": 281478625615547,
+   "order_id": "281478625615547",
+   "owner_account_index": 281474976511093,
+   "initial_base_amount": "2.7741",
+   "remaining_base_amount": "2.7741",
+   "price": "1441.87",
+   "order_expiry": 1796705401825,
+   "transaction_time": 0
+  }
+ ],
+ "total_bids": 6,
+ "bids": [
+  {
+   "order_index": 562946181624609,
+   "order_id": "562946181624609",
+   "owner_account_index": 281474976511093,
+   "initial_base_amount": "1.3873",
+   "remaining_base_amount": "1.3873",
+   "price": "1441.62",
+   "order_expiry": 1796705402018,
+   "transaction_time": 0
+  },
+  {
+   "order_index": 562946181624607,
+   "order_id": "562946181624607",
+   "owner_account_index": 281474976489125,
+   "initial_base_amount": "1.3879",
+   "remaining_base_amount": "1.3879",
+   "price": "1441.62",
+   "order_expiry": 1799124003026,
+   "transaction_time": 0
+  },
+  {
+   "order_index": 562946181624603,
+   "order_id": "562946181624603",
+   "owner_account_index": 281474976618239,
+   "initial_base_amount": "1.3879",
+   "remaining_base_amount": "1.3879",
+   "price": "1441.61",
+   "order_expiry": 1799124003044,
+   "transaction_time": 0
+  },
+  {
+   "order_index": 562946181624621,
+   "order_id": "562946181624621",
+   "owner_account_index": 729444,
+   "initial_base_amount": "1.8515",
+   "remaining_base_amount": "1.8515",
+   "price": "1441.59",
+   "order_expiry": 1799124002937,
+   "transaction_time": 0
+  },
+  {
+   "order_index": 562946181626468,
+   "order_id": "562946181626468",
+   "owner_account_index": 668649,
+   "initial_base_amount": "0.0382",
+   "remaining_base_amount": "0.0317",
+   "price": "1441.59",
+   "order_expiry": 1799296784785,
+   "transaction_time": 0
+  },
+  {
+   "order_index": 562946181624599,
+   "order_id": "562946181624599",
+   "owner_account_index": 772469,
+   "initial_base_amount": "0.3129",
+   "remaining_base_amount": "0.3129",
+   "price": "1441.58",
+   "order_expiry": 1799124003078,
+   "transaction_time": 0
+  }
+ ]
+}

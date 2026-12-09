@@ -1,0 +1,46 @@
+{
+ "Data": [
+  {
+   "AssetType": "FxSpot",
+   "AmountDecimals": 0,
+   "CurrencyCode": "USD",
+   "Description": "Euro/US Dollar",
+   "Exchange": {
+    "ExchangeId": "SBFX",
+    "CountryCode": "DK"
+   },
+   "Format": {
+    "Decimals": 4,
+    "OrderDecimals": 4
+   },
+   "IncrementSize": 1,
+   "IsTradable": true,
+   "MinimumTradeSize": 1000,
+   "Symbol": "EURUSD",
+   "TickSize": 1e-05,
+   "Uic": 21,
+   "OrderSetting": {
+    "MaxOrderSize": 50000000
+   }
+  },
+  {
+   "AssetType": "FxSpot",
+   "AmountDecimals": 0,
+   "CurrencyCode": "USD",
+   "Description": "Gold/US Dollar",
+   "Exchange": {
+    "ExchangeId": "SBFX",
+    "CountryCode": "DK"
+   },
+   "Format": {
+    "Decimals": 2,
+    "OrderDecimals": 2
+   },
+   "IsTradable": true,
+   "MinimumTradeSize": 1,
+   "Symbol": "XAUUSD",
+   "TickSize": 0.01,
+   "Uic": 8176
+  }
+ ]
+}

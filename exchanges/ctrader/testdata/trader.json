@@ -1,0 +1,11 @@
+{
+ "ctidTraderAccountId": 42,
+ "trader": {
+  "ctidTraderAccountId": 42,
+  "balance": 1000000,
+  "depositAssetId": 2,
+  "leverageInCents": 10000,
+  "accountType": 0,
+  "moneyDigits": 2
+ }
+}

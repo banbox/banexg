@@ -1,0 +1,41 @@
+{
+ "timestamp": 1796704389767,
+ "state": "open",
+ "stats": {
+  "high": 0.165,
+  "low": 0.15,
+  "price_change": -9.0909,
+  "volume": 0.7,
+  "volume_delayed": 0.0,
+  "volume_realtime": 0.7,
+  "volume_delayed_usd": 0.0,
+  "volume_realtime_usd": 5325.49,
+  "volume_usd": 5325.49
+ },
+ "greeks": {
+  "delta": 0.92079,
+  "gamma": 3e-05,
+  "vega": 6.45807,
+  "theta": -135.07777,
+  "rho": 3.10479
+ },
+ "index_price": 47194.08,
+ "instrument_name": "BTC-11DEC26-40000-C",
+ "last_price": 0.15,
+ "settlement_price": 0.16831658,
+ "min_price": 0.122,
+ "max_price": 0.1995,
+ "open_interest": 33.5,
+ "mark_price": 0.1565,
+ "interest_rate": 0.0,
+ "best_ask_price": 0.1585,
+ "best_bid_price": 0.1545,
+ "estimated_delivery_price": 47194.08,
+ "mark_iv": 131.51,
+ "bid_iv": 115.45,
+ "ask_iv": 145.27,
+ "underlying_price": 47161.29,
+ "underlying_index": "BTC-11DEC26",
+ "best_ask_amount": 56.1,
+ "best_bid_amount": 56.1
+}

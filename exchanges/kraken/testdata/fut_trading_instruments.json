@@ -1,0 +1,12 @@
+{
+  "result": "success",
+  "instruments": [
+    {"symbol": "PF_XBTUSD", "type": "flexible_futures", "tradeable": true,
+     "marginLevels": [
+       {"numNonContractUnits": 0, "initialMargin": 0.02, "maintenanceMargin": 0.01},
+       {"numNonContractUnits": 500000, "initialMargin": 0.04, "maintenanceMargin": 0.02},
+       {"numNonContractUnits": 2000000, "initialMargin": 0.1, "maintenanceMargin": 0.05}
+     ]}
+  ],
+  "serverTime": "2026-12-08T03:46:36.353Z"
+}

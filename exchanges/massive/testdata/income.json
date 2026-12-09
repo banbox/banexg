@@ -1,0 +1,8 @@
+{
+  "request_id": "r1",
+  "results": [
+    {"basic_earnings_per_share": 1.53, "cik": "0000320193", "filing_date": "2025-08-01", "fiscal_quarter": 3, "fiscal_year": 2025, "period_end": "2025-06-28", "revenue": 94036000000, "net_income_loss_attributable_common_shareholders": 23434000000, "tickers": ["AAPL"], "timeframe": "quarterly"},
+    {"basic_earnings_per_share": 1.58, "cik": "0000320193", "filing_date": "2025-10-31", "fiscal_quarter": 4, "fiscal_year": 2025, "period_end": "2025-09-27", "revenue": 102466000000, "net_income_loss_attributable_common_shareholders": 27466000000, "tickers": ["AAPL"], "timeframe": "quarterly"}
+  ],
+  "status": "OK"
+}

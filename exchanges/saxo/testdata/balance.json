@@ -1,0 +1,10 @@
+{
+ "CalculationReliability": "Ok",
+ "CashBalance": 10000.5,
+ "CashAvailableForTrading": 9000.25,
+ "Currency": "USD",
+ "CurrencyDecimals": 2,
+ "TotalValue": 10500,
+ "UnrealizedMarginProfitLoss": 12.5,
+ "MarginAvailableForTrading": 8000
+}

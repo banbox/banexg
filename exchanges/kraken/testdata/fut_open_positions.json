@@ -1,0 +1,7 @@
+{
+  "result": "success",
+  "openPositions": [
+    {"side": "short", "symbol": "PF_XBTUSD", "price": 7981, "fillTime": "2020-03-18T12:36:59.114Z", "size": 1.5, "unrealizedPnl": -12.5, "maxFixedLeverage": 10}
+  ],
+  "serverTime": "2020-03-18T12:36:59.114Z"
+}

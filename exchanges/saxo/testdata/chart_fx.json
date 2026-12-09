@@ -1,0 +1,30 @@
+{
+ "ChartInfo": {
+  "ExchangeId": "SBFX",
+  "Horizon": 60
+ },
+ "Data": [
+  {
+   "Time": "2025-03-03T08:00:00.000000Z",
+   "OpenAsk": 1.0511,
+   "OpenBid": 1.0509,
+   "HighAsk": 1.0531,
+   "HighBid": 1.0529,
+   "LowAsk": 1.0501,
+   "LowBid": 1.0499,
+   "CloseAsk": 1.0521,
+   "CloseBid": 1.0519
+  },
+  {
+   "Time": "2025-03-03T09:00:00.000000Z",
+   "OpenAsk": 1.0521,
+   "OpenBid": 1.0519,
+   "HighAsk": 1.0541,
+   "HighBid": 1.0539,
+   "LowAsk": 1.0511,
+   "LowBid": 1.0509,
+   "CloseAsk": 1.0531,
+   "CloseBid": 1.0529
+  }
+ ]
+}

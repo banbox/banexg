@@ -1,0 +1,9 @@
+{
+  "count": 2,
+  "request_id": "a1",
+  "results": [
+    {"active": true, "locale": "us", "market": "stocks", "name": "SPDR S&P 500 ETF Trust", "primary_exchange": "ARCX", "ticker": "SPY", "type": "ETF"},
+    {"active": true, "locale": "us", "market": "stocks", "name": "Berkshire Hathaway Inc. Class B", "primary_exchange": "XNYS", "ticker": "BRK.B", "type": "CS"}
+  ],
+  "status": "OK"
+}

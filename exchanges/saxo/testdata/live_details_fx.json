@@ -1,0 +1,271 @@
+{
+ "Data": [
+  {
+   "AffiliateInfoRequired": false,
+   "AmountDecimals": 2,
+   "AssetType": "FxSpot",
+   "CurrencyCode": "JPY",
+   "DefaultAmount": 10000.0,
+   "DefaultSlippage": 0.01,
+   "DefaultSlippageType": "Percentage",
+   "Description": "US Dollar/Japanese Yen",
+   "Exchange": {
+    "CountryCode": "DK",
+    "ExchangeId": "SBFX",
+    "Name": "Inter Bank",
+    "TimeZoneId": "3"
+   },
+   "Format": {
+    "Decimals": 2,
+    "Format": "AllowDecimalPips",
+    "OrderDecimals": 2
+   },
+   "FxForwardMaxForwardDate": "2027-12-15T00:00:00.000000Z",
+   "FxForwardMinForwardDate": "2026-12-10T00:00:00.000000Z",
+   "FxSpotDate": "2026-12-10T00:00:00.000000Z",
+   "GroupId": 0,
+   "IncrementSize": 5000.0,
+   "IsBarrierEqualsStrike": false,
+   "IsComplex": true,
+   "IsOcoOrderSupported": false,
+   "IsPEAEligible": false,
+   "IsPEASMEEligible": false,
+   "IsRedemptionByAmounts": false,
+   "IsSwitchBySameCurrency": false,
+   "IsTradable": true,
+   "LotSizeType": "NotUsed",
+   "MinimumTradeSize": 1000.0,
+   "NonTradableReason": "None",
+   "OrderDistances": {
+    "EntryDefaultDistance": 0.5,
+    "EntryDefaultDistanceType": "Percentage",
+    "LimitDefaultDistance": 0.0,
+    "LimitDefaultDistanceType": "Percentage",
+    "StopLimitDefaultDistance": 5.0,
+    "StopLimitDefaultDistanceType": "Pips",
+    "StopLossDefaultDistance": 50.0,
+    "StopLossDefaultDistanceType": "Pips",
+    "StopLossDefaultEnabled": false,
+    "StopLossDefaultOrderType": "Stop",
+    "TakeProfitDefaultDistance": 50.0,
+    "TakeProfitDefaultDistanceType": "Pips",
+    "TakeProfitDefaultEnabled": false
+   },
+   "OrderSetting": {},
+   "StandardAmounts": [
+    10000.0,
+    50000.0,
+    100000.0,
+    250000.0,
+    500000.0,
+    1000000.0,
+    2000000.0,
+    5000000.0,
+    10000000.0,
+    20000000.0
+   ],
+   "SupportedOrderTriggerPriceTypes": [],
+   "SupportedOrderTypes": [
+    "Stop",
+    "TrailingStop",
+    "StopLimit",
+    "Limit",
+    "Market"
+   ],
+   "Symbol": "USDJPY",
+   "TickSize": 0.001,
+   "TickSizeLimitOrder": 0.001,
+   "TickSizeStopOrder": 0.001,
+   "TradableAs": [
+    "FxSpot",
+    "FxForwards",
+    "FxSwap"
+   ],
+   "TradableOn": [
+    "1000001"
+   ],
+   "TradingSignals": "Allowed",
+   "TradingStatus": "Tradable",
+   "Uic": 42,
+   "UnderlyingTypeCategory": "Instrument"
+  },
+  {
+   "AffiliateInfoRequired": false,
+   "AmountDecimals": 2,
+   "AssetType": "FxSpot",
+   "CurrencyCode": "USD",
+   "DefaultAmount": 10000.0,
+   "DefaultSlippage": 0.01,
+   "DefaultSlippageType": "Percentage",
+   "Description": "Euro/US Dollar",
+   "Exchange": {
+    "CountryCode": "DK",
+    "ExchangeId": "SBFX",
+    "Name": "Inter Bank",
+    "TimeZoneId": "3"
+   },
+   "Format": {
+    "Decimals": 4,
+    "Format": "AllowDecimalPips",
+    "OrderDecimals": 4
+   },
+   "FxForwardMaxForwardDate": "2027-12-15T00:00:00.000000Z",
+   "FxForwardMinForwardDate": "2026-12-10T00:00:00.000000Z",
+   "FxSpotDate": "2026-12-10T00:00:00.000000Z",
+   "GroupId": 0,
+   "IncrementSize": 5000.0,
+   "IsBarrierEqualsStrike": false,
+   "IsComplex": true,
+   "IsOcoOrderSupported": false,
+   "IsPEAEligible": false,
+   "IsPEASMEEligible": false,
+   "IsRedemptionByAmounts": false,
+   "IsSwitchBySameCurrency": false,
+   "IsTradable": true,
+   "LotSizeType": "NotUsed",
+   "MinimumTradeSize": 1000.0,
+   "NonTradableReason": "None",
+   "OrderDistances": {
+    "EntryDefaultDistance": 0.5,
+    "EntryDefaultDistanceType": "Percentage",
+    "LimitDefaultDistance": 0.0,
+    "LimitDefaultDistanceType": "Percentage",
+    "StopLimitDefaultDistance": 5.0,
+    "StopLimitDefaultDistanceType": "Pips",
+    "StopLossDefaultDistance": 50.0,
+    "StopLossDefaultDistanceType": "Pips",
+    "StopLossDefaultEnabled": false,
+    "StopLossDefaultOrderType": "Stop",
+    "TakeProfitDefaultDistance": 50.0,
+    "TakeProfitDefaultDistanceType": "Pips",
+    "TakeProfitDefaultEnabled": false
+   },
+   "OrderSetting": {},
+   "StandardAmounts": [
+    10000.0,
+    50000.0,
+    100000.0,
+    250000.0,
+    500000.0,
+    1000000.0,
+    2000000.0,
+    5000000.0,
+    10000000.0,
+    20000000.0
+   ],
+   "SupportedOrderTriggerPriceTypes": [],
+   "SupportedOrderTypes": [
+    "Stop",
+    "TrailingStop",
+    "StopLimit",
+    "Limit",
+    "Market"
+   ],
+   "Symbol": "EURUSD",
+   "TickSize": 1e-05,
+   "TickSizeLimitOrder": 1e-05,
+   "TickSizeStopOrder": 1e-05,
+   "TradableAs": [
+    "FxSpot",
+    "FxForwards",
+    "FxSwap"
+   ],
+   "TradableOn": [
+    "1000001"
+   ],
+   "TradingSignals": "Allowed",
+   "TradingStatus": "Tradable",
+   "Uic": 21,
+   "UnderlyingTypeCategory": "Instrument"
+  },
+  {
+   "AffiliateInfoRequired": false,
+   "AmountDecimals": 2,
+   "AssetType": "FxSpot",
+   "CurrencyCode": "USD",
+   "DefaultAmount": 10.0,
+   "DefaultSlippage": 0.02,
+   "DefaultSlippageType": "Percentage",
+   "Description": "Gold/US Dollar",
+   "DisplayHint": "PreciousMetal",
+   "Exchange": {
+    "CountryCode": "DK",
+    "ExchangeId": "SBFX",
+    "Name": "Inter Bank",
+    "TimeZoneId": "3"
+   },
+   "Format": {
+    "Decimals": 2,
+    "OrderDecimals": 2
+   },
+   "FxForwardMaxForwardDate": "2027-12-15T00:00:00.000000Z",
+   "FxForwardMinForwardDate": "2026-12-10T00:00:00.000000Z",
+   "FxSpotDate": "2026-12-10T00:00:00.000000Z",
+   "GroupId": 0,
+   "IncrementSize": 10.0,
+   "IsBarrierEqualsStrike": false,
+   "IsComplex": true,
+   "IsOcoOrderSupported": false,
+   "IsPEAEligible": false,
+   "IsPEASMEEligible": false,
+   "IsRedemptionByAmounts": false,
+   "IsSwitchBySameCurrency": false,
+   "IsTradable": true,
+   "LotSizeType": "NotUsed",
+   "MinimumTradeSize": 1.0,
+   "NonTradableReason": "None",
+   "OrderDistances": {
+    "EntryDefaultDistance": 0.5,
+    "EntryDefaultDistanceType": "Percentage",
+    "LimitDefaultDistance": 0.0,
+    "LimitDefaultDistanceType": "Percentage",
+    "StopLimitDefaultDistance": 5.0,
+    "StopLimitDefaultDistanceType": "Pips",
+    "StopLossDefaultDistance": 50.0,
+    "StopLossDefaultDistanceType": "Pips",
+    "StopLossDefaultEnabled": false,
+    "StopLossDefaultOrderType": "Stop",
+    "TakeProfitDefaultDistance": 50.0,
+    "TakeProfitDefaultDistanceType": "Pips",
+    "TakeProfitDefaultEnabled": false
+   },
+   "OrderSetting": {},
+   "StandardAmounts": [
+    5.0,
+    10.0,
+    20.0,
+    50.0,
+    100.0,
+    500.0,
+    1000.0,
+    2000.0,
+    3000.0,
+    5000.0
+   ],
+   "SupportedOrderTriggerPriceTypes": [],
+   "SupportedOrderTypes": [
+    "Market",
+    "Limit",
+    "StopLimit",
+    "Stop",
+    "TrailingStop"
+   ],
+   "Symbol": "XAUUSD",
+   "TickSize": 0.01,
+   "TickSizeLimitOrder": 0.01,
+   "TickSizeStopOrder": 0.01,
+   "TradableAs": [
+    "FxSpot",
+    "FxForwards",
+    "FxSwap"
+   ],
+   "TradableOn": [
+    "1000001"
+   ],
+   "TradingSignals": "Allowed",
+   "TradingStatus": "Tradable",
+   "Uic": 8176,
+   "UnderlyingTypeCategory": "Instrument"
+  }
+ ]
+}

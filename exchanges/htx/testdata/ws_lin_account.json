@@ -1,0 +1,1 @@
+{"op":"notify","topic":"account","contract_code":"","ts":1782459963509,"uid":"359305390","event":"snapshot","data":{"equity":"0","state":"normal","details":[{"currency":"USDT","equity":"162.33","available":"150.5","profit_unreal":"1.5","isolated_equity":"0","isolated_profit_unreal":"0","updated_time":"1780329743956"}]}}

@@ -1,10 +1,22 @@
 # Exchange-Neutral Error Codes
 
-`errs.Error.Code` is the public error contract. `BizCode` is deprecated and is
-always zero for exchange responses; exchange-native numeric/string codes are
-not included in public error text.
+`errs.Error.Code` is the public error contract. Exchange-native numeric/string
+codes are not exposed. Codes are `iota` values defined in `errs/data.go`: compare
+the constants, never persist or hard-code the numbers.
 
-The shared taxonomy keeps transport/runtime errors and adds trading semantics:
+Request and capability errors:
+
+| Code | Meaning |
+| --- | --- |
+| `CodeNotSupport` | Method, API, order type or valid-but-unsupported option |
+| `CodeParamRequired` / `CodeParamInvalid` | Missing parameter / invalid value or renamed key |
+| `CodeUnsupportMarket` | Market type not supported |
+| `CodeInvalidTimeFrame` | Timeframe not supported |
+| `CodeCredsRequired` / `CodeAccKeyError` | Missing credentials / bad key or account selector |
+| `CodeNoTrade` | Trading call on a `NoTrade` account |
+| `CodeSandboxNotSupport` | Not available in this environment |
+
+Trading semantics:
 
 | Code | Meaning |
 | --- | --- |
@@ -32,16 +44,15 @@ The shared taxonomy keeps transport/runtime errors and adds trading semantics:
 
 ## Mapping rules
 
-Mappings are maintained in `binance/errors.go`, `okx/errors.go`,
-`bybit/common_util.go`, `bitget/errors.go`, `gate/errors.go` and
-`hyperliquid/errors.go`. They apply exact native codes before ranges or message
-fallbacks. Ambiguous native codes use the official message semantics; unknown
-codes map to `CodeExchangeError`.
+Each adapter maps native errors in its own package (usually `exchanges/<name>/errors.go`;
+bybit uses `common_util.go`), commonly with `banexg.ErrMap`: exact native codes first,
+then message keywords; unknown codes map to `CodeExchangeError`.
 
-HTTP 418/429 map to temporary ban/rate limit. A failed HTTP 5xx response for a
-risky trading endpoint maps to `CodeExecutionUnknown`, preventing callers from
-blindly retrying a potentially successful order. Non-trading 5xx responses map
-to `CodeServerError`.
+HTTP 418/429 map to temporary ban/rate limit. For a risky (trading) request a
+network failure, timeout, HTTP 408 or 5xx returns `CodeExecutionUnknown` and the
+request is never re-sent, unless the adapter can prove from the response that it
+did not execute. Reconcile order state before submitting again. Non-trading 5xx
+responses map to `CodeServerError`.
 
 Callers should compare only `err.Code`, for example:
 

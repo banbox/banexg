@@ -9,10 +9,11 @@ import (
 	"crypto/x509"
 	"encoding/base64"
 	"encoding/pem"
-	"github.com/banbox/banexg/log"
-	"go.uber.org/zap"
 	"strings"
 	"testing"
+
+	"github.com/banbox/banexg/log"
+	"go.uber.org/zap"
 )
 
 type SignCase struct {

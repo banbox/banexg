@@ -1,8 +1,9 @@
 package utils
 
 import (
-	"github.com/shopspring/decimal"
 	"testing"
+
+	"github.com/shopspring/decimal"
 )
 
 type DecPrecCase struct {

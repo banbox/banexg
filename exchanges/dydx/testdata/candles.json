@@ -1,0 +1,49 @@
+{
+ "candles": [
+  {
+   "startedAt": "2026-12-08T06:00:00.000Z",
+   "ticker": "BTC-USD",
+   "resolution": "1HOUR",
+   "low": "47512",
+   "high": "47562",
+   "open": "47545",
+   "close": "47512",
+   "baseTokenVolume": "0.0008",
+   "usdVolume": "38.0301",
+   "trades": 6,
+   "startingOpenInterest": "140.2038",
+   "orderbookMidPriceOpen": "47533.5",
+   "orderbookMidPriceClose": "47533.5"
+  },
+  {
+   "startedAt": "2026-12-08T05:00:00.000Z",
+   "ticker": "BTC-USD",
+   "resolution": "1HOUR",
+   "low": "47189",
+   "high": "47663",
+   "open": "47237",
+   "close": "47578",
+   "baseTokenVolume": "0.0509",
+   "usdVolume": "2424.3557",
+   "trades": 18,
+   "startingOpenInterest": "140.2035",
+   "orderbookMidPriceOpen": "47297.75",
+   "orderbookMidPriceClose": "47533.5"
+  },
+  {
+   "startedAt": "2026-12-08T04:00:00.000Z",
+   "ticker": "BTC-USD",
+   "resolution": "1HOUR",
+   "low": "46987",
+   "high": "47257",
+   "open": "47040",
+   "close": "47257",
+   "baseTokenVolume": "1.2478",
+   "usdVolume": "58728.1437",
+   "trades": 34,
+   "startingOpenInterest": "139.5546",
+   "orderbookMidPriceOpen": "47025.25",
+   "orderbookMidPriceClose": "47297.75"
+  }
+ ]
+}

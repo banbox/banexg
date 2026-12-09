@@ -1,0 +1,73 @@
+{
+ "accounts": [
+  {
+   "uuid": "66f975a6-bb2e-44be-82e9-cd8669e404b0",
+   "name": "USDC Wallet",
+   "currency": "USDC",
+   "available_balance": {
+    "value": "100",
+    "currency": "USDC"
+   },
+   "default": true,
+   "active": true,
+   "created_at": "2023-12-14T21:40:32.181Z",
+   "updated_at": "2023-12-19T18:21:42.850Z",
+   "deleted_at": null,
+   "type": "ACCOUNT_TYPE_CRYPTO",
+   "ready": true,
+   "hold": {
+    "value": "0",
+    "currency": "USDC"
+   },
+   "retail_portfolio_id": "1fb3c56a-489f-418c-8b5c-ce04268be5a6",
+   "platform": "ACCOUNT_PLATFORM_CONSUMER"
+  },
+  {
+   "uuid": "646ec0d2-d874-4f2a-9482-32176f297211",
+   "name": "ETH Wallet",
+   "currency": "ETH",
+   "available_balance": {
+    "value": "1",
+    "currency": "ETH"
+   },
+   "default": true,
+   "active": true,
+   "created_at": "2023-09-26T22:21:19.524Z",
+   "updated_at": "2023-12-19T18:21:42.806Z",
+   "deleted_at": null,
+   "type": "ACCOUNT_TYPE_CRYPTO",
+   "ready": true,
+   "hold": {
+    "value": "0",
+    "currency": "ETH"
+   },
+   "retail_portfolio_id": "1fb3c56a-489f-418c-8b5c-ce04268be5a6",
+   "platform": "ACCOUNT_PLATFORM_CFM_CONSUMER"
+  },
+  {
+   "uuid": "81b5dca0-5775-4a21-b872-fc850046c99b",
+   "name": "Cash (USD)",
+   "currency": "USD",
+   "available_balance": {
+    "value": "100",
+    "currency": "USD"
+   },
+   "default": false,
+   "active": true,
+   "created_at": "2023-08-11T03:31:08.743Z",
+   "updated_at": "2023-08-11T03:31:08.990Z",
+   "deleted_at": null,
+   "type": "ACCOUNT_TYPE_FIAT",
+   "ready": true,
+   "hold": {
+    "value": "0",
+    "currency": "USD"
+   },
+   "retail_portfolio_id": "1fb3c56a-489f-418c-8b5c-ce04268be5a6",
+   "platform": "ACCOUNT_PLATFORM_CONSUMER"
+  }
+ ],
+ "has_next": false,
+ "cursor": "",
+ "size": 4
+}

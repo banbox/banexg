@@ -2,10 +2,11 @@ package utils
 
 import (
 	"fmt"
-	"github.com/banbox/banexg/errs"
 	"sort"
 	"strings"
 	"time"
+
+	"github.com/banbox/banexg/errs"
 )
 
 /*
@@ -24,7 +25,7 @@ func YMD(timestamp int64, separator string, fullYear bool) string {
 	}
 
 	// 根据是否有分隔符和年份的格式来构建时间格式字符串
-	layout := fmt.Sprintf("%s%s02%s01", yearFormat, separator, separator)
+	layout := fmt.Sprintf("%s%s01%s02", yearFormat, separator, separator)
 
 	// 返回格式化时间
 	return t.Format(layout)

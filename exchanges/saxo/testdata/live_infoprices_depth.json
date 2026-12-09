@@ -1,0 +1,95 @@
+{
+ "AssetType": "FxSpot",
+ "DisplayAndFormat": {
+  "Currency": "USD",
+  "Decimals": 4,
+  "Description": "Euro/US Dollar",
+  "Format": "AllowDecimalPips",
+  "OrderDecimals": 4,
+  "Symbol": "EURUSD"
+ },
+ "InstrumentPriceDetails": {
+  "IsMarketOpen": true,
+  "ShortTradeDisabled": false,
+  "ValueDate": "2026-12-10"
+ },
+ "LastUpdated": "2026-12-08T13:20:21.528000Z",
+ "MarketDepth": {
+  "Ask": [
+   1.08468,
+   1.08476
+  ],
+  "AskOrders": [
+   0.0,
+   0.0
+  ],
+  "AskPriceSources": [
+   null,
+   null
+  ],
+  "AskPriceSourceTypes": [
+   null,
+   null
+  ],
+  "AskSize": [
+   10000000.0,
+   10000000.0
+  ],
+  "Bid": [
+   1.08448,
+   1.08441
+  ],
+  "BidOrders": [
+   0.0,
+   0.0
+  ],
+  "BidPriceSources": [
+   null,
+   null
+  ],
+  "BidPriceSourceTypes": [
+   null,
+   null
+  ],
+  "BidSize": [
+   10000000.0,
+   10000000.0
+  ],
+  "Level2PriceFeed": true,
+  "NoOfBids": 2,
+  "NoOfOffers": 2,
+  "UsingOrders": false
+ },
+ "PriceInfo": {
+  "High": 1.08762,
+  "Low": 1.08368,
+  "NetChange": -0.002555,
+  "PercentChange": -0.24
+ },
+ "PriceInfoDetails": {
+  "AskSize": 1000000.0,
+  "BidSize": 2000000.0,
+  "LastClose": 1.087145,
+  "LastTraded": 0.0,
+  "LastTradedSize": 0.0,
+  "Open": 0.0,
+  "Volume": 0.0
+ },
+ "PriceSource": "SBFX",
+ "Quote": {
+  "Amount": 10000,
+  "Ask": 1.08469,
+  "AskSize": 1000000.0,
+  "Bid": 1.08449,
+  "BidSize": 2000000.0,
+  "DelayedByMinutes": 0,
+  "ErrorCode": "None",
+  "MarketState": "Open",
+  "Mid": 1.08459,
+  "PriceSource": "SBFX",
+  "PriceSourceType": "Firm",
+  "PriceTypeAsk": "Tradable",
+  "PriceTypeBid": "Tradable"
+ },
+ "Uic": 21
+}

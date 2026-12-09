@@ -1,0 +1,21 @@
+{
+ "ctidTraderAccountId": 42,
+ "positionUnrealizedPnL": [
+  {
+   "positionId": 501,
+   "grossUnrealizedPnL": 1500,
+   "netUnrealizedPnL": 1400
+  },
+  {
+   "positionId": 502,
+   "grossUnrealizedPnL": -100,
+   "netUnrealizedPnL": -120
+  },
+  {
+   "positionId": 503,
+   "grossUnrealizedPnL": 0,
+   "netUnrealizedPnL": -20
+  }
+ ],
+ "moneyDigits": 2
+}

@@ -1,0 +1,1 @@
+{"lastTransactionID":"7002","orderCreateTransaction":{"id":"7001","instrument":"EUR_USD","time":"2016-06-22T18:41:29.264030555Z","timeInForce":"FOK","type":"MARKET_ORDER","units":"100"},"orderCancelTransaction":{"id":"7002","orderID":"7001","reason":"INSUFFICIENT_LIQUIDITY","time":"2016-06-22T18:41:29.264030555Z","type":"ORDER_CANCEL"},"relatedTransactionIDs":["7001","7002"]}

@@ -1,0 +1,21 @@
+{
+ "Data": [
+  {
+   "AccountId": "1000INET",
+   "ActivityTime": "2025-03-03T14:30:00Z",
+   "Amount": 100,
+   "AssetType": "Stock",
+   "BuySell": "Buy",
+   "OrderId": "74993700",
+   "OrderType": "Limit",
+   "Price": 231,
+   "Duration": {
+    "DurationType": "DayOrder"
+   },
+   "Status": "FinalFill",
+   "SubStatus": "Confirmed",
+   "Uic": 211,
+   "LogId": "1"
+  }
+ ]
+}

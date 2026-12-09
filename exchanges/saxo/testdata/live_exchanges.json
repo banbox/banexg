@@ -1,0 +1,796 @@
+{
+ "Data": [
+  {
+   "AllDay": false,
+   "CountryCode": "US",
+   "Currency": "USD",
+   "ExchangeId": "AMEX",
+   "ExchangeSessions": [
+    {
+     "EndTime": "2026-12-08T14:30:00.000000Z",
+     "StartTime": "2026-12-08T12:00:00.000000Z",
+     "State": "PreMarket"
+    },
+    {
+     "EndTime": "2026-12-08T21:00:00.000000Z",
+     "StartTime": "2026-12-08T14:30:00.000000Z",
+     "State": "AutomatedTrading"
+    },
+    {
+     "EndTime": "2026-12-08T22:00:00.000000Z",
+     "StartTime": "2026-12-08T21:00:00.000000Z",
+     "State": "PostMarket"
+    },
+    {
+     "EndTime": "2026-12-09T12:00:00.000000Z",
+     "StartTime": "2026-12-08T22:00:00.000000Z",
+     "State": "Closed"
+    }
+   ],
+   "IsoMic": "XASE",
+   "Mic": "XASE",
+   "Name": "NYSE American",
+   "OperatingMic": "XNYS",
+   "PriceSourceName": "NYSE AMEX",
+   "TimeZone": 3,
+   "TimeZoneAbbreviation": "EST",
+   "TimeZoneOffset": "-05:00:00"
+  },
+  {
+   "AllDay": false,
+   "CountryCode": "DK",
+   "Currency": "DKK",
+   "ExchangeId": "CSE",
+   "ExchangeSessions": [
+    {
+     "EndTime": "2026-12-08T15:55:00.000000Z",
+     "StartTime": "2026-12-08T08:00:00.000000Z",
+     "State": "AutomatedTrading"
+    },
+    {
+     "EndTime": "2026-12-08T16:00:00.000000Z",
+     "StartTime": "2026-12-08T15:55:00.000000Z",
+     "State": "CallAuctionTrading"
+    },
+    {
+     "EndTime": "2026-12-09T07:00:00.000000Z",
+     "StartTime": "2026-12-08T16:00:00.000000Z",
+     "State": "Closed"
+    },
+    {
+     "EndTime": "2026-12-09T07:45:00.000000Z",
+     "StartTime": "2026-12-09T07:00:00.000000Z",
+     "State": "PreTrading"
+    }
+   ],
+   "IsoMic": "XCSE",
+   "Mic": "XCSE",
+   "Name": "NASDAQ OMX Copenhagen",
+   "OperatingMic": "XCSE",
+   "PriceSourceName": "Nasdaq",
+   "TimeZone": 4,
+   "TimeZoneAbbreviation": "CET",
+   "TimeZoneOffset": "01:00:00"
+  },
+  {
+   "AllDay": false,
+   "CountryCode": "DE",
+   "Currency": "EUR",
+   "ExchangeId": "FSE",
+   "ExchangeSessions": [
+    {
+     "EndTime": "2026-12-08T16:30:00.000000Z",
+     "StartTime": "2026-12-08T12:02:00.000000Z",
+     "State": "AutomatedTrading"
+    },
+    {
+     "EndTime": "2026-12-08T16:35:00.000000Z",
+     "StartTime": "2026-12-08T16:30:00.000000Z",
+     "State": "CallAuctionTrading"
+    },
+    {
+     "EndTime": "2026-12-09T07:50:00.000000Z",
+     "StartTime": "2026-12-08T16:35:00.000000Z",
+     "State": "Closed"
+    },
+    {
+     "EndTime": "2026-12-09T08:00:00.000000Z",
+     "StartTime": "2026-12-09T07:50:00.000000Z",
+     "State": "OpeningAuction"
+    }
+   ],
+   "IsoMic": "XETR",
+   "Mic": "XETR",
+   "Name": "Deutsche Börse (XETRA)",
+   "OperatingMic": "XETR",
+   "PriceSourceName": "Deutsche Börse",
+   "TimeZone": 4,
+   "TimeZoneAbbreviation": "CET",
+   "TimeZoneOffset": "01:00:00"
+  },
+  {
+   "AllDay": false,
+   "CountryCode": "IT",
+   "Currency": "EUR",
+   "ExchangeId": "MIL",
+   "ExchangeSessions": [
+    {
+     "EndTime": "2026-12-08T16:30:00.000000Z",
+     "StartTime": "2026-12-08T08:00:00.000000Z",
+     "State": "AutomatedTrading"
+    },
+    {
+     "EndTime": "2026-12-08T16:35:00.000000Z",
+     "StartTime": "2026-12-08T16:30:00.000000Z",
+     "State": "CallAuctionTrading"
+    },
+    {
+     "EndTime": "2026-12-08T16:40:00.000000Z",
+     "StartTime": "2026-12-08T16:35:00.000000Z",
+     "State": "TradingAtLast"
+    },
+    {
+     "EndTime": "2026-12-09T07:00:00.000000Z",
+     "StartTime": "2026-12-08T16:40:00.000000Z",
+     "State": "Closed"
+    }
+   ],
+   "IsoMic": "MTAA",
+   "Mic": "XMIL",
+   "Name": "Borsa Italiana/Milan Stock Exchange",
+   "OperatingMic": "XMIL",
+   "PriceSourceName": "Borsa Italiana",
+   "TimeZone": 4,
+   "TimeZoneAbbreviation": "CET",
+   "TimeZoneOffset": "01:00:00"
+  },
+  {
+   "AllDay": false,
+   "CountryCode": "US",
+   "Currency": "USD",
+   "ExchangeId": "NASDAQ",
+   "ExchangeSessions": [
+    {
+     "EndTime": "2026-12-08T14:30:00.000000Z",
+     "StartTime": "2026-12-08T12:00:00.000000Z",
+     "State": "PreMarket"
+    },
+    {
+     "EndTime": "2026-12-08T21:00:00.000000Z",
+     "StartTime": "2026-12-08T14:30:00.000000Z",
+     "State": "AutomatedTrading"
+    },
+    {
+     "EndTime": "2026-12-08T22:00:00.000000Z",
+     "StartTime": "2026-12-08T21:00:00.000000Z",
+     "State": "PostMarket"
+    },
+    {
+     "EndTime": "2026-12-09T12:00:00.000000Z",
+     "StartTime": "2026-12-08T22:00:00.000000Z",
+     "State": "Closed"
+    }
+   ],
+   "IsoMic": "XNAS",
+   "Mic": "XNAS",
+   "Name": "NASDAQ",
+   "OperatingMic": "XNAS",
+   "PriceSourceName": "Nasdaq",
+   "TimeZone": 3,
+   "TimeZoneAbbreviation": "EST",
+   "TimeZoneOffset": "-05:00:00"
+  },
+  {
+   "AllDay": false,
+   "CountryCode": "US",
+   "Currency": "USD",
+   "ExchangeId": "NYSE",
+   "ExchangeSessions": [
+    {
+     "EndTime": "2026-12-08T14:30:00.000000Z",
+     "StartTime": "2026-12-08T12:00:00.000000Z",
+     "State": "PreMarket"
+    },
+    {
+     "EndTime": "2026-12-08T21:00:00.000000Z",
+     "StartTime": "2026-12-08T14:30:00.000000Z",
+     "State": "AutomatedTrading"
+    },
+    {
+     "EndTime": "2026-12-08T22:00:00.000000Z",
+     "StartTime": "2026-12-08T21:00:00.000000Z",
+     "State": "PostMarket"
+    },
+    {
+     "EndTime": "2026-12-09T12:00:00.000000Z",
+     "StartTime": "2026-12-08T22:00:00.000000Z",
+     "State": "Closed"
+    }
+   ],
+   "IsoMic": "XNYS",
+   "Mic": "XNYS",
+   "Name": "New York Stock Exchange",
+   "OperatingMic": "XNYS",
+   "PriceSourceName": "NYSE",
+   "TimeZone": 3,
+   "TimeZoneAbbreviation": "EST",
+   "TimeZoneOffset": "-05:00:00"
+  },
+  {
+   "AllDay": false,
+   "CountryCode": "CA",
+   "Currency": "CAD",
+   "ExchangeId": "TSE",
+   "ExchangeSessions": [
+    {
+     "EndTime": "2026-12-08T13:30:00.000000Z",
+     "StartTime": "2026-12-07T21:00:00.000000Z",
+     "State": "Closed"
+    },
+    {
+     "EndTime": "2026-12-08T14:30:00.000000Z",
+     "StartTime": "2026-12-08T13:30:00.000000Z",
+     "State": "PreTrading"
+    },
+    {
+     "EndTime": "2026-12-08T21:00:00.000000Z",
+     "StartTime": "2026-12-08T14:30:00.000000Z",
+     "State": "AutomatedTrading"
+    },
+    {
+     "EndTime": "2026-12-09T13:30:00.000000Z",
+     "StartTime": "2026-12-08T21:00:00.000000Z",
+     "State": "Closed"
+    }
+   ],
+   "IsoMic": "XTSE",
+   "Mic": "XTSE",
+   "Name": "Toronto Stock Exchange",
+   "OperatingMic": "XTSE",
+   "PriceSourceName": "Toronto Stock Exchange",
+   "TimeZone": 3,
+   "TimeZoneAbbreviation": "EST",
+   "TimeZoneOffset": "-05:00:00"
+  },
+  {
+   "AllDay": false,
+   "CountryCode": "US",
+   "Currency": "USD",
+   "ExchangeId": "NSC",
+   "ExchangeSessions": [
+    {
+     "EndTime": "2026-12-08T14:30:00.000000Z",
+     "StartTime": "2026-12-08T12:00:00.000000Z",
+     "State": "PreMarket"
+    },
+    {
+     "EndTime": "2026-12-08T21:00:00.000000Z",
+     "StartTime": "2026-12-08T14:30:00.000000Z",
+     "State": "AutomatedTrading"
+    },
+    {
+     "EndTime": "2026-12-08T22:00:00.000000Z",
+     "StartTime": "2026-12-08T21:00:00.000000Z",
+     "State": "PostMarket"
+    },
+    {
+     "EndTime": "2026-12-09T12:00:00.000000Z",
+     "StartTime": "2026-12-08T22:00:00.000000Z",
+     "State": "Closed"
+    }
+   ],
+   "IsoMic": "XNAS",
+   "Mic": "XNAS",
+   "Name": "NASDAQ (Small cap)",
+   "OperatingMic": "XNAS",
+   "PriceSourceName": "Nasdaq",
+   "TimeZone": 3,
+   "TimeZoneAbbreviation": "EST",
+   "TimeZoneOffset": "-05:00:00"
+  },
+  {
+   "AllDay": false,
+   "CountryCode": "US",
+   "Currency": "USD",
+   "ExchangeId": "OTCBB",
+   "ExchangeSessions": [
+    {
+     "EndTime": "2026-12-08T14:00:00.000000Z",
+     "StartTime": "2026-12-07T21:00:00.000000Z",
+     "State": "Closed"
+    },
+    {
+     "EndTime": "2026-12-08T14:30:00.000000Z",
+     "StartTime": "2026-12-08T14:00:00.000000Z",
+     "State": "PreTrading"
+    },
+    {
+     "EndTime": "2026-12-08T21:00:00.000000Z",
+     "StartTime": "2026-12-08T14:30:00.000000Z",
+     "State": "AutomatedTrading"
+    },
+    {
+     "EndTime": "2026-12-09T14:00:00.000000Z",
+     "StartTime": "2026-12-08T21:00:00.000000Z",
+     "State": "Closed"
+    }
+   ],
+   "IsoMic": "XOTC",
+   "Mic": "XNAS",
+   "Name": "OTC Bulletin Board",
+   "OperatingMic": "XOTC",
+   "PriceSourceName": "OTC",
+   "TimeZone": 3,
+   "TimeZoneAbbreviation": "EST",
+   "TimeZoneOffset": "-05:00:00"
+  },
+  {
+   "AllDay": false,
+   "CountryCode": "HK",
+   "Currency": "HKD",
+   "ExchangeId": "HKEX",
+   "ExchangeSessions": [
+    {
+     "EndTime": "2026-12-09T01:00:00.000000Z",
+     "StartTime": "2026-12-08T08:10:00.000000Z",
+     "State": "Closed"
+    },
+    {
+     "EndTime": "2026-12-09T01:30:00.000000Z",
+     "StartTime": "2026-12-09T01:00:00.000000Z",
+     "State": "PreTrading"
+    },
+    {
+     "EndTime": "2026-12-09T04:00:00.000000Z",
+     "StartTime": "2026-12-09T01:30:00.000000Z",
+     "State": "AutomatedTrading"
+    },
+    {
+     "EndTime": "2026-12-09T04:30:00.000000Z",
+     "StartTime": "2026-12-09T04:00:00.000000Z",
+     "State": "Break"
+    }
+   ],
+   "IsoMic": "XHKG",
+   "Mic": "XHKG",
+   "Name": "Hong Kong Exchanges",
+   "OperatingMic": "XHKG",
+   "PriceSourceName": "HKEX",
+   "TimeZone": 7,
+   "TimeZoneAbbreviation": "HKT",
+   "TimeZoneOffset": "08:00:00"
+  },
+  {
+   "AllDay": false,
+   "CountryCode": "GB",
+   "Currency": "GBP",
+   "ExchangeId": "LSE_SETS",
+   "ExchangeSessions": [
+    {
+     "EndTime": "2026-12-08T16:30:00.000000Z",
+     "StartTime": "2026-12-08T08:00:00.000000Z",
+     "State": "AutomatedTrading"
+    },
+    {
+     "EndTime": "2026-12-08T16:35:30.000000Z",
+     "StartTime": "2026-12-08T16:30:00.000000Z",
+     "State": "CallAuctionTrading"
+    },
+    {
+     "EndTime": "2026-12-09T07:50:00.000000Z",
+     "StartTime": "2026-12-08T16:35:30.000000Z",
+     "State": "Closed"
+    },
+    {
+     "EndTime": "2026-12-09T08:00:00.000000Z",
+     "StartTime": "2026-12-09T07:50:00.000000Z",
+     "State": "OpeningAuction"
+    }
+   ],
+   "IsoMic": "XLON",
+   "Mic": "XLON",
+   "Name": "London Stock Exchange",
+   "OperatingMic": "XLON",
+   "PriceSourceName": "London Stock Exchange",
+   "TimeZone": 1,
+   "TimeZoneAbbreviation": "GMT",
+   "TimeZoneOffset": "00:00:00"
+  },
+  {
+   "AllDay": false,
+   "CountryCode": "IE",
+   "Currency": "EUR",
+   "ExchangeId": "ISE",
+   "ExchangeSessions": [
+    {
+     "EndTime": "2026-12-08T16:28:01.000000Z",
+     "StartTime": "2026-12-08T08:00:00.000000Z",
+     "State": "AutomatedTrading"
+    },
+    {
+     "EndTime": "2026-12-08T16:30:01.000000Z",
+     "StartTime": "2026-12-08T16:28:01.000000Z",
+     "State": "CallAuctionTrading"
+    },
+    {
+     "EndTime": "2026-12-08T16:40:00.000000Z",
+     "StartTime": "2026-12-08T16:30:01.000000Z",
+     "State": "TradingAtLast"
+    },
+    {
+     "EndTime": "2026-12-09T06:15:00.000000Z",
+     "StartTime": "2026-12-08T16:40:00.000000Z",
+     "State": "Closed"
+    }
+   ],
+   "IsoMic": "XMSM",
+   "Mic": "XDUB",
+   "Name": "Euronext Dublin",
+   "OperatingMic": "XDUB",
+   "PriceSourceName": "Euronext",
+   "TimeZone": 1,
+   "TimeZoneAbbreviation": "GMT",
+   "TimeZoneOffset": "00:00:00"
+  },
+  {
+   "AllDay": false,
+   "CountryCode": "US",
+   "Currency": "USD",
+   "ExchangeId": "OOTC",
+   "ExchangeSessions": [
+    {
+     "EndTime": "2026-12-08T14:00:00.000000Z",
+     "StartTime": "2026-12-07T21:00:00.000000Z",
+     "State": "Closed"
+    },
+    {
+     "EndTime": "2026-12-08T14:30:00.000000Z",
+     "StartTime": "2026-12-08T14:00:00.000000Z",
+     "State": "PreTrading"
+    },
+    {
+     "EndTime": "2026-12-08T21:00:00.000000Z",
+     "StartTime": "2026-12-08T14:30:00.000000Z",
+     "State": "AutomatedTrading"
+    },
+    {
+     "EndTime": "2026-12-09T14:00:00.000000Z",
+     "StartTime": "2026-12-08T21:00:00.000000Z",
+     "State": "Closed"
+    }
+   ],
+   "IsoMic": "OTCM",
+   "Mic": "XNAS",
+   "Name": "OTC Markets Group (Pink Sheets)",
+   "OperatingMic": "OTCM",
+   "PriceSourceName": "OTC Pink Sheets",
+   "TimeZone": 3,
+   "TimeZoneAbbreviation": "EST",
+   "TimeZoneOffset": "-05:00:00"
+  },
+  {
+   "AllDay": false,
+   "CountryCode": "DK",
+   "Currency": "DKK",
+   "ExchangeId": "CSE_FN-DK",
+   "ExchangeSessions": [
+    {
+     "EndTime": "2026-12-08T15:55:00.000000Z",
+     "StartTime": "2026-12-08T08:00:00.000000Z",
+     "State": "AutomatedTrading"
+    },
+    {
+     "EndTime": "2026-12-08T16:00:00.000000Z",
+     "StartTime": "2026-12-08T15:55:00.000000Z",
+     "State": "CallAuctionTrading"
+    },
+    {
+     "EndTime": "2026-12-09T07:00:00.000000Z",
+     "StartTime": "2026-12-08T16:00:00.000000Z",
+     "State": "Closed"
+    },
+    {
+     "EndTime": "2026-12-09T07:45:00.000000Z",
+     "StartTime": "2026-12-09T07:00:00.000000Z",
+     "State": "PreTrading"
+    }
+   ],
+   "IsoMic": "DSME",
+   "Mic": "XCSE",
+   "Name": "NASDAQ OMX Copenhagen (First North)",
+   "OperatingMic": "XCSE",
+   "PriceSourceName": "Nasdaq",
+   "TimeZone": 4,
+   "TimeZoneAbbreviation": "CET",
+   "TimeZoneOffset": "01:00:00"
+  },
+  {
+   "AllDay": false,
+   "CountryCode": "SE",
+   "Currency": "SEK",
+   "ExchangeId": "SSE_FN-SE",
+   "ExchangeSessions": [
+    {
+     "EndTime": "2026-12-08T16:25:00.000000Z",
+     "StartTime": "2026-12-08T08:00:00.000000Z",
+     "State": "AutomatedTrading"
+    },
+    {
+     "EndTime": "2026-12-08T16:30:00.000000Z",
+     "StartTime": "2026-12-08T16:25:00.000000Z",
+     "State": "CallAuctionTrading"
+    },
+    {
+     "EndTime": "2026-12-09T07:00:00.000000Z",
+     "StartTime": "2026-12-08T16:30:00.000000Z",
+     "State": "Closed"
+    },
+    {
+     "EndTime": "2026-12-09T07:45:00.000000Z",
+     "StartTime": "2026-12-09T07:00:00.000000Z",
+     "State": "PreTrading"
+    }
+   ],
+   "IsoMic": "SSME",
+   "Mic": "XOME",
+   "Name": "NASDAQ OMX Stockholm (First North)",
+   "OperatingMic": "XSTO",
+   "PriceSourceName": "Nasdaq",
+   "TimeZone": 4,
+   "TimeZoneAbbreviation": "CET",
+   "TimeZoneOffset": "01:00:00"
+  },
+  {
+   "AllDay": false,
+   "CountryCode": "CA",
+   "Currency": "CAD",
+   "ExchangeId": "TSX",
+   "ExchangeSessions": [
+    {
+     "EndTime": "2026-12-08T13:30:00.000000Z",
+     "StartTime": "2026-12-07T21:00:00.000000Z",
+     "State": "Closed"
+    },
+    {
+     "EndTime": "2026-12-08T14:30:00.000000Z",
+     "StartTime": "2026-12-08T13:30:00.000000Z",
+     "State": "PreTrading"
+    },
+    {
+     "EndTime": "2026-12-08T21:00:00.000000Z",
+     "StartTime": "2026-12-08T14:30:00.000000Z",
+     "State": "AutomatedTrading"
+    },
+    {
+     "EndTime": "2026-12-09T13:30:00.000000Z",
+     "StartTime": "2026-12-08T21:00:00.000000Z",
+     "State": "Closed"
+    }
+   ],
+   "IsoMic": "XTNX",
+   "Mic": "XTSX",
+   "Name": "TSX Venture Exchange",
+   "OperatingMic": "XTSX",
+   "PriceSourceName": "Toronto TSX",
+   "TimeZone": 3,
+   "TimeZoneAbbreviation": "EST",
+   "TimeZoneOffset": "-05:00:00"
+  },
+  {
+   "AllDay": false,
+   "CountryCode": "CZ",
+   "Currency": "CZK",
+   "ExchangeId": "PRA",
+   "ExchangeSessions": [
+    {
+     "EndTime": "2026-12-08T15:10:00.000000Z",
+     "StartTime": "2026-12-08T08:00:00.000000Z",
+     "State": "AutomatedTrading"
+    },
+    {
+     "EndTime": "2026-12-08T15:15:00.000000Z",
+     "StartTime": "2026-12-08T15:10:00.000000Z",
+     "State": "CallAuctionTrading"
+    },
+    {
+     "EndTime": "2026-12-09T07:00:00.000000Z",
+     "StartTime": "2026-12-08T15:15:00.000000Z",
+     "State": "Closed"
+    },
+    {
+     "EndTime": "2026-12-09T07:50:00.000000Z",
+     "StartTime": "2026-12-09T07:00:00.000000Z",
+     "State": "PreTrading"
+    }
+   ],
+   "IsoMic": "XPRA",
+   "Mic": "XPRA",
+   "Name": "Prague Stock Exchange",
+   "OperatingMic": "XPRA",
+   "PriceSourceName": "Prague Stock Exchange",
+   "TimeZone": 4,
+   "TimeZoneAbbreviation": "CET",
+   "TimeZoneOffset": "01:00:00"
+  },
+  {
+   "AllDay": false,
+   "CountryCode": "DE",
+   "Currency": "EUR",
+   "ExchangeId": "FFT",
+   "ExchangeSessions": [
+    {
+     "EndTime": "2026-12-08T16:30:00.000000Z",
+     "StartTime": "2026-12-08T12:02:00.000000Z",
+     "State": "AutomatedTrading"
+    },
+    {
+     "EndTime": "2026-12-08T16:35:00.000000Z",
+     "StartTime": "2026-12-08T16:30:00.000000Z",
+     "State": "CallAuctionTrading"
+    },
+    {
+     "EndTime": "2026-12-09T07:50:00.000000Z",
+     "StartTime": "2026-12-08T16:35:00.000000Z",
+     "State": "Closed"
+    },
+    {
+     "EndTime": "2026-12-09T08:00:00.000000Z",
+     "StartTime": "2026-12-09T07:50:00.000000Z",
+     "State": "OpeningAuction"
+    }
+   ],
+   "IsoMic": "XFRA",
+   "Mic": "XFRA",
+   "Name": "Deutsche Borse (Frankfurt Floor)",
+   "OperatingMic": "XFRA",
+   "PriceSourceName": "Deutsche Börse",
+   "TimeZone": 4,
+   "TimeZoneAbbreviation": "CET",
+   "TimeZoneOffset": "01:00:00"
+  },
+  {
+   "AllDay": false,
+   "CountryCode": "US",
+   "Currency": "USD",
+   "ExchangeId": "BATS_BZX",
+   "ExchangeSessions": [
+    {
+     "EndTime": "2026-12-08T14:30:00.000000Z",
+     "StartTime": "2026-12-08T12:00:00.000000Z",
+     "State": "PreMarket"
+    },
+    {
+     "EndTime": "2026-12-08T21:00:00.000000Z",
+     "StartTime": "2026-12-08T14:30:00.000000Z",
+     "State": "AutomatedTrading"
+    },
+    {
+     "EndTime": "2026-12-08T22:00:00.000000Z",
+     "StartTime": "2026-12-08T21:00:00.000000Z",
+     "State": "PostMarket"
+    },
+    {
+     "EndTime": "2026-12-09T12:00:00.000000Z",
+     "StartTime": "2026-12-08T22:00:00.000000Z",
+     "State": "Closed"
+    }
+   ],
+   "IsoMic": "BATS",
+   "Mic": "BATS",
+   "Name": "Bats BZX",
+   "OperatingMic": "XCBO",
+   "PriceSourceName": "BATS",
+   "TimeZone": 3,
+   "TimeZoneAbbreviation": "EST",
+   "TimeZoneOffset": "-05:00:00"
+  },
+  {
+   "AllDay": false,
+   "CountryCode": "CN",
+   "Currency": "CNH",
+   "ExchangeId": "SHANGHAI_SC",
+   "ExchangeSessions": [
+    {
+     "EndTime": "2026-12-09T01:15:00.000000Z",
+     "StartTime": "2026-12-08T07:00:00.000000Z",
+     "State": "Closed"
+    },
+    {
+     "EndTime": "2026-12-09T01:25:00.000000Z",
+     "StartTime": "2026-12-09T01:15:00.000000Z",
+     "State": "PreTrading"
+    },
+    {
+     "EndTime": "2026-12-09T01:30:00.000000Z",
+     "StartTime": "2026-12-09T01:25:00.000000Z",
+     "State": "Break"
+    },
+    {
+     "EndTime": "2026-12-09T03:30:00.000000Z",
+     "StartTime": "2026-12-09T01:30:00.000000Z",
+     "State": "AutomatedTrading"
+    }
+   ],
+   "IsoMic": "XSSC",
+   "Mic": "XSSC",
+   "Name": "Shanghai-Hong Kong Stock Connect",
+   "OperatingMic": "XSHG",
+   "PriceSourceName": "Shanghai Exchange",
+   "TimeZone": 284,
+   "TimeZoneAbbreviation": "CST",
+   "TimeZoneOffset": "08:00:00"
+  },
+  {
+   "AllDay": false,
+   "CountryCode": "IE",
+   "Currency": "EUR",
+   "ExchangeId": "EGD",
+   "ExchangeSessions": [
+    {
+     "EndTime": "2026-12-08T16:28:01.000000Z",
+     "StartTime": "2026-12-08T08:00:00.000000Z",
+     "State": "AutomatedTrading"
+    },
+    {
+     "EndTime": "2026-12-08T16:30:01.000000Z",
+     "StartTime": "2026-12-08T16:28:01.000000Z",
+     "State": "CallAuctionTrading"
+    },
+    {
+     "EndTime": "2026-12-08T16:40:00.000000Z",
+     "StartTime": "2026-12-08T16:30:01.000000Z",
+     "State": "TradingAtLast"
+    },
+    {
+     "EndTime": "2026-12-09T06:15:00.000000Z",
+     "StartTime": "2026-12-08T16:40:00.000000Z",
+     "State": "Closed"
+    }
+   ],
+   "IsoMic": "XESM",
+   "Mic": "XDUB",
+   "Name": "Euronext Growth Dublin",
+   "OperatingMic": "XDUB",
+   "PriceSourceName": "Euronext",
+   "TimeZone": 1,
+   "TimeZoneAbbreviation": "GMT",
+   "TimeZoneOffset": "00:00:00"
+  },
+  {
+   "AllDay": false,
+   "CountryCode": "FR",
+   "Currency": "EUR",
+   "ExchangeId": "EGP",
+   "ExchangeSessions": [
+    {
+     "EndTime": "2026-12-08T16:30:01.000000Z",
+     "StartTime": "2026-12-08T08:00:00.000000Z",
+     "State": "AutomatedTrading"
+    },
+    {
+     "EndTime": "2026-12-08T16:35:01.000000Z",
+     "StartTime": "2026-12-08T16:30:01.000000Z",
+     "State": "CallAuctionTrading"
+    },
+    {
+     "EndTime": "2026-12-08T16:40:00.000000Z",
+     "StartTime": "2026-12-08T16:35:01.000000Z",
+     "State": "TradingAtLast"
+    },
+    {
+     "EndTime": "2026-12-09T06:30:00.000000Z",
+     "StartTime": "2026-12-08T16:40:00.000000Z",
+     "State": "Closed"
+    }
+   ],
+   "IsoMic": "ALXP",
+   "Mic": "XPAR",
+   "Name": "Euronext Growth Paris",
+   "OperatingMic": "XPAR",
+   "PriceSourceName": "Euronext",
+   "TimeZone": 4,
+   "TimeZoneAbbreviation": "CET",
+   "TimeZoneOffset": "01:00:00"
+  }
+ ]
+}

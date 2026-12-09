@@ -1,0 +1,4 @@
+{"data":[
+{"symbol":"AAPL","name":"APPLE INC","instrument_id":"913256135","exchange_code":"NSQ","category":"US_STOCK","sub_category":"COMMON_STOCK","status":"OC","fractionable":true,"lot_size":"1.0","currency":"USD"},
+{"symbol":"SPY","name":"SPDR S&P 500","instrument_id":"913243251","exchange_code":"PSE","category":"US_STOCK","sub_category":"ETF","status":"OC","fractionable":false,"lot_size":"1.0","currency":"USD"}
+],"pagination_key":"page2"}

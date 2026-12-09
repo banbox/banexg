@@ -1,0 +1,68 @@
+{
+ "ctidTraderAccountId": 42,
+ "position": [
+  {
+   "positionId": 501,
+   "tradeData": {
+    "symbolId": 1,
+    "volume": 300000,
+    "tradeSide": 1,
+    "openTimestamp": 1700000000000
+   },
+   "positionStatus": 1,
+   "swap": 0,
+   "price": 1.1,
+   "stopLoss": 1.09,
+   "takeProfit": 1.2,
+   "usedMargin": 1100,
+   "moneyDigits": 2,
+   "utcLastUpdateTimestamp": 1700000100000
+  },
+  {
+   "positionId": 502,
+   "tradeData": {
+    "symbolId": 1,
+    "volume": 200000,
+    "tradeSide": 1,
+    "openTimestamp": 1700000500000
+   },
+   "positionStatus": 1,
+   "swap": 0,
+   "price": 1.12,
+   "usedMargin": 700,
+   "moneyDigits": 2
+  },
+  {
+   "positionId": 503,
+   "tradeData": {
+    "symbolId": 1,
+    "volume": 100000,
+    "tradeSide": 2,
+    "openTimestamp": 1700000600000
+   },
+   "positionStatus": 1,
+   "swap": 0,
+   "price": 1.13,
+   "usedMargin": 400,
+   "moneyDigits": 2
+  }
+ ],
+ "order": [
+  {
+   "orderId": 700,
+   "tradeData": {
+    "symbolId": 1,
+    "volume": 100000,
+    "tradeSide": 1,
+    "openTimestamp": 1700000700000
+   },
+   "orderType": 2,
+   "orderStatus": 1,
+   "limitPrice": 1.05,
+   "expirationTimestamp": 1893456000000,
+   "timeInForce": 2,
+   "clientOrderId": "c1",
+   "utcLastUpdateTimestamp": 1700000700000
+  }
+ ]
+}

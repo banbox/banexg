@@ -1,10 +1,11 @@
 package utils
 
 import (
-	"github.com/banbox/banexg/errs"
 	"math"
 	"strconv"
 	"strings"
+
+	"github.com/banbox/banexg/errs"
 )
 
 /*
@@ -40,9 +41,6 @@ func SafeParams(params map[string]interface{}) map[string]interface{} {
 }
 
 func ParseTimeFrame(timeframe string) (int, *errs.Error) {
-	if val, ok := tfSecsCache[timeframe]; ok {
-		return val, nil
-	}
 	length := len(timeframe)
 	if length <= 1 {
 		return 0, errs.NewMsg(errs.CodeInvalidTimeFrame, "invalid timeframe")
@@ -75,8 +73,5 @@ func ParseTimeFrame(timeframe string) (int, *errs.Error) {
 		return 0, errs.NewMsg(errs.CodeInvalidTimeFrame, "invalid timeframe")
 	}
 
-	res := amount * scale
-	tfSecsCache[timeframe] = res
-
-	return res, nil
+	return amount * scale, nil
 }

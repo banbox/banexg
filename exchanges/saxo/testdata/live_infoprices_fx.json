@@ -1,0 +1,58 @@
+{
+ "Data": [
+  {
+   "AssetType": "FxSpot",
+   "LastUpdated": "2026-12-08T13:20:22.900000Z",
+   "PriceInfo": {
+    "High": 1.08762,
+    "Low": 1.08368,
+    "NetChange": -0.002575,
+    "PercentChange": -0.24
+   },
+   "PriceSource": "SBFX",
+   "Quote": {
+    "Amount": 10000,
+    "Ask": 1.08467,
+    "AskSize": 500000.0,
+    "Bid": 1.08447,
+    "BidSize": 1000000.0,
+    "DelayedByMinutes": 0,
+    "ErrorCode": "None",
+    "MarketState": "Open",
+    "Mid": 1.08457,
+    "PriceSource": "SBFX",
+    "PriceSourceType": "Firm",
+    "PriceTypeAsk": "Tradable",
+    "PriceTypeBid": "Tradable"
+   },
+   "Uic": 21
+  },
+  {
+   "AssetType": "FxSpot",
+   "LastUpdated": "2026-12-08T13:20:22.811000Z",
+   "PriceInfo": {
+    "High": 160.694,
+    "Low": 160.158,
+    "NetChange": 0.2665,
+    "PercentChange": 0.17
+   },
+   "PriceSource": "SBFX",
+   "Quote": {
+    "Amount": 10000,
+    "Ask": 160.638,
+    "AskSize": 2000000.0,
+    "Bid": 160.618,
+    "BidSize": 1000000.0,
+    "DelayedByMinutes": 0,
+    "ErrorCode": "None",
+    "MarketState": "Open",
+    "Mid": 160.628,
+    "PriceSource": "SBFX",
+    "PriceSourceType": "Firm",
+    "PriceTypeAsk": "Tradable",
+    "PriceTypeBid": "Tradable"
+   },
+   "Uic": 42
+  }
+ ]
+}

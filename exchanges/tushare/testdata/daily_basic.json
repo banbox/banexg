@@ -1,0 +1,2 @@
+{"request_id":"sample","code":0,"msg":null,"data":{"fields":["ts_code","trade_date","close","turnover_rate","volume_ratio","pe","pb"],"items":[
+["600230.SH","20180726",9.1,2.4584,0.72,8.6928,3.7203]]}}

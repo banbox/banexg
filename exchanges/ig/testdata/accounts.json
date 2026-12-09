@@ -1,0 +1,2 @@
+{"accounts":[{"accountId":"XYZ99","accountName":"Spread bet","accountType":"SPREADBET","status":"ENABLED","preferred":false,"currency":"GBP","balance":{"balance":1.0,"deposit":0,"profitLoss":0,"available":1.0}},
+{"accountId":"ABC12","accountName":"CFD","accountType":"CFD","status":"ENABLED","preferred":true,"currency":"GBP","balance":{"balance":9500.0,"deposit":100.0,"profitLoss":-50.0,"available":9350.0},"canTransferFrom":true,"canTransferTo":true}]}

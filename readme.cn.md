@@ -1,323 +1,199 @@
 [English](readme.md)
 
-# BanExg - 数字货币交易所SDK
-一个Go版本的数字货币交易SDK  
-目前支持交易所：`binance`、`okx`、`bybit`、`bitget`、`gate`、`hyperliquid`（链上永续DEX）、`china`（中国期货本地模拟）。都实现了接口`BanExchange`。
+# BanExg
+一套 Go API，统一访问加密货币交易所与 DEX、股票和期货券商、外汇/CFD 经纪商以及数据供应商的行情与交易。已注册 41 个场所，不依赖 CGO。
 
 [![DeepWiki问答](https://deepwiki.com/badge.svg)](https://deepwiki.com/banbox/banexg)
 
-# 特性
-* 多账户支持，自由切换，互不冲突
-* 完善的Websocket支持，订阅和取消订阅
-* 支持Websocket转储和回放，可用于回测
-* ws断线自动重连并恢复订阅
+## 支持的场所
+| 市场 | 场所 |
+| --- | --- |
+| 加密货币 CEX | `binance` `okx` `bybit` `bitget` `gate` `kucoin` `mexc` `htx` `kraken` `coinbase` `bingx` `cryptocom` `deribit` `backpack` |
+| 加密货币 DEX | `hyperliquid` `aster` `lighter` `paradex` `extended` `grvt` `edgex` `pacifica` `dydx` |
+| 股票 / ETF（券商） | `alpaca`（美股）`longbridge`（港美）`tiger` `webull` `kis`（韩国）`zerodha`（印度）`saxo` |
+| 期货 | `tradovate`（CME 等）`tqsdk`（国内）`zerodha`（印度）`china`（国内期货本地规则，不联网） |
+| 外汇 / CFD | `oanda` `ctrader` `ig` `saxo` |
+| 债券与利率（仅数据） | `ustreasury` |
+| 仅数据 | `massive`（美股）`eodhd`（全球日终）`tushare`（A 股）`databento`（期货历史） |
 
-# 如何使用
+各场所能做什么（行情、websocket、交易、持仓、资金费率、历史归档等）、覆盖市场、所需凭证和测试环境见 **[docs/support.md](docs/support.md)**（英文）。
+
+> **验证状态。** 大多数私有接口和交易接口**没有**在真实场所验证过，只做了离线测试。
+> 仅以下场所在测试环境实际下过单：`binance`（现货）、`okx`（现货）、`gate`（USDT 永续）、`deribit`、`alpaca`（模拟账户）、`saxo`（SIM 外汇）。
+> `paradex` 和 `dydx` 为部分验证。依赖任何场所前，请查看 [docs/support.md](docs/support.md) 并先用小额测试。
+
+另外支持：单实例多账户、websocket 断线自动重连并恢复订阅、websocket 录制与回放（用于回测）。
+
+## 安装
+```sh
+go get github.com/banbox/banexg
+```
+通过 `bex` 注册表创建场所；各适配器位于 `exchanges/<name>/`。
+
+## 快速开始
+
+### 读取 K 线
 ```go
-var options = map[string]interface{}{}
-// more option keys can be found by type `banexg.Opt...`
-options[banexg.OptMarketType] = banexg.MarketLinear  // usd based future market
-exchange, err := bex.New('binance', options)
+package main
 
-// 您也可以直接实例化某个交易所对象
-// exchange, err := binance.NewExchange(options)
+import (
+	"fmt"
 
-// exchange is a BanExchange interface object
-res, err := exg.FetchOHLCV("ETH/USDT:USDT", "1d", 0, 10, nil)
-if err != nil {
-    panic(err)
-}
-for _, k := range res {
-    fmt.Printf("%v, %v %v %v %v %v\n", k.Time, k.Open, k.High, k.Low, k.Close, int(k.Volume))
+	"github.com/banbox/banexg"
+	"github.com/banbox/banexg/bex"
+)
+
+func main() {
+	// 场所不具备该能力时 NewAs 返回错误
+	exg, err := bex.NewAs[banexg.DataSource]("binance", map[string]interface{}{
+		banexg.OptMarketType: banexg.MarketLinear, // U 本位合约；默认现货
+	})
+	if err != nil {
+		panic(err)
+	}
+	defer exg.Close()
+	bars, err := exg.FetchOHLCV("ETH/USDT:USDT", "1d", 0, 10, nil)
+	if err != nil {
+		panic(err)
+	}
+	for _, k := range bars {
+		fmt.Println(k.Time, k.Open, k.High, k.Low, k.Close, k.Volume) // Time: UTC 毫秒
+	}
 }
 ```
 
-# 完整初始化选项
+### 下单
 ```go
-// 初始化交易所对象时可以传入以下参数
-var options = map[string]interface{}{
-    // 代理服务器地址
-    banexg.OptProxy: "http://127.0.0.1:7890",  
-    
-    // API密钥配置方式1:直接配置单个账户
-    banexg.OptApiKey: "your-api-key",      // API Key
-    banexg.OptApiSecret: "your-secret",    // API Secret
-    
-    // API密钥配置方式2:配置多个账户
-    banexg.OptAccCreds: map[string]map[string]interface{}{
-        "account1": {
-            "ApiKey": "key1",
-            "ApiSecret": "secret1", 
-        },
-        "account2": {
-            "ApiKey": "key2", 
-            "ApiSecret": "secret2",
-        },
-    },
-    banexg.OptAccName: "account1",  // 设置默认账户
-    
-    // HTTP请求相关
-    banexg.OptUserAgent: "Mozilla/5.0",  // 自定义User-Agent
-    banexg.OptReqHeaders: map[string]string{  // 自定义请求头
-        "X-Custom": "value",
-    },
-    
-    // 市场类型设置
-    banexg.OptMarketType: banexg.MarketLinear,     // 设置默认市场类型:现货/合约等
-    banexg.OptContractType: banexg.MarketSwap,     // 设置合约类型:永续/交割
-    banexg.OptTimeInForce: banexg.TimeInForceGTC,  // 订单有效期类型
-    
-    // WebSocket相关
-    banexg.OptWsIntvs: map[string]int{  // WebSocket订阅间隔(毫秒)
-        "WatchOrderBooks": 100,  // 订阅订单簿的间隔
-    },
-    
-    // API重试设置
-    banexg.OptRetries: map[string]int{  // API调用重试次数
-        "FetchOrderBook": 3,     // 获取订单簿时重试3次
-        "FetchPositions": 2,     // 获取持仓时重试2次
-    },
-    
-    // API缓存设置
-    banexg.OptApiCaches: map[string]int{  // API结果缓存时间(秒)
-        "FetchMarkets": 3600,    // 市场信息缓存1小时
-    },
-    
-    // 手续费设置
-    banexg.OptFees: map[string]map[string]float64{
-        "linear": {              // U本位合约手续费
-            "maker": 0.0002,     // Maker费率
-            "taker": 0.0004,     // Taker费率
-        },
-        "inverse": {             // 币本位合约手续费
-            "maker": 0.0001,
-            "taker": 0.0005,
-        },
-    },
-    
-    // 调试选项
-    banexg.OptDebugWS: true,    // 打印WebSocket调试信息
-    banexg.OptDebugAPI: true,   // 打印API调试信息
-    
-    // 数据抓取、回放
-    banexg.OptDumpPath: "./ws_dump",      // WebSocket数据保存路径
-    banexg.OptDumpBatchSize: 1000,        // 每批次保存的消息数量
-    banexg.OptReplayPath: "./ws_replay",  // 回放数据路径
-}
-
-// 使用参数创建交易所实例
-exchange, err := bex.New("binance", options)
-if err != nil {
-    panic(err) 
-}
-```
-
-以上参数都是可选的,根据实际需要传入。一些重要说明:
-
-1. API密钥配置支持两种方式:
-   - 直接通过OptApiKey和OptApiSecret配置单个账户
-   - 通过OptAccCreds配置多个账户,并用OptAccName指定默认账户
-
-2. 市场类型(OptMarketType)可选值:
-   - MarketSpot: 现货
-   - MarketMargin: 保证金
-   - MarketLinear: U本位合约 
-   - MarketInverse: 币本位合约
-   - MarketOption: 期权
-
-3. 合约类型(OptContractType)可选值:
-   - MarketSwap: 永续合约
-   - MarketFuture: 交割合约
-
-4. 订单有效期(OptTimeInForce)可选值:
-   - TimeInForceGTC: 成交为止
-   - TimeInForceIOC: 立即成交或取消
-   - TimeInForceFOK: 全部成交或取消
-   - TimeInForceGTX: 无法成为挂单方就取消
-   - TimeInForceGTD: 指定时间前有效
-   - TimeInForcePO: 只做挂单方
-
-5. API缓存和重试次数可以针对不同接口单独设置
-
-6. 手续费可以针对不同市场类型设置不同费率
-```
-
-# 已支持的交易所
-| ID | 类型 | 市场 | 说明 |
-| --- | --- | --- | --- |
-| `binance` | 中心化 | 现货/杠杆/U本位/币本位/期权 | 功能最完整；支持 HMAC、RSA、Ed25519 密钥 |
-| `okx` | 中心化 | 现货/杠杆/永续/交割/期权 | 需 `Password`；区域站 `eea`/`us`；模拟盘 `OptEnv: "test"` |
-| `bybit` | 中心化 | 现货/线性/反向/期权（V5） | 演示环境 `demo`；多个区域站 |
-| `bitget` | 中心化 | 现货/U本位/USDC本位/币本位（API v2） | 需 `Password`；模拟盘 `OptEnv: "test"` |
-| `gate` | 中心化 | 现货/USDT永续/BTC币本位永续（APIv4） | 经典账户与统一账户；测试网 `OptEnv: "test"` |
-| `hyperliquid` | 链上DEX | 永续 `BTC/USDC:USDC`，现货 `PURR/USDC` | 钱包签名（EIP-712 / msgpack L1 动作）；测试网 `OptEnv: "test"` |
-| `china` | 本地模拟 | 中国期货 | 仅本地，无网络请求 |
-
-各交易所目录下有独立的 `readme.md`，说明品种格式、环境以及可通过 `params` 透传的交易所专有参数。
-
-```go
-exg, err := bex.New("hyperliquid", map[string]interface{}{
-    banexg.OptApiKey:    "0x你的账户地址",       // 账户（主钱包）地址
-    banexg.OptApiSecret: "0x签名私钥",           // 主钱包私钥或已授权的API/agent钱包私钥
+exg, err := bex.NewAs[banexg.TradingVenue]("binance", map[string]interface{}{
+	banexg.OptEnv:       "test", // 测试环境：使用测试网密钥
+	banexg.OptApiKey:    os.Getenv("API_KEY"),
+	banexg.OptApiSecret: os.Getenv("API_SECRET"),
 })
+if err != nil {
+	panic(err)
+}
+defer exg.Close()
+order, err := exg.CreateOrder("BTC/USDT", banexg.OdTypeLimit, banexg.OdSideBuy, 0.001, 50000,
+	map[string]interface{}{
+		banexg.ParamClientOrderId: "demo-1",
+		banexg.ParamPostOnly:      true,
+	})
+switch {
+case err == nil:
+	fmt.Println(order.ID, order.Status)
+case err.Code == errs.CodeExecutionUnknown:
+	// 订单可能已存在。不要重发，先查询。
+	open, qErr := exg.FetchOpenOrders("BTC/USDT", 0, 100, nil)
+	fmt.Println(open, qErr) // 不在挂单中不代表没成交：还要查 FetchOrders / 持仓
+default:
+	fmt.Println(err.Short())
+}
 ```
 
-# 设计：统一接口 + 交易所专有参数
-* 调用方只使用统一的品种（`BTC/USDT:USDT`）和统一类型（`Order`/`Position`/`Balances`/`MyTrade`），交易所细节封装在各适配器内。
-* 交易所专有参数通过 `params map[string]interface{}` 透传：统一键（`banexg.ParamClientOrderId`、`ParamReduceOnly`、`ParamPositionSide`、`ParamMarginMode` 等）由适配器映射，未被消费的键原样转发给交易所接口。
-* 只有部分交易所具备的能力做成**可选接口**，不放进 `BanExchange`，使用前先类型断言：
-
+### 发现场所及其选项
 ```go
-if s, ok := exg.(banexg.MarginModeSetter); ok { s.SetMarginMode("BTC/USDT:USDT", banexg.MarginIsolated, nil) }
-if f, ok := exg.(banexg.MyTradesFetcher); ok { trades, err := f.FetchMyTrades("BTC/USDT:USDT", since, 100, nil) }
-if oc, ok := exg.(banexg.OnchainExchange); ok { oc.TransferInternal("USDC", 100, "spot", "perp", nil) }
+// 可交易股票的场所；无需创建实例或凭证
+for _, e := range bex.Find[banexg.OrderTrader](banexg.AssetStock) {
+	fmt.Println(e.Name)
+}
+fmt.Println(bex.Supports[banexg.FundingFetcher]("hyperliquid"))
+
+info, err := bex.Describe("alpaca")
+if err != nil {
+	panic(err)
+}
+fmt.Println(info.Capabilities, info.Creds, info.TimeFrames)
+for _, o := range info.Options { // 该场所的构造选项
+	fmt.Println(o.Key, o.Doc)
+}
+for _, p := range info.Params[banexg.ApiCreateOrder] { // 该方法的额外参数
+	fmt.Println(p.Key, p.Doc)
+}
 ```
-| 接口 | 含义 | 已实现 |
+
+### 场所专属选项、参数与能力
+构造选项放在构造 map 中，单次调用的设置放在 `params` 中。只有部分场所具备的能力是独立接口，用类型断言获取。
+```go
+exg, err := bex.NewAs[banexg.TradingVenue]("alpaca", map[string]interface{}{
+	banexg.OptEnv:  "test",
+	banexg.OptFeed: "iex", // 见 Describe("alpaca")
+})
+if err != nil {
+	panic(err)
+}
+bars, err := exg.FetchOHLCV("AAPL.US", "1h", 0, 10, map[string]interface{}{banexg.ParamFeed: "iex"})
+fmt.Println(len(bars), err)
+
+if w, ok := exg.(banexg.OHLCVWatcher); ok {
+	ch, err := w.WatchOHLCVs([][2]string{{"AAPL.US", "1m"}}, nil)
+	if err == nil {
+		fmt.Println(<-ch)
+	}
+}
+if s, ok := exg.(banexg.MarginModeSetter); ok { // alpaca 为 false
+	_, err = s.SetMarginMode("BTC/USDT:USDT", banexg.MarginIsolated, nil)
+}
+```
+
+## 通用约定
+
+### 品种代码
+一律使用统一 symbol；`LoadMarkets` 列出全部品种，`GetMarket(symbol)` 返回精度和限制。
+
+| 资产 | 格式 | 示例 |
 | --- | --- | --- |
-| `MarginModeSetter` | 下单前切换全仓/逐仓 | binance、bybit、okx、bitget、gate、hyperliquid |
-| `MyTradesFetcher` | 历史成交（REST） | bitget、gate、hyperliquid |
-| `OnchainExchange` | 钱包地址、`ApproveAgent`、`TransferInternal`、`Withdraw`（钱包签名类交易所） | hyperliquid |
-| `OHLCVArchiveFetcher` 等 | 不可变历史归档数据 | binance |
+| 加密现货 | `BASE/QUOTE` | `BTC/USDT` |
+| 永续 | `BASE/QUOTE:SETTLE` | `BTC/USDT:USDT`（正向）、`BTC/USD:BTC`（反向） |
+| 交割合约 / 期权 | `...-YYMMDD[-STRIKE-C\|P]` | `BTC/USD:BTC-261225`、`BTC/USD:BTC-270129-105000-C` |
+| 股票 / ETF | `CODE.MARKET` | `AAPL.US`、`0700.HK`、`600519.SH`、`005930.KS`、`RELIANCE.NS` |
+| 场内期货 | 品种 + 合约月份 | `ES2612`（tradovate、databento）、`rb2701`（国内） |
+| 外汇 / CFD | `BASE/QUOTE` | `EUR/USD`、`XAU/USD` |
+| 债券 | CUSIP | `912810QX9`（利率历史用 FRED 序列号，如 `DGS10`） |
 
-`onchain` 包提供链上交易所共用的钱包原语：secp256k1 钱包、keccak256、EIP-712 类型化数据签名。
+### 凭证与环境
+* 选项：`OptApiKey`、`OptApiSecret`、`OptPassword`（passphrase）、`OptUID`（账户 ID）、`OptToken`（访问令牌）。某场所需要哪些见 `bex.Describe(name).Creds`（其中 `Secret` 对应 `OptApiSecret`）和 [docs/support.md](docs/support.md)。钱包签名的 DEX 用 `OptApiSecret` 传私钥。
+* 多账户：`OptAccCreds: map[string]map[string]interface{}{"a1": {"ApiKey": "..", "ApiSecret": ".."}}`，默认账户用 `OptAccName` 指定，单次调用用 `params[banexg.ParamAccount]`。
+* `OptNoTrade: true` 禁止交易类请求（只读账户）。
+* `OptEnv: "test"` 选择测试网 / 模拟盘 / demo。并非每个场所都有，没有的会直接报错：见 [docs/support.md](docs/support.md) 中的表格。
+* 其他常用选项：`OptProxy`、`OptMarketType`（`MarketSpot/MarketMargin/MarketLinear/MarketInverse/MarketOption`）、`OptContractType`（`MarketSwap/MarketFuture`）、`OptTimeInForce`、`OptFees`、`OptHttpTimeout`。
 
-# API列表
-```go
-// 加载市场信息
-LoadMarkets(reload bool, params map[string]interface{}) (MarketMap, *errs.Error)
-GetCurMarkets() MarketMap
-GetMarket(symbol string) (*Market, *errs.Error)
-MapMarket(rawID string, year int) (*Market, *errs.Error)
-FetchTicker(symbol string, params map[string]interface{}) (*Ticker, *errs.Error)
-FetchTickers(symbols []string, params map[string]interface{}) ([]*Ticker, *errs.Error)
-FetchTickerPrice(symbol string, params map[string]interface{}) (map[string]float64, *errs.Error)
-LoadLeverageBrackets(reload bool, params map[string]interface{}) *errs.Error
-GetLeverage(symbol string, notional float64, account string) (float64, float64)
-CheckSymbols(symbols ...string) ([]string, []string)
-Info() *ExgInfo
+### 订单
+* 类型：`market`、`limit`、`stop_market`、`stop_limit`、`take_profit_market`、`take_profit_limit`、`trailing_stop_market`（`banexg.OdType*`）；方向 `buy` / `sell`。没有场所支持全部类型。
+* `*_market` 类型忽略价格；`limit` 和 `*_limit` 必须给价格。只做 maker 用 `ParamPostOnly`，不是订单类型。
+* 股票、ETF、期货默认有效期为 `DAY`，其余为 `GTC`。
+* 场所无法表达的通用选项会返回错误，不会被静默丢弃。适配器不认识的参数通常原样发给场所。
 
-// 获取K线、订单簿、资金费率等
-FetchOHLCV(symbol, timeframe string, since int64, limit int, params map[string]interface{}) ([]*Kline, *errs.Error)
-FetchOrderBook(symbol string, limit int, params map[string]interface{}) (*OrderBook, *errs.Error)
-FetchLastPrices(symbols []string, params map[string]interface{}) ([]*LastPrice, *errs.Error)
-FetchFundingRate(symbol string, params map[string]interface{}) (*FundingRateCur, *errs.Error)
-FetchFundingRates(symbols []string, params map[string]interface{}) ([]*FundingRateCur, *errs.Error)
-FetchFundingRateHistory(symbol string, since int64, limit int, params map[string]interface{}) ([]*FundingRate, *errs.Error)
+| 参数（`banexg.Param...`） | 含义 |
+| --- | --- |
+| `ClientOrderId`、`TimeInForce`、`PostOnly`、`ReduceOnly` | 常用订单标志；客户端订单号格式因场所而异 |
+| `PositionSide`、`MarginMode`、`PositionId` | 双向持仓方向、全仓/逐仓、外汇/CFD 要平的持仓 |
+| `TriggerPrice`、`TriggerBy`、`TriggerDirection` | 触发单（`TriggerBy*`：last、mark、index 等） |
+| `StopLossPrice`、`TakeProfitPrice`、`StopLossDistance`、`TakeProfitDistance` | 止损止盈 |
+| `TrailingDistance`（价差）、`CallbackRate`（百分比）、`ActivationPrice` | 跟踪止损 |
+| `Cost`、`Slippage`（0.01 = 1%）、`PriceBound` | 按金额下市价单、价格保护 |
+| `GoodTillDate`（UTC 毫秒）、`Session` | 股票/期货的到期时间与交易时段 |
 
-// 鉴权：获取订单、余额、仓位
-FetchOrder(symbol, orderId string, params map[string]interface{}) (*Order, *errs.Error)
-FetchOrders(symbol string, since int64, limit int, params map[string]interface{}) ([]*Order, *errs.Error)
-FetchBalance(params map[string]interface{}) (*Balances, *errs.Error)
-FetchAccountPositions(symbols []string, params map[string]interface{}) ([]*Position, *errs.Error)
-FetchPositions(symbols []string, params map[string]interface{}) ([]*Position, *errs.Error)
-FetchOpenOrders(symbol string, since int64, limit int, params map[string]interface{}) ([]*Order, *errs.Error)
-FetchIncomeHistory(inType string, symbol string, since int64, limit int, params map[string]interface{}) ([]*Income, *errs.Error)
-// 鉴权：创建、修改、取消订单
-CreateOrder(symbol, odType, side string, amount, price float64, params map[string]interface{}) (*Order, *errs.Error)
-EditOrder(symbol, orderId, side string, amount, price float64, params map[string]interface{}) (*Order, *errs.Error)
-CancelOrder(id string, symbol string, params map[string]interface{}) (*Order, *errs.Error)
-// 设置、计算手续费；设置杠杆，计算维持保证金
-SetFees(fees map[string]map[string]float64)
-CalculateFee(symbol, odType, side string, amount float64, price float64, isMaker bool, params map[string]interface{}) (*Fee, *errs.Error)
-SetLeverage(leverage float64, symbol string, params map[string]interface{}) (map[string]interface{}, *errs.Error)
-CalcMaintMargin(symbol string, cost float64) (float64, *errs.Error)
-Call(method string, params map[string]interface{}) (*HttpRes, *errs.Error)
+`take_profit_*` 一定是止盈触发，`stop_*` 一定是止损触发。
 
-// websocket相关：订阅订单簿、K线、标记价格、交易流、余额、仓位、账户配置
-WatchOrderBooks(symbols []string, limit int, params map[string]interface{}) (chan *OrderBook, *errs.Error)
-UnWatchOrderBooks(symbols []string, params map[string]interface{}) *errs.Error
-WatchOHLCVs(jobs [][2]string, params map[string]interface{}) (chan *PairTFKline, *errs.Error)
-UnWatchOHLCVs(jobs [][2]string, params map[string]interface{}) *errs.Error
-WatchMarkPrices(symbols []string, params map[string]interface{}) (chan map[string]float64, *errs.Error)
-UnWatchMarkPrices(symbols []string, params map[string]interface{}) *errs.Error
-WatchTrades(symbols []string, params map[string]interface{}) (chan *Trade, *errs.Error)
-UnWatchTrades(symbols []string, params map[string]interface{}) *errs.Error
-WatchMyTrades(params map[string]interface{}) (chan *MyTrade, *errs.Error)
-WatchBalance(params map[string]interface{}) (chan *Balances, *errs.Error)
-WatchPositions(params map[string]interface{}) (chan []*Position, *errs.Error)
-WatchAccountConfig(params map[string]interface{}) (chan *AccountConfig, *errs.Error)
+### 错误处理
+调用返回 `*errs.Error`（成功时为 nil），按 `err.Code` 分支。请保持该类型：把 nil 的 `*errs.Error` 赋给 `error` 变量后，该变量不等于 nil。
 
-// websocket数据抓取、回放（用于回测）
-SetDump(path string) *errs.Error
-SetReplay(path string) *errs.Error
-GetReplayTo() int64
-ReplayOne() *errs.Error
-ReplayAll() *errs.Error
-SetOnWsChan(cb FuncOnWsChan)
+| 错误码（`errs.Code...`） | 含义 |
+| --- | --- |
+| `ExecutionUnknown` | 交易请求没有得到确认（超时、网络故障、5xx）。**不要盲目重发**，先查询订单和持仓。库不会自动重试。 |
+| `NotSupport`、`ParamInvalid`、`ParamRequired` | 场所不支持，或参数错误 |
+| `CredsRequired`、`Unauthorized`、`NoTrade` | 缺少或被拒的凭证、只读账户 |
+| `RateLimit`、`TemporarilyBanned` | 降低请求频率 |
+| `InsufficientFunds`、`InsufficientMargin`、`OrderRejected`、`OrderNotFound`、`PrecisionViolation` | 订单结果类 |
+| `SandboxNotSupport` | 没有对应的测试环境 |
 
-// 精度处理
-PrecAmount(m *Market, amount float64) (float64, *errs.Error)
-PrecPrice(m *Market, price float64) (float64, *errs.Error)
-PrecCost(m *Market, cost float64) (float64, *errs.Error)
-PrecFee(m *Market, fee float64) (float64, *errs.Error)
+下单前用 `PrecPrice` / `PrecAmount` 取整。场所原始字段在各结果的 `Info` 中（`Info.Get("key")`、`Info.Map()`、`Info.Raw()`）。
 
-// 其他
-HasApi(key, market string) bool
-SetOnHost(cb func(n string) string)
-PriceOnePip(symbol string) (float64, *errs.Error)
-IsContract(marketType string) bool
-MilliSeconds() int64
+## 更多
+* [docs/support.md](docs/support.md)：支持矩阵；`exchanges/<name>/`：各场所说明（品种、参数、限制）
+* [docs/execution.md](docs/execution.md)：可选的实盘执行核验
+* [docs/contribute.md](docs/contribute.md)：参与贡献；[docs/exg_roadmap.md](docs/exg_roadmap.md)：路线图
 
-GetAccount(id string) (*Account, *errs.Error)
-SetMarketType(marketType, contractType string) *errs.Error
-GetExg() *Exchange
-Close() *errs.Error
-```
-
-# 注意
-### 使用`Options`而不是直接字段赋值来初始化交易所对象 
-交易所对象被初始化时，一些如int的简单类型字段会有类型默认值，在`Init`方法进行设置时，无法区分当前值是用户设置的值还是默认值。
-所以所有需要外部传入的配置应通过`Options`传入，然后在`Init`中读取`Options`并设置到对应字段上。
-
-### 市场类型MarketType
-<table>
-<tr>
-    <th rowspan="2"></th>
-    <th rowspan="2">Spot</th>
-    <th rowspan="2">Margin</th>
-    <th colspan="2">Contract Linear</th>
-    <th colspan="2">Contract Inverse</th>
-    <th colspan="2">Option</th>
-</tr>
-<tr>
-    <th>Swap Linear</th>
-    <th>future Linear</th>
-    <th>swap Inverse</th>
-    <th>future Inverse</th>
-    <th>option linear</th>
-    <th>option inverse</th>
-</tr>
-<tr>
-    <td>Desc</td>
-    <td>现货</td>
-    <td>保证金</td>
-    <td>U本位永续</td>
-    <td>U本位到期</td>
-    <td>币本位永续</td>
-    <td>币本位到期</td>
-    <td>U本位期权</td>
-    <td>币本位期权</td>
-</tr>
-</table>
-
-### 原始数据字典返回
-可通过`Info`访问交易所返回的原始数据，类型是`map[string]interface{}`或`[]map[string]interface{}`。
-
-包含的类型：Currency, ChainNetwork, Market, Ticker, Balances, Position, Order, Trade, MyTrade, FundingRate, FundingRateCur, LastPrice
-
-### 常见参数命名调整
-**`MarketType`**  
-当前交易所的默认市场类型。可在初始化时传入`OptMarketType`设置，也可随时设置交易所的`MarketType`属性。  
-有效值：`MarketSpot/MarketMargin/MarketLinear/MarketInverse/MarketOption`  
-
-**`ContractType`**  
-当前交易所合约类型，可选值`swap`永续合约，`future`有到期日的合约。  
-可在初始化时传入`OptContractType`设置，也可初始化后设置交易所的`ContractType`属性。  
-
-### 死锁检测
-此项目默认使用了[go-deadlock](https://github.com/sasha-s/go-deadlock)库，用于检测死锁。  
-这可能会在高频调用一些方法时，将运行速度减慢十多倍，您可通过`deadlock.Opts.Disable = true`来禁用。
-
-# 联系我
+## 联系方式
 邮箱：`anyongjin163@163.com`  
-微信：`phiilo_null`  
+微信：`phiilo_null`

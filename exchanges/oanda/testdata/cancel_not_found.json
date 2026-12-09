@@ -1,0 +1,1 @@
+{"errorCode":"ORDER_DOESNT_EXIST","errorMessage":"The Order specified does not exist","lastTransactionID":"7004","orderCancelRejectTransaction":{"id":"7004","type":"ORDER_CANCEL_REJECT","orderID":"9999","rejectReason":"ORDER_DOESNT_EXIST"}}

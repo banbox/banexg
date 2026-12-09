@@ -1,0 +1,30 @@
+[
+ {
+  "symbol": "BTC-261225-85000-C",
+  "markPrice": "7.23",
+  "bidIV": "-1.0",
+  "askIV": "1.07698739",
+  "markIV": "0.974",
+  "delta": "0.00264807",
+  "theta": "-2.59093289",
+  "gamma": "0.00000077",
+  "vega": "0.81215441",
+  "highPriceLimit": "750",
+  "lowPriceLimit": "5",
+  "riskFreeInterest": "0.0301"
+ },
+ {
+  "symbol": "BTC-261225-85000-P",
+  "markPrice": "38401.005",
+  "bidIV": "0.00000060",
+  "askIV": "1.4251709",
+  "markIV": "0.974",
+  "delta": "-0.99735193",
+  "theta": "-1.85784621",
+  "gamma": "0.00000108",
+  "vega": "0.81215441",
+  "highPriceLimit": "69120",
+  "lowPriceLimit": "7685",
+  "riskFreeInterest": "0.0301"
+ }
+]

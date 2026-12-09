@@ -1,0 +1,253 @@
+{
+ "__count": 8,
+ "__nextPoll": "https://gateway.saxobank.com:443/sim/openapi/cs/v1/audit/orderactivities?clientkey=FAKE&$skiptoken=1",
+ "Data": [
+  {
+   "AccountId": "1000001",
+   "ActivityTime": "2026-12-08T13:27:55.268000Z",
+   "Amount": 1000.0,
+   "AssetType": "FxSpot",
+   "BuySell": "Buy",
+   "ClientId": "1000001",
+   "CorrelationKey": "cd4978ec-a728-491f-a5be-4e8460f44ef8",
+   "DisplayAndFormat": {
+    "Currency": "USD",
+    "Decimals": 4,
+    "Description": "Euro/US Dollar",
+    "Format": "AllowDecimalPips",
+    "OrderDecimals": 4,
+    "Symbol": "EURUSD"
+   },
+   "Duration": {
+    "DurationType": "GoodTillCancel"
+   },
+   "HandledBy": "1000001",
+   "LogId": "258254561",
+   "OrderId": "5042339465",
+   "OrderRelation": "StandAlone",
+   "OrderType": "Limit",
+   "Price": 0.9,
+   "RelatedOrders": [],
+   "Status": "Cancelled",
+   "SubStatus": "Confirmed",
+   "Uic": 21,
+   "UserId": "1000001"
+  },
+  {
+   "AccountId": "1000001",
+   "ActivityTime": "2026-12-08T13:32:09.867000Z",
+   "Amount": 500.0,
+   "AssetType": "FxSpot",
+   "BuySell": "Buy",
+   "ClientId": "1000001",
+   "CorrelationKey": "e1adbe45-9dbc-4809-9fde-6e5a2f39dc23",
+   "DisplayAndFormat": {
+    "Currency": "USD",
+    "Decimals": 4,
+    "Description": "Euro/US Dollar",
+    "Format": "AllowDecimalPips",
+    "OrderDecimals": 4,
+    "Symbol": "EURUSD"
+   },
+   "Duration": {
+    "DurationType": "GoodTillCancel"
+   },
+   "HandledBy": "1000001",
+   "LogId": "258254889",
+   "OrderId": "5042339515",
+   "OrderRelation": "StandAlone",
+   "OrderType": "Limit",
+   "Price": 0.9,
+   "RelatedOrders": [],
+   "Status": "Placed",
+   "SubStatus": "Rejected",
+   "Uic": 21,
+   "UserId": "1000001"
+  },
+  {
+   "AccountId": "1000001",
+   "ActivityTime": "2026-12-08T13:34:37.091000Z",
+   "Amount": 1.5,
+   "AssetType": "Stock",
+   "BuySell": "Buy",
+   "ClientId": "1000001",
+   "CorrelationKey": "b11aa44c-6c0e-4005-8f65-db8699f2a7a4",
+   "DisplayAndFormat": {
+    "Currency": "USD",
+    "Decimals": 2,
+    "Description": "Apple Inc.",
+    "OrderDecimals": 2,
+    "Symbol": "AAPL:xnas"
+   },
+   "Duration": {
+    "DurationType": "DayOrder"
+   },
+   "HandledBy": "1000001",
+   "LogId": "258255119",
+   "OrderId": "5042339580",
+   "OrderRelation": "StandAlone",
+   "OrderType": "Market",
+   "RelatedOrders": [],
+   "Status": "Placed",
+   "SubStatus": "Rejected",
+   "Uic": 211,
+   "UserId": "1000001"
+  },
+  {
+   "AccountId": "1000001",
+   "ActivityTime": "2026-12-08T13:34:41.580000Z",
+   "Amount": 1.0,
+   "AssetType": "Stock",
+   "BuySell": "Buy",
+   "ClientId": "1000001",
+   "CorrelationKey": "0ff8e9d6-79cc-448f-9486-f4ba2a3a59b8",
+   "DisplayAndFormat": {
+    "Currency": "USD",
+    "Decimals": 2,
+    "Description": "Apple Inc.",
+    "OrderDecimals": 2,
+    "Symbol": "AAPL:xnas"
+   },
+   "Duration": {
+    "DurationType": "DayOrder"
+   },
+   "HandledBy": "1000001",
+   "LogId": "258255123",
+   "OrderId": "5042339579",
+   "OrderRelation": "StandAlone",
+   "OrderType": "Market",
+   "RelatedOrders": [],
+   "Status": "Cancelled",
+   "SubStatus": "Confirmed",
+   "Uic": 211,
+   "UserId": "1000001"
+  },
+  {
+   "AccountId": "1000001",
+   "ActivityTime": "2026-12-08T13:35:47.985000Z",
+   "Amount": 1000.0,
+   "AssetType": "FxSpot",
+   "AveragePrice": 1.08494,
+   "BuySell": "Buy",
+   "ClientId": "1000001",
+   "CorrelationKey": "f3804384-62a5-4c0b-81dc-d3496b2a41ad",
+   "DisplayAndFormat": {
+    "Currency": "USD",
+    "Decimals": 4,
+    "Description": "Euro/US Dollar",
+    "Format": "AllowDecimalPips",
+    "OrderDecimals": 4,
+    "Symbol": "EURUSD"
+   },
+   "Duration": {
+    "DurationType": "DayOrder"
+   },
+   "ExecutionPrice": 1.08494,
+   "FillAmount": 1000.0,
+   "FilledAmount": 1000.0,
+   "HandledBy": "1000001",
+   "LogId": "258255202",
+   "OrderId": "5042339583",
+   "OrderRelation": "StandAlone",
+   "OrderType": "Market",
+   "PositionId": "5028435993",
+   "RelatedOrders": [],
+   "Status": "FinalFill",
+   "SubStatus": "Confirmed",
+   "Uic": 21,
+   "UserId": "1000001"
+  },
+  {
+   "AccountId": "1000001",
+   "ActivityTime": "2026-12-08T13:36:11.741000Z",
+   "Amount": 1000.0,
+   "AssetType": "FxSpot",
+   "BuySell": "Sell",
+   "ClientId": "1000001",
+   "CorrelationKey": "d7bddb89-9415-4df4-a650-e9d2daa096ca",
+   "DisplayAndFormat": {
+    "Currency": "USD",
+    "Decimals": 4,
+    "Description": "Euro/US Dollar",
+    "Format": "AllowDecimalPips",
+    "OrderDecimals": 4,
+    "Symbol": "EURUSD"
+   },
+   "Duration": {
+    "DurationType": "GoodTillCancel"
+   },
+   "HandledBy": "1000001",
+   "LogId": "258255225",
+   "OrderId": "5042339584",
+   "OrderRelation": "StandAlone",
+   "OrderType": "Stop",
+   "Price": 1.07478,
+   "RelatedOrders": [],
+   "Status": "Cancelled",
+   "SubStatus": "Confirmed",
+   "Uic": 21,
+   "UserId": "1000001"
+  },
+  {
+   "AccountId": "1000001",
+   "ActivityTime": "2026-12-08T13:36:12.743000Z",
+   "Amount": 1000.0,
+   "AssetType": "FxSpot",
+   "BuySell": "Sell",
+   "ClientId": "1000001",
+   "CorrelationKey": "6f852cec-ee08-44ab-8f9a-1e1e2a311944",
+   "DisplayAndFormat": {
+    "Currency": "USD",
+    "Decimals": 4,
+    "Description": "Euro/US Dollar",
+    "Format": "AllowDecimalPips",
+    "OrderDecimals": 4,
+    "Symbol": "EURUSD"
+   },
+   "Duration": {
+    "DurationType": "GoodTillCancel"
+   },
+   "HandledBy": "1000001",
+   "LogId": "258255226",
+   "OrderId": "5042339585",
+   "OrderRelation": "StandAlone",
+   "OrderType": "StopLimit",
+   "Price": 1.07478,
+   "RelatedOrders": [],
+   "Status": "Cancelled",
+   "StopLimitPrice": 1.07328,
+   "SubStatus": "Confirmed",
+   "Uic": 21,
+   "UserId": "1000001"
+  },
+  {
+   "AccountId": "1000001",
+   "ActivityTime": "2026-12-08T13:46:29.775000Z",
+   "Amount": 1.0,
+   "AssetType": "Stock",
+   "BuySell": "Buy",
+   "ClientId": "1000001",
+   "CorrelationKey": "3ad1a955-a40a-4b92-a292-5d30763b2644",
+   "DisplayAndFormat": {
+    "Currency": "USD",
+    "Decimals": 2,
+    "Description": "Apple Inc.",
+    "OrderDecimals": 2,
+    "Symbol": "AAPL:xnas"
+   },
+   "Duration": {
+    "DurationType": "DayOrder"
+   },
+   "HandledBy": "1000001",
+   "LogId": "258255656",
+   "OrderId": "5042339865",
+   "OrderRelation": "StandAlone",
+   "OrderType": "Market",
+   "RelatedOrders": [],
+   "Status": "Placed",
+   "SubStatus": "Confirmed",
+   "Uic": 211,
+   "UserId": "1000001"
+  }
+ ]
+}

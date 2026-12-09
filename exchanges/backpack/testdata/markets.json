@@ -1,0 +1,357 @@
+[
+ {
+  "baseSymbol": "SOL",
+  "createdAt": "2025-01-21T06:34:54.691858",
+  "filters": {
+   "price": {
+    "borrowEntryFeeMaxMultiplier": "1.01",
+    "borrowEntryFeeMinMultiplier": "0.99",
+    "discoveryBoundBand": null,
+    "marketOrderMaxSpreadMultiplier": "1.03",
+    "maxImpactMultiplier": "1.01",
+    "maxMultiplier": "2",
+    "maxPrice": null,
+    "maxPriceUpdateMultiplier": "1.005",
+    "meanMarkPriceBand": {
+     "indexMaxMultiplier": "1.01",
+     "indexMinMultiplier": "0.99",
+     "maxMultiplier": "1.1",
+     "minMultiplier": "0.9"
+    },
+    "meanPremiumBand": null,
+    "minImpactMultiplier": "0.99",
+    "minMultiplier": "0.25",
+    "minPrice": "0.01",
+    "minPriceUpdateMultiplier": "0.995",
+    "tickSize": "0.01"
+   },
+   "quantity": {
+    "maxQuantity": null,
+    "minQuantity": "0.01",
+    "stepSize": "0.01"
+   }
+  },
+  "fundingInterval": null,
+  "fundingRateLowerBound": null,
+  "fundingRateUpperBound": null,
+  "imfFunction": null,
+  "marketType": "SPOT",
+  "mmfFunction": null,
+  "openInterestLimit": "0",
+  "orderBookState": "Open",
+  "positionLimitWeight": null,
+  "quoteSymbol": "USDC",
+  "rwaMarketType": null,
+  "symbol": "SOL_USDC",
+  "visible": true
+ },
+ {
+  "baseSymbol": "BTC",
+  "createdAt": "2025-01-21T06:34:54.691858",
+  "filters": {
+   "price": {
+    "borrowEntryFeeMaxMultiplier": "1.01",
+    "borrowEntryFeeMinMultiplier": "0.99",
+    "discoveryBoundBand": null,
+    "marketOrderMaxSpreadMultiplier": "1.03",
+    "maxImpactMultiplier": "1.01",
+    "maxMultiplier": "2",
+    "maxPrice": null,
+    "maxPriceUpdateMultiplier": "1.005",
+    "meanMarkPriceBand": {
+     "indexMaxMultiplier": "1.01",
+     "indexMinMultiplier": "0.99",
+     "maxMultiplier": "1.05",
+     "minMultiplier": "0.95"
+    },
+    "meanPremiumBand": null,
+    "minImpactMultiplier": "0.99",
+    "minMultiplier": "0.25",
+    "minPrice": "0.1",
+    "minPriceUpdateMultiplier": "0.995",
+    "tickSize": "0.1"
+   },
+   "quantity": {
+    "maxQuantity": null,
+    "minQuantity": "0.00001",
+    "stepSize": "0.00001"
+   }
+  },
+  "fundingInterval": 28800000,
+  "fundingRateLowerBound": null,
+  "fundingRateUpperBound": null,
+  "imfFunction": null,
+  "marketType": "SPOT",
+  "mmfFunction": null,
+  "openInterestLimit": "0",
+  "orderBookState": "Open",
+  "positionLimitWeight": null,
+  "quoteSymbol": "USDC",
+  "rwaMarketType": null,
+  "symbol": "BTC_USDC",
+  "visible": true
+ },
+ {
+  "baseSymbol": "ETH",
+  "createdAt": "2025-01-21T06:34:54.691858",
+  "filters": {
+   "price": {
+    "borrowEntryFeeMaxMultiplier": "1.01",
+    "borrowEntryFeeMinMultiplier": "0.99",
+    "discoveryBoundBand": null,
+    "marketOrderMaxSpreadMultiplier": "1.03",
+    "maxImpactMultiplier": "1.01",
+    "maxMultiplier": "2",
+    "maxPrice": null,
+    "maxPriceUpdateMultiplier": "1.005",
+    "meanMarkPriceBand": {
+     "indexMaxMultiplier": "1.01",
+     "indexMinMultiplier": "0.99",
+     "maxMultiplier": "1.075",
+     "minMultiplier": "0.925"
+    },
+    "meanPremiumBand": null,
+    "minImpactMultiplier": "0.99",
+    "minMultiplier": "0.25",
+    "minPrice": "0.01",
+    "minPriceUpdateMultiplier": "0.995",
+    "tickSize": "0.01"
+   },
+   "quantity": {
+    "maxQuantity": null,
+    "minQuantity": "0.0001",
+    "stepSize": "0.0001"
+   }
+  },
+  "fundingInterval": null,
+  "fundingRateLowerBound": null,
+  "fundingRateUpperBound": null,
+  "imfFunction": null,
+  "marketType": "SPOT",
+  "mmfFunction": null,
+  "openInterestLimit": "0",
+  "orderBookState": "Open",
+  "positionLimitWeight": null,
+  "quoteSymbol": "USDC",
+  "rwaMarketType": null,
+  "symbol": "ETH_USDC",
+  "visible": true
+ },
+ {
+  "baseSymbol": "SOL",
+  "createdAt": "2025-01-21T06:34:54.691858",
+  "filters": {
+   "price": {
+    "borrowEntryFeeMaxMultiplier": null,
+    "borrowEntryFeeMinMultiplier": null,
+    "discoveryBoundBand": null,
+    "marketOrderMaxSpreadMultiplier": "1.03",
+    "maxImpactMultiplier": "1.01",
+    "maxMultiplier": "2",
+    "maxPrice": "1000",
+    "maxPriceUpdateMultiplier": "1.005",
+    "meanMarkPriceBand": {
+     "indexMaxMultiplier": "1.01",
+     "indexMinMultiplier": "0.99",
+     "maxMultiplier": "1.1",
+     "minMultiplier": "0.9"
+    },
+    "meanPremiumBand": {
+     "tolerancePct": "0.05"
+    },
+    "minImpactMultiplier": "0.99",
+    "minMultiplier": "0.25",
+    "minPrice": "0.01",
+    "minPriceUpdateMultiplier": "0.995",
+    "tickSize": "0.01"
+   },
+   "quantity": {
+    "maxQuantity": null,
+    "minQuantity": "0.01",
+    "stepSize": "0.01"
+   }
+  },
+  "fundingInterval": 3600000,
+  "fundingRateLowerBound": "-100",
+  "fundingRateUpperBound": "100",
+  "imfFunction": {
+   "base": "0.02",
+   "factor": "0.000075",
+   "type": "sqrt"
+  },
+  "marketType": "PERP",
+  "mmfFunction": {
+   "base": "0.0135",
+   "factor": "0.0000375",
+   "type": "sqrt"
+  },
+  "openInterestLimit": "4000000",
+  "orderBookState": "Open",
+  "positionLimitWeight": "1",
+  "quoteSymbol": "USDC",
+  "rwaMarketType": null,
+  "symbol": "SOL_USDC_PERP",
+  "visible": true
+ },
+ {
+  "baseSymbol": "BTC",
+  "createdAt": "2025-01-21T06:34:54.691858",
+  "filters": {
+   "price": {
+    "borrowEntryFeeMaxMultiplier": null,
+    "borrowEntryFeeMinMultiplier": null,
+    "discoveryBoundBand": null,
+    "marketOrderMaxSpreadMultiplier": "1.03",
+    "maxImpactMultiplier": "1.01",
+    "maxMultiplier": "2",
+    "maxPrice": "1000000",
+    "maxPriceUpdateMultiplier": "1.005",
+    "meanMarkPriceBand": {
+     "indexMaxMultiplier": "1.01",
+     "indexMinMultiplier": "0.99",
+     "maxMultiplier": "1.05",
+     "minMultiplier": "0.95"
+    },
+    "meanPremiumBand": {
+     "tolerancePct": "0.05"
+    },
+    "minImpactMultiplier": "0.99",
+    "minMultiplier": "0.25",
+    "minPrice": "0.1",
+    "minPriceUpdateMultiplier": "0.995",
+    "tickSize": "0.1"
+   },
+   "quantity": {
+    "maxQuantity": null,
+    "minQuantity": "0.00001",
+    "stepSize": "0.00001"
+   }
+  },
+  "fundingInterval": 3600000,
+  "fundingRateLowerBound": "-100",
+  "fundingRateUpperBound": "100",
+  "imfFunction": {
+   "base": "0.01333333",
+   "factor": "0.00002494",
+   "type": "sqrt"
+  },
+  "marketType": "PERP",
+  "mmfFunction": {
+   "base": "0.00666667",
+   "factor": "0.00001496",
+   "type": "sqrt"
+  },
+  "openInterestLimit": "4000",
+  "orderBookState": "Open",
+  "positionLimitWeight": "1",
+  "quoteSymbol": "USDC",
+  "rwaMarketType": null,
+  "symbol": "BTC_USDC_PERP",
+  "visible": true
+ },
+ {
+  "baseSymbol": "MU.US",
+  "createdAt": "2026-06-22T10:24:54.943878",
+  "filters": {
+   "price": {
+    "borrowEntryFeeMaxMultiplier": "1.01",
+    "borrowEntryFeeMinMultiplier": "0.99",
+    "discoveryBoundBand": null,
+    "marketOrderMaxSpreadMultiplier": "1.05",
+    "maxImpactMultiplier": "1.01",
+    "maxMultiplier": "2",
+    "maxPrice": "10000",
+    "maxPriceUpdateMultiplier": "1.01",
+    "meanMarkPriceBand": {
+     "indexMaxMultiplier": "1.01",
+     "indexMinMultiplier": "0.99",
+     "maxMultiplier": "1.05",
+     "minMultiplier": "0.95"
+    },
+    "meanPremiumBand": null,
+    "minImpactMultiplier": "0.99",
+    "minMultiplier": "0.25",
+    "minPrice": "0.01",
+    "minPriceUpdateMultiplier": "0.99",
+    "tickSize": "0.01"
+   },
+   "quantity": {
+    "maxQuantity": null,
+    "minQuantity": "0.01",
+    "stepSize": "0.01"
+   }
+  },
+  "fundingInterval": null,
+  "fundingRateLowerBound": null,
+  "fundingRateUpperBound": null,
+  "imfFunction": null,
+  "marketType": "SPOT",
+  "mmfFunction": null,
+  "openInterestLimit": null,
+  "orderBookState": "Open",
+  "positionLimitWeight": null,
+  "quoteSymbol": "USDC",
+  "rwaMarketType": "STOCK",
+  "symbol": "MU.US_USDC",
+  "visible": true
+ },
+ {
+  "baseSymbol": "MU.US",
+  "createdAt": "2026-08-21T03:42:47.504308",
+  "filters": {
+   "price": {
+    "borrowEntryFeeMaxMultiplier": null,
+    "borrowEntryFeeMinMultiplier": null,
+    "discoveryBoundBand": {
+     "maxMultiplier": "1.15",
+     "minMultiplier": "0.85"
+    },
+    "marketOrderMaxSpreadMultiplier": "1.05",
+    "maxImpactMultiplier": "1.01",
+    "maxMultiplier": "2",
+    "maxPrice": "5000",
+    "maxPriceUpdateMultiplier": "1.01",
+    "meanMarkPriceBand": {
+     "indexMaxMultiplier": "1.01",
+     "indexMinMultiplier": "0.99",
+     "maxMultiplier": "1.05",
+     "minMultiplier": "0.95"
+    },
+    "meanPremiumBand": {
+     "tolerancePct": "0.05"
+    },
+    "minImpactMultiplier": "0.99",
+    "minMultiplier": "0.25",
+    "minPrice": "0.01",
+    "minPriceUpdateMultiplier": "0.99",
+    "tickSize": "0.01"
+   },
+   "quantity": {
+    "maxQuantity": null,
+    "minQuantity": "0.001",
+    "stepSize": "0.001"
+   }
+  },
+  "fundingInterval": 3600000,
+  "fundingRateLowerBound": "-150",
+  "fundingRateUpperBound": "150",
+  "imfFunction": {
+   "base": "0.1",
+   "factor": "0.0006",
+   "type": "sqrt"
+  },
+  "marketType": "PERP",
+  "mmfFunction": {
+   "base": "0.05",
+   "factor": "0.00036",
+   "type": "sqrt"
+  },
+  "openInterestLimit": "42000",
+  "orderBookState": "Open",
+  "positionLimitWeight": "20",
+  "quoteSymbol": "USDC",
+  "rwaMarketType": "STOCK",
+  "symbol": "MU.US_USDC_PERP",
+  "visible": true
+ }
+]

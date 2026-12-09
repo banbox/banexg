@@ -1,0 +1,22 @@
+{
+  "count": 1,
+  "next_url": "https://api.polygon.io/v3/reference/tickers?cursor=YWN0aXZlPXRydWUmZGF0ZT0yMDIxLTA0LTI1JmxpbWl0PTEmb3JkZXI9YXNjJnBhZ2VfbWFya2VyPUElN0M5YWRjMjY0ZTgyM2E1ZjBiOGUyNDc5YmZiOGE1YmYwNDVkYzU0YjgwMDcyMWE2YmI1ZjBjMjQwMjU4MjFmNGZiJnNvcnQ9dGlja2Vy",
+  "request_id": "e70013d92930de90e089dc8fa098888e",
+  "results": [
+    {
+      "active": true,
+      "cik": "0001090872",
+      "composite_figi": "BBG000BWQYZ5",
+      "currency_name": "usd",
+      "last_updated_utc": "2021-04-25T00:00:00Z",
+      "locale": "us",
+      "market": "stocks",
+      "name": "Agilent Technologies Inc.",
+      "primary_exchange": "XNYS",
+      "share_class_figi": "BBG001SCTQY4",
+      "ticker": "A",
+      "type": "CS"
+    }
+  ],
+  "status": "OK"
+}

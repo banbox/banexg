@@ -1,0 +1,2 @@
+[{"clientId":null,"fee":"0.0015","feeSymbol":"USDC","isMaker":false,"orderId":"111","price":"150","quantity":"0.2","side":"Bid","symbol":"SOL_USDC_PERP","systemOrderType":null,"timestamp":"2026-12-07T10:00:00.250","tradeId":9001},
+{"clientId":"7","fee":"0.0010","feeSymbol":"USDC","isMaker":true,"orderId":"111","price":"151","quantity":"0.3","side":"Bid","symbol":"SOL_USDC_PERP","systemOrderType":null,"timestamp":"2026-12-07T10:00:05","tradeId":9002}]

@@ -1,0 +1,148 @@
+{
+ "result": [
+  {
+   "instrument": "AAPL_USDT_Perp",
+   "instrument_hash": "0x037701",
+   "base": "AAPL",
+   "quote": "USDT",
+   "kind": "PERPETUAL",
+   "venues": [
+    "ORDERBOOK",
+    "RFQ"
+   ],
+   "settlement_period": "PERPETUAL",
+   "base_decimals": 9,
+   "quote_decimals": 6,
+   "tick_size": "0.01",
+   "min_size": "0.01",
+   "create_time": "1796634262757368019",
+   "max_position_size": "15375.0",
+   "funding_interval_hours": 8,
+   "adjusted_funding_rate_cap": "2.0",
+   "adjusted_funding_rate_floor": "-2.0",
+   "min_notional": "5.0",
+   "asset_class": "EQUITY",
+   "status": "ACTIVE"
+  },
+  {
+   "instrument": "BTC_USDT_Perp",
+   "instrument_hash": "0x030501",
+   "base": "BTC",
+   "quote": "USDT",
+   "kind": "PERPETUAL",
+   "venues": [
+    "ORDERBOOK",
+    "RFQ"
+   ],
+   "settlement_period": "PERPETUAL",
+   "base_decimals": 9,
+   "quote_decimals": 6,
+   "tick_size": "0.1",
+   "min_size": "0.001",
+   "create_time": "1796634262757404610",
+   "max_position_size": "1000.0",
+   "funding_interval_hours": 8,
+   "adjusted_funding_rate_cap": "0.3",
+   "adjusted_funding_rate_floor": "-0.3",
+   "min_notional": "100.0",
+   "asset_class": "CRYPTO",
+   "status": "ACTIVE"
+  },
+  {
+   "instrument": "ETH_USDT_Perp",
+   "instrument_hash": "0x030401",
+   "base": "ETH",
+   "quote": "USDT",
+   "kind": "PERPETUAL",
+   "venues": [
+    "ORDERBOOK",
+    "RFQ"
+   ],
+   "settlement_period": "PERPETUAL",
+   "base_decimals": 9,
+   "quote_decimals": 6,
+   "tick_size": "0.01",
+   "min_size": "0.001",
+   "create_time": "1796634262757427331",
+   "max_position_size": "30000.0",
+   "funding_interval_hours": 8,
+   "adjusted_funding_rate_cap": "0.3",
+   "adjusted_funding_rate_floor": "-0.3",
+   "min_notional": "20.0",
+   "asset_class": "CRYPTO",
+   "status": "ACTIVE"
+  },
+  {
+   "instrument": "XAU_USDT_Perp",
+   "instrument_hash": "0x035e01",
+   "base": "XAU",
+   "quote": "USDT",
+   "kind": "PERPETUAL",
+   "venues": [
+    "ORDERBOOK",
+    "RFQ"
+   ],
+   "settlement_period": "PERPETUAL",
+   "base_decimals": 9,
+   "quote_decimals": 6,
+   "tick_size": "0.01",
+   "min_size": "0.001",
+   "create_time": "1796634262757530367",
+   "max_position_size": "18500.0",
+   "funding_interval_hours": 4,
+   "adjusted_funding_rate_cap": "0.5",
+   "adjusted_funding_rate_floor": "-0.5",
+   "min_notional": "5.0",
+   "asset_class": "COMMODITY",
+   "status": "ACTIVE"
+  },
+  {
+   "instrument": "OLD_USDT_Perp",
+   "instrument_hash": "0x030501",
+   "base": "OLD",
+   "quote": "USDT",
+   "kind": "PERPETUAL",
+   "venues": [
+    "ORDERBOOK",
+    "RFQ"
+   ],
+   "settlement_period": "PERPETUAL",
+   "base_decimals": 9,
+   "quote_decimals": 6,
+   "tick_size": "0.1",
+   "min_size": "0.001",
+   "create_time": "1796634262757404610",
+   "max_position_size": "1000.0",
+   "funding_interval_hours": 8,
+   "adjusted_funding_rate_cap": "0.3",
+   "adjusted_funding_rate_floor": "-0.3",
+   "min_notional": "100.0",
+   "asset_class": "CRYPTO",
+   "status": "REDUCE_ONLY"
+  },
+  {
+   "instrument": "BTC_USDT_Fut_20Oct23",
+   "instrument_hash": "0x037701",
+   "base": "AAPL",
+   "quote": "USDT",
+   "kind": "FUTURE",
+   "venues": [
+    "ORDERBOOK",
+    "RFQ"
+   ],
+   "settlement_period": "PERPETUAL",
+   "base_decimals": 9,
+   "quote_decimals": 6,
+   "tick_size": "0.01",
+   "min_size": "0.01",
+   "create_time": "1796634262757368019",
+   "max_position_size": "15375.0",
+   "funding_interval_hours": 8,
+   "adjusted_funding_rate_cap": "2.0",
+   "adjusted_funding_rate_floor": "-2.0",
+   "min_notional": "5.0",
+   "asset_class": "EQUITY",
+   "status": "ACTIVE"
+  }
+ ]
+}

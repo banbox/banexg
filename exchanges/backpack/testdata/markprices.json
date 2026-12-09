@@ -1,0 +1,16 @@
+[
+ {
+  "fundingRate": "-0.0000365284387326416267035081",
+  "indexPrice": "59.58926789",
+  "markPrice": "59.53",
+  "nextFundingTimestamp": 1796706000000,
+  "symbol": "SOL_USDC_PERP"
+ },
+ {
+  "fundingRate": "-0.0000077214443607328578877704",
+  "indexPrice": "47205.3920606",
+  "markPrice": "47178",
+  "nextFundingTimestamp": 1796706000000,
+  "symbol": "BTC_USDC_PERP"
+ }
+]

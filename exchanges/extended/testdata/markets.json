@@ -1,0 +1,445 @@
+{
+ "status": "OK",
+ "data": [
+  {
+   "name": "ENA-USD",
+   "type": "PERPETUAL",
+   "uiName": "ENA-USD",
+   "category": "Crypto",
+   "subCategory": "DeFi",
+   "assetName": "ENA",
+   "assetPrecision": 0,
+   "collateralAssetName": "USD",
+   "collateralAssetPrecision": 6,
+   "description": "Ethena",
+   "active": true,
+   "isRfq": false,
+   "isOffHours": false,
+   "status": "ACTIVE",
+   "tradingHours": "CONTINUOUS",
+   "marketStats": {
+    "dailyVolume": "5334612.886800",
+    "dailyVolumeBase": "58850100",
+    "dailyPriceChange": "-0.00240",
+    "dailyPriceChangePercentage": "-0.0262",
+    "dailyLow": "0.08776",
+    "dailyHigh": "0.09364",
+    "lastPrice": "0.08926",
+    "askPrice": "0.08992",
+    "bidPrice": "0.0899",
+    "markPrice": "0.089910762375",
+    "indexPrice": "0.089975708749",
+    "fundingRate": "0.000011",
+    "nextFundingRate": 1796709600000,
+    "openInterest": "418360.376508",
+    "openInterestBase": "4650220",
+    "deleverageLevels": {
+     "shortPositions": [
+      {
+       "level": 1,
+       "rankingLowerBound": "-1537.4932"
+      },
+      {
+       "level": 2,
+       "rankingLowerBound": "-0.1241"
+      },
+      {
+       "level": 3,
+       "rankingLowerBound": "0.0000"
+      },
+      {
+       "level": 4,
+       "rankingLowerBound": "0.0021"
+      }
+     ],
+     "longPositions": [
+      {
+       "level": 1,
+       "rankingLowerBound": "-1521.9824"
+      },
+      {
+       "level": 2,
+       "rankingLowerBound": "-13.7992"
+      },
+      {
+       "level": 3,
+       "rankingLowerBound": "-0.0620"
+      },
+      {
+       "level": 4,
+       "rankingLowerBound": "-0.0038"
+      }
+     ]
+    }
+   },
+   "tradingConfig": {
+    "minOrderSize": "100",
+    "minOrderSizeChange": "10",
+    "minPriceChange": "0.00001",
+    "maxMarketOrderValue": "500000",
+    "maxLimitOrderValue": "2500000",
+    "maxPositionValue": "7000000",
+    "maxLeverage": "50.00",
+    "hourlyFundingRateCap": "0.5",
+    "openInterestLimit": "0",
+    "maxNumOrders": "200",
+    "limitPriceCap": "0.15",
+    "limitPriceFloor": "0.15",
+    "riskFactorConfig": [
+     {
+      "upperBound": "500000",
+      "riskFactor": "0.02",
+      "isAvailableForUsers": true
+     },
+     {
+      "upperBound": "1000000",
+      "riskFactor": "0.04",
+      "isAvailableForUsers": true
+     },
+     {
+      "upperBound": "1500000",
+      "riskFactor": "0.06",
+      "isAvailableForUsers": true
+     }
+    ],
+    "uPnlWithdrawable": false,
+    "postWithdrawalMarginFactor": "0"
+   },
+   "l2Config": {
+    "type": "STARKX",
+    "collateralId": "0x1",
+    "syntheticId": "0x454e412d3000000000000000000000",
+    "syntheticResolution": 1,
+    "collateralResolution": 1000000
+   },
+   "visibleOnUi": true,
+   "referenceMarket": "null",
+   "createdAt": 1752829532673
+  },
+  {
+   "name": "SHOP-USD",
+   "type": "PERPETUAL",
+   "uiName": "SHOP-USD",
+   "category": "RWA",
+   "subCategory": "Equity",
+   "assetName": "SHOP",
+   "assetPrecision": 2,
+   "collateralAssetName": "USD",
+   "collateralAssetPrecision": 6,
+   "description": "Shopify",
+   "active": true,
+   "isRfq": true,
+   "isOffHours": true,
+   "status": "ACTIVE",
+   "tradingHours": "NO_OVERNIGHT",
+   "marketStats": {
+    "dailyVolume": "603.140400",
+    "dailyVolumeBase": "4.14",
+    "dailyPriceChange": "3.717",
+    "dailyPriceChangePercentage": "0.0257",
+    "dailyLow": "144.483",
+    "dailyHigh": "148.200",
+    "lastPrice": "148.200",
+    "askPrice": "150.025",
+    "bidPrice": "145.781",
+    "markPrice": "147.05",
+    "indexPrice": "147.05",
+    "fundingRate": "0.000005",
+    "nextFundingRate": 1796709600000,
+    "openInterest": "1775.892800",
+    "openInterestBase": "12.10",
+    "deleverageLevels": {
+     "shortPositions": [
+      {
+       "level": 1,
+       "rankingLowerBound": "-0.0472"
+      }
+     ],
+     "longPositions": [
+      {
+       "level": 1,
+       "rankingLowerBound": "0"
+      },
+      {
+       "level": 2,
+       "rankingLowerBound": "0.0000"
+      }
+     ]
+    }
+   },
+   "tradingConfig": {
+    "minOrderSize": "0.1",
+    "minOrderSizeChange": "0.01",
+    "minPriceChange": "0.001",
+    "maxMarketOrderValue": "50000",
+    "maxLimitOrderValue": "200000",
+    "maxPositionValue": "250000",
+    "maxLeverage": "10.00",
+    "hourlyFundingRateCap": "1",
+    "openInterestLimit": "500000",
+    "maxNumOrders": "200",
+    "limitPriceCap": "0.15",
+    "limitPriceFloor": "0.15",
+    "riskFactorConfig": [
+     {
+      "upperBound": "250000",
+      "riskFactor": "0.1",
+      "isAvailableForUsers": true
+     },
+     {
+      "upperBound": "500000",
+      "riskFactor": "0.2",
+      "isAvailableForUsers": false
+     },
+     {
+      "upperBound": "750000",
+      "riskFactor": "0.3",
+      "isAvailableForUsers": false
+     }
+    ],
+    "uPnlWithdrawable": false,
+    "postWithdrawalMarginFactor": "0"
+   },
+   "l2Config": {
+    "type": "STARKX",
+    "collateralId": "0x1",
+    "syntheticId": "0x53484f502d33000000000000000000",
+    "syntheticResolution": 1000,
+    "collateralResolution": 1000000
+   },
+   "visibleOnUi": true,
+   "referenceMarket": "us_equity",
+   "createdAt": 1785349134165
+  },
+  {
+   "name": "BTC-USD",
+   "type": "PERPETUAL",
+   "uiName": "BTC-USD",
+   "category": "Crypto",
+   "subCategory": "L1",
+   "assetName": "BTC",
+   "assetPrecision": 5,
+   "collateralAssetName": "USD",
+   "collateralAssetPrecision": 6,
+   "description": "Bitcoin",
+   "active": true,
+   "isRfq": false,
+   "isOffHours": false,
+   "status": "ACTIVE",
+   "tradingHours": "CONTINUOUS",
+   "marketStats": {
+    "dailyVolume": "68036301.740760",
+    "dailyVolumeBase": "1439.13596",
+    "dailyPriceChange": "-179",
+    "dailyPriceChangePercentage": "-0.0038",
+    "dailyLow": "46040",
+    "dailyHigh": "48715",
+    "lastPrice": "47547",
+    "askPrice": "47546",
+    "bidPrice": "47545",
+    "markPrice": "47526.708091249995",
+    "indexPrice": "47549.489281249996",
+    "fundingRate": "0.000013",
+    "nextFundingRate": 1796709600000,
+    "openInterest": "12398428.443462",
+    "openInterestBase": "260.53142",
+    "deleverageLevels": {
+     "shortPositions": [
+      {
+       "level": 1,
+       "rankingLowerBound": "-821.1640"
+      },
+      {
+       "level": 2,
+       "rankingLowerBound": "-0.0019"
+      },
+      {
+       "level": 3,
+       "rankingLowerBound": "0.0012"
+      },
+      {
+       "level": 4,
+       "rankingLowerBound": "0.0040"
+      }
+     ],
+     "longPositions": [
+      {
+       "level": 1,
+       "rankingLowerBound": "-6779880.0647"
+      },
+      {
+       "level": 2,
+       "rankingLowerBound": "-22.7743"
+      },
+      {
+       "level": 3,
+       "rankingLowerBound": "-1.2689"
+      },
+      {
+       "level": 4,
+       "rankingLowerBound": "-0.0039"
+      }
+     ]
+    }
+   },
+   "tradingConfig": {
+    "minOrderSize": "0.0001",
+    "minOrderSizeChange": "0.00001",
+    "minPriceChange": "1",
+    "maxMarketOrderValue": "3000000",
+    "maxLimitOrderValue": "15000000",
+    "maxPositionValue": "60000000",
+    "maxLeverage": "50.00",
+    "hourlyFundingRateCap": "0.25",
+    "openInterestLimit": "0",
+    "maxNumOrders": "200",
+    "limitPriceCap": "0.15",
+    "limitPriceFloor": "0.15",
+    "riskFactorConfig": [
+     {
+      "upperBound": "4000000",
+      "riskFactor": "0.02",
+      "isAvailableForUsers": true
+     },
+     {
+      "upperBound": "8000000",
+      "riskFactor": "0.04",
+      "isAvailableForUsers": true
+     },
+     {
+      "upperBound": "12000000",
+      "riskFactor": "0.06",
+      "isAvailableForUsers": true
+     }
+    ],
+    "uPnlWithdrawable": true,
+    "postWithdrawalMarginFactor": "0.1"
+   },
+   "l2Config": {
+    "type": "STARKX",
+    "collateralId": "0x1",
+    "syntheticId": "0x4254432d3600000000000000000000",
+    "syntheticResolution": 1000000,
+    "collateralResolution": 1000000
+   },
+   "visibleOnUi": true,
+   "referenceMarket": "null",
+   "createdAt": 1752829532673
+  },
+  {
+   "name": "ETH-USD",
+   "type": "PERPETUAL",
+   "uiName": "ETH-USD",
+   "category": "Crypto",
+   "subCategory": "L1",
+   "assetName": "ETH",
+   "assetPrecision": 3,
+   "collateralAssetName": "USD",
+   "collateralAssetPrecision": 6,
+   "description": "Ethereum",
+   "active": true,
+   "isRfq": false,
+   "isOffHours": false,
+   "status": "ACTIVE",
+   "tradingHours": "CONTINUOUS",
+   "marketStats": {
+    "dailyVolume": "3838568.110400",
+    "dailyVolumeBase": "2622.430",
+    "dailyPriceChange": "-33.0",
+    "dailyPriceChangePercentage": "-0.0222",
+    "dailyLow": "1423.3",
+    "dailyHigh": "1516.7",
+    "lastPrice": "1451.0",
+    "askPrice": "1450.2",
+    "bidPrice": "1450.1",
+    "markPrice": "1449.193428249999",
+    "indexPrice": "1450.003882062499",
+    "fundingRate": "0.000013",
+    "nextFundingRate": 1796709600000,
+    "openInterest": "5596317.438065",
+    "openInterestBase": "3852.381",
+    "deleverageLevels": {
+     "shortPositions": [
+      {
+       "level": 1,
+       "rankingLowerBound": "-182.3013"
+      },
+      {
+       "level": 2,
+       "rankingLowerBound": "-0.0037"
+      },
+      {
+       "level": 3,
+       "rankingLowerBound": "0.0009"
+      },
+      {
+       "level": 4,
+       "rankingLowerBound": "0.0057"
+      }
+     ],
+     "longPositions": [
+      {
+       "level": 1,
+       "rankingLowerBound": "-16148.9504"
+      },
+      {
+       "level": 2,
+       "rankingLowerBound": "-27.5249"
+      },
+      {
+       "level": 3,
+       "rankingLowerBound": "-1.9371"
+      },
+      {
+       "level": 4,
+       "rankingLowerBound": "-0.0066"
+      }
+     ]
+    }
+   },
+   "tradingConfig": {
+    "minOrderSize": "0.01",
+    "minOrderSizeChange": "0.001",
+    "minPriceChange": "0.1",
+    "maxMarketOrderValue": "3000000",
+    "maxLimitOrderValue": "15000000",
+    "maxPositionValue": "60000000",
+    "maxLeverage": "50.00",
+    "hourlyFundingRateCap": "0.25",
+    "openInterestLimit": "0",
+    "maxNumOrders": "200",
+    "limitPriceCap": "0.15",
+    "limitPriceFloor": "0.15",
+    "riskFactorConfig": [
+     {
+      "upperBound": "4000000",
+      "riskFactor": "0.02",
+      "isAvailableForUsers": true
+     },
+     {
+      "upperBound": "8000000",
+      "riskFactor": "0.04",
+      "isAvailableForUsers": true
+     },
+     {
+      "upperBound": "12000000",
+      "riskFactor": "0.06",
+      "isAvailableForUsers": true
+     }
+    ],
+    "uPnlWithdrawable": true,
+    "postWithdrawalMarginFactor": "0.1"
+   },
+   "l2Config": {
+    "type": "STARKX",
+    "collateralId": "0x1",
+    "syntheticId": "0x4554482d3400000000000000000000",
+    "syntheticResolution": 10000,
+    "collateralResolution": 1000000
+   },
+   "visibleOnUi": true,
+   "referenceMarket": "null",
+   "createdAt": 1752829532673
+  }
+ ]
+}

@@ -1,0 +1,7 @@
+{
+ "ErrorInfo": {
+  "ErrorCode": "TradeNotCompleted",
+  "Message": "Order was not confirmed in time"
+ },
+ "OrderId": "74993800"
+}

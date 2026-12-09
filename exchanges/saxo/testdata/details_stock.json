@@ -1,0 +1,106 @@
+{
+ "Data": [
+  {
+   "AssetType": "Stock",
+   "AmountDecimals": 0,
+   "CurrencyCode": "USD",
+   "Description": "Apple Inc.",
+   "Exchange": {
+    "ExchangeId": "NASDAQ",
+    "CountryCode": "US",
+    "TimeZoneId": "Eastern Standard Time"
+   },
+   "Format": {
+    "Decimals": 2,
+    "OrderDecimals": 2
+   },
+   "IsTradable": true,
+   "LotSize": 1,
+   "LotSizeType": "OddLotsAllowed",
+   "MinimumTradeSize": 1,
+   "Symbol": "AAPL:xnas",
+   "TickSize": 0.01,
+   "Uic": 211,
+   "PrimaryListing": 211,
+   "SupportedOrderTypes": [
+    "Market",
+    "Limit",
+    "StopIfTraded",
+    "StopLimit"
+   ],
+   "OrderSetting": {
+    "MaxOrderSize": 1000000
+   }
+  },
+  {
+   "AssetType": "Stock",
+   "AmountDecimals": 0,
+   "CurrencyCode": "HKD",
+   "Description": "Tencent",
+   "Exchange": {
+    "ExchangeId": "HKEX",
+    "CountryCode": "HK",
+    "TimeZoneId": "China Standard Time"
+   },
+   "Format": {
+    "Decimals": 2,
+    "OrderDecimals": 2
+   },
+   "IsTradable": true,
+   "LotSize": 100,
+   "LotSizeType": "OddLotsNotAllowed",
+   "MinimumTradeSize": 100,
+   "Symbol": "700:xhkg",
+   "Uic": 2227,
+   "TickSizeScheme": {
+    "DefaultTickSize": 0.2,
+    "Elements": [
+     {
+      "HighPrice": 0.25,
+      "TickSize": 0.001
+     },
+     {
+      "HighPrice": 0.5,
+      "TickSize": 0.005
+     },
+     {
+      "HighPrice": 10,
+      "TickSize": 0.01
+     },
+     {
+      "HighPrice": 20,
+      "TickSize": 0.02
+     },
+     {
+      "HighPrice": 100,
+      "TickSize": 0.05
+     },
+     {
+      "HighPrice": 500,
+      "TickSize": 0.1
+     }
+    ]
+   }
+  },
+  {
+   "AssetType": "Stock",
+   "AmountDecimals": 0,
+   "CurrencyCode": "EUR",
+   "Description": "TotalEnergies",
+   "Exchange": {
+    "ExchangeId": "SBF",
+    "CountryCode": "FR",
+    "TimeZoneId": "Romance Standard Time"
+   },
+   "Format": {
+    "Decimals": 2,
+    "OrderDecimals": 2
+   },
+   "IsTradable": true,
+   "MinimumTradeSize": 1,
+   "Symbol": "TTE:xpar",
+   "TickSize": 0.01,
+   "Uic": 4521
+  }
+ ]
+}

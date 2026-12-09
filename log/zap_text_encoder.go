@@ -4,12 +4,13 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
-	"go.uber.org/zap/buffer"
-	"go.uber.org/zap/zapcore"
 	"math"
 	"sync"
 	"time"
 	"unicode/utf8"
+
+	"go.uber.org/zap/buffer"
+	"go.uber.org/zap/zapcore"
 )
 
 // DefaultTimeEncoder formats timestamps in the process display timezone.

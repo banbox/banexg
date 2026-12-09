@@ -1,0 +1,53 @@
+{
+ "__count": 1,
+ "Data": [
+  {
+   "AccountId": "1000001",
+   "AccountKey": "FAKEuserKey000000000==",
+   "AdviceNote": "",
+   "Amount": 1000.0,
+   "Ask": 1.08471,
+   "AssetType": "FxSpot",
+   "Bid": 1.08451,
+   "BuySell": "Buy",
+   "CalculationReliability": "Ok",
+   "ClientId": "1000001",
+   "ClientKey": "FAKEuserKey000000000==",
+   "ClientName": "Test User",
+   "ClientNote": "",
+   "CorrelationKey": "cd4978ec-a728-491f-a5be-4e8460f44ef8",
+   "CurrentPrice": 1.08471,
+   "CurrentPriceDelayMinutes": 0,
+   "CurrentPriceType": "Ask",
+   "DistanceToMarket": 0.18471,
+   "Duration": {
+    "DurationType": "GoodTillCancel"
+   },
+   "Exchange": {
+    "Description": "Inter Bank",
+    "ExchangeId": "SBFX",
+    "IsOpen": true,
+    "TimeZoneId": "3"
+   },
+   "ExecuteAtTradingSession": "All",
+   "IpoSubscriptionFee": 0.0,
+   "IsExtendedHoursEnabled": false,
+   "IsForceOpen": false,
+   "IsMarketOpen": true,
+   "MarketPrice": 1.08471,
+   "MarketState": "Open",
+   "MarketValue": 0.0,
+   "NonTradableReason": "None",
+   "OpenOrderType": "Limit",
+   "OrderAmountType": "Quantity",
+   "OrderId": "5042339465",
+   "OrderRelation": "StandAlone",
+   "OrderTime": "2026-12-08T13:27:45.414936Z",
+   "Price": 0.9,
+   "RelatedOpenOrders": [],
+   "Status": "Working",
+   "TradingStatus": "Tradable",
+   "Uic": 21
+  }
+ ]
+}
