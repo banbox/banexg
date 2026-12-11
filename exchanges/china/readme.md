@@ -7,7 +7,13 @@
 - 不支持：行情、账户、下单、数据流（实盘行情与交易见 `tqsdk`）。无模拟环境。
 - 规则数据内置于 `markets.yml`，需按交易所和期货公司公告人工维护，可能滞后，费率与保证金以期货公司为准；
   未与实时数据核对。
-- 非期权期货市场提供 `Underlying`（品种代码）、`MarginRate`、`Futures.DeliveryMonth`（YYYYMM，主连/指数为空）。
+- 非期权期货市场提供 `Underlying`（与 `Product` 相同）、`MarginRate`、`Futures.DeliveryMonth`（YYYYMM，主连/指数为空）。
+- 中性规则字段：`Product`（交易所写法的品种代码：上期所/能源中心/大商所/广期所小写，郑商所/中金所大写；`Underlying` 与之相同）、
+  `FeeSpec`（`markets.yml` 手续费：`wan` 为按成交额 `notional`，`lot` 为按手 `contract`；单列了平今费率才有 `CloseToday`；
+  `Source=venue`，币种 CNY）、`MarginSpec.InitLong/InitShort`（= `MarginRate`）、`Rules`（涨跌停幅度来自 `limit_chg_pct`，
+  T+0、可做空、平今模式、交割方式来自 `banexg.ExchangeRules`）。期权只有 `FeeSpec`。
+- `ExgReal` 是 ISO 10383 MIC（`XSGE`、`XINE`、`XDCE`、`XZCE`、`CCFX`、`GFEX`；`markets.yml` 里仍写交易所代码）。`Quote`/`Settle` 为 `CNY`，`CalculateFee` 的 `Fee.Currency` 随之为 `CNY`。
+- `CalculateFee` 的 `close_today`：品种未单列平今费率时按平仓费率计。
 
 以下为规则数据来源。
 

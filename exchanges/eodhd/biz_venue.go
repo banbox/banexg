@@ -2,6 +2,7 @@ package eodhd
 
 import (
 	"encoding/json"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -13,7 +14,6 @@ import (
 )
 
 const (
-	defCalendarDays = 90
 	holidayOfficial = "Official" // the exchange is closed; "Bank" holidays leave it open
 	holidayEarly    = "EarlyClose"
 	filterValuation = "General::CurrencyCode,Highlights,Valuation"
@@ -25,7 +25,9 @@ var weekdays = map[string]time.Weekday{"Sun": 0, "Mon": 1, "Tue": 2, "Wed": 3, "
 var finSections = map[string]string{banexg.FinIncome: "Income_Statement", banexg.FinBalance: "Balance_Sheet", banexg.FinCashflow: "Cash_Flow"}
 var finPeriods = map[string]string{"annual": "yearly", "quarter": "quarterly"}
 
-// exchangeCodeOf resolves a symbol, a MIC, an EODHD exchange code or a symbol suffix to the EODHD exchange code.
+// exchangeCodeOf resolves a symbol, a MIC, an EODHD exchange code or a symbol suffix to the EODHD exchange code. A
+// value it does not know is taken as an EODHD exchange code outside the adapter's table (upper-cased): EODHD answers
+// 404 for a code it does not have.
 func (e *EODHD) exchangeCodeOf(market string) string {
 	if m, ok := e.GetMarketBy(market); ok {
 		market = m.ID
@@ -47,18 +49,20 @@ func (e *EODHD) exchangeCodeOf(market string) string {
 }
 
 // FetchCalendar returns the trading days of an exchange (market is a symbol, an EODHD exchange code, a symbol
-// suffix or a MIC). The sessions come from the exchange details (pre-market, regular split at the lunch break,
-// after-hours; local times of the exchange zone). EODHD publishes the holidays of the current year only: "Official"
-// holidays are closed days, "EarlyClose" days end the regular session at the given time and drop the after-hours
-// one, "Bank" holidays leave the exchange open. Days of other years are listed as plain working days.
+// suffix or a MIC; anything else is sent as an EODHD exchange code and fails with CodeDataNotFound when EODHD has none). The sessions come from the exchange details (pre-market,
+// regular split at the lunch break, after-hours; local times of the exchange zone; a session that runs past
+// midnight is cut there). "Official" holidays are closed days, "EarlyClose" days end the regular session at the
+// given time and drop the after-hours one, "Bank" holidays leave the exchange open. EODHD publishes holidays for a
+// limited window around today: only the days between the first and the last holiday it lists are returned
+// (FetchCalendarSpan), nothing is answered as a plain working day outside it. startMS <= 0 starts at the first
+// known day, endMS <= 0 ends at the last.
 func (e *EODHD) FetchCalendar(market string, startMS, endMS int64, params map[string]interface{}) ([]*banexg.TradingDay, *errs.Error) {
-	d, err := e.fetchDetails("FetchCalendar", e.exchangeCodeOf(market))
+	d, loc, known, err := e.calendarDetails("FetchCalendar", market)
 	if err != nil {
 		return nil, err
 	}
-	loc, err_ := time.LoadLocation(d.Timezone)
-	if err_ != nil {
-		return nil, errs.NewMsg(errs.CodeInvalidResponse, "invalid timezone %q of exchange %s", d.Timezone, d.Code)
+	if known.From == "" {
+		return nil, nil
 	}
 	working := make(map[time.Weekday]bool)
 	for _, name := range strings.Split(d.TradingHours.WorkingDays, ",") {
@@ -71,21 +75,68 @@ func (e *EODHD) FetchCalendar(market string, startMS, endMS int64, params map[st
 			working[wd] = true
 		}
 	}
-	if startMS <= 0 {
-		startMS = e.MilliSeconds()
-	}
-	if endMS <= 0 {
-		endMS = startMS + defCalendarDays*dayMS
+	want := banexg.DateSpanOf(startMS, endMS, loc)
+	from, to := max(want.From, known.From), known.To
+	if want.To != "" {
+		to = min(to, want.To)
 	}
 	var res []*banexg.TradingDay
-	for day := time.UnixMilli(banexg.DateMS(banexg.DateStr(startMS, loc), loc)).In(loc); day.UnixMilli() <= endMS; day = day.AddDate(0, 0, 1) {
+	first, _ := time.Parse(time.DateOnly, from)
+	for day := first; day.Format(time.DateOnly) <= to; day = day.AddDate(0, 0, 1) {
 		date := day.Format(time.DateOnly)
 		h := d.ExchangeHolidays[date]
 		if working[day.Weekday()] && h.Type != holidayOfficial {
 			res = append(res, d.tradingDay(date, h.Type == holidayEarly, h.EarlyClose, loc))
 		}
 	}
-	return res, nil
+	res, err = banexg.NormCalendar(res, loc)
+	if err != nil {
+		return nil, err
+	}
+	// a piece cut at midnight may fall on a closed day or outside the answer: such days are not trading days
+	return banexg.CalendarSpan{From: from, To: to}.Clip(slices.DeleteFunc(res, func(t *banexg.TradingDay) bool {
+		return d.ExchangeHolidays[t.Date].Type == holidayOfficial
+	})), nil
+}
+
+// FetchCalendarSpan returns the dates whose holidays EODHD has published for the exchange of market: from the first
+// to the last holiday of the exchange details (the list is complete in between). Both bounds are empty when no
+// holiday is listed, and FetchCalendar then returns nothing.
+func (e *EODHD) FetchCalendarSpan(market string, params map[string]interface{}) (*banexg.CalendarSpan, *errs.Error) {
+	_, _, known, err := e.calendarDetails("FetchCalendarSpan", market)
+	if err != nil {
+		return nil, err
+	}
+	return &known, nil
+}
+
+// calendarDetails loads the exchange details of a calendar market with its zone and the span of listed holidays.
+func (e *EODHD) calendarDetails(caller, market string) (*exchangeDetails, *time.Location, banexg.CalendarSpan, *errs.Error) {
+	var known banexg.CalendarSpan
+	code := e.exchangeCodeOf(market)
+	if code == "" {
+		return nil, nil, known, errs.NewMsg(errs.CodeUnsupportMarket, "eodhd calendar needs a symbol, an exchange code or a MIC")
+	}
+	d, err := e.fetchDetails(caller, code)
+	if err != nil {
+		return nil, nil, known, err
+	}
+	loc, err_ := time.LoadLocation(d.Timezone)
+	if err_ != nil {
+		return nil, nil, known, errs.NewMsg(errs.CodeInvalidResponse, "invalid timezone %q of exchange %s", d.Timezone, d.Code)
+	}
+	for date := range d.ExchangeHolidays {
+		if _, err_ := time.Parse(time.DateOnly, date); err_ != nil {
+			continue
+		}
+		if known.From == "" || date < known.From {
+			known.From = date
+		}
+		if date > known.To {
+			known.To = date
+		}
+	}
+	return d, loc, known, nil
 }
 
 // tradingDay expands the session template to a date. On an early close day (close is the early close time) the
@@ -199,7 +250,7 @@ func (e *EODHD) FetchAdjFactors(symbol string, since, until int64, params map[st
 // FetchFinReports returns the statements (FinIncome, FinBalance, FinCashflow; period "annual", "quarter" or "ttm" (income and cashflow only, summed from
 // four single-quarter reports by banexg.TTMReports)) of
 // a company by period end ascending: the newest `limit` periods, or the first `limit` from since. Items holds the
-// numeric fields lower-cased; PubTime is the filing date (0 when EODHD has none). FinValuation is the current
+// figures finDicts knows under the standard banexg.Fin* names and every other numeric field lower-cased; PubTime is the filing date (0 when EODHD has none). FinValuation is the current
 // snapshot of the Highlights and Valuation sections (period, since and limit are ignored; EndTime and PubTime
 // are now). Each request costs 10 API calls; funds and indexes have no such data and give an empty list.
 func (e *EODHD) FetchFinReports(symbol, statement, period string, since int64, limit int, params map[string]interface{}) ([]*banexg.FinReport, *errs.Error) {
@@ -237,6 +288,7 @@ func (e *EODHD) FetchFinReports(symbol, statement, period string, since int64, l
 				mergeItems(items, m)
 			}
 		}
+		banexg.StdFinItems(items, finDicts[statement])
 		if len(items) == 0 {
 			return nil, nil
 		}
@@ -250,6 +302,7 @@ func (e *EODHD) FetchFinReports(symbol, statement, period string, since int64, l
 		}
 		items := map[string]float64{}
 		mergeItems(items, m)
+		banexg.StdFinItems(items, finDicts[statement])
 		cur, _ := m["currency_symbol"].(string)
 		filing, _ := m["filing_date"].(string)
 		res = append(res, &banexg.FinReport{Symbol: symbolOf(id), Statement: statement, Period: period, EndTime: banexg.DateMS(date, loc),
@@ -263,6 +316,43 @@ func (e *EODHD) FetchFinReports(symbol, statement, period string, since int64, l
 		res = res[sort.Search(len(res), func(i int) bool { return res[i].EndTime >= since }):]
 	}
 	return utils.Clip(res, since <= 0, limit), nil
+}
+
+// finDicts map EODHD's lower-cased field names to the standard FinReport.Items names, per statement. EODHD reports
+// money in units of the record's currency and ratios as decimals, so nothing is scaled. Only fields whose meaning
+// and sign are unambiguous are mapped: capitalExpenditures, dividendsPaid, interestExpense and
+// totalOperatingExpenses stay under their source names (their sign or scope is not documented), as does
+// Highlights.PERatio (the same trailing figure as Valuation.TrailingPE).
+var finDicts = map[string]map[string]banexg.FinField{
+	banexg.FinIncome: {
+		"totalrevenue": {Std: banexg.FinRevenue}, "costofrevenue": {Std: banexg.FinCostOfRevenue},
+		"grossprofit": {Std: banexg.FinGrossProfit}, "researchdevelopment": {Std: banexg.FinRDExpense},
+		"sellinggeneraladministrative": {Std: banexg.FinSGAExpense}, "operatingincome": {Std: banexg.FinOperatingIncome},
+		"incomebeforetax": {Std: banexg.FinPretaxIncome}, "incometaxexpense": {Std: banexg.FinIncomeTax},
+		"netincome": {Std: banexg.FinNetIncome}, "ebit": {Std: banexg.FinEBIT}, "ebitda": {Std: banexg.FinEBITDA},
+	},
+	banexg.FinBalance: {
+		"totalassets": {Std: banexg.FinTotalAssets}, "totalcurrentassets": {Std: banexg.FinCurrentAssets},
+		"cashandequivalents": {Std: banexg.FinCash}, "inventory": {Std: banexg.FinInventory},
+		"goodwill": {Std: banexg.FinGoodwill}, "totalliab": {Std: banexg.FinTotalLiabilities},
+		"totalcurrentliabilities": {Std: banexg.FinCurrentLiab}, "accountspayable": {Std: banexg.FinPayables},
+		"shorttermdebt": {Std: banexg.FinShortDebt}, "longtermdebt": {Std: banexg.FinLongDebt},
+		"totalstockholderequity": {Std: banexg.FinEquity}, "retainedearnings": {Std: banexg.FinRetainedEarnings},
+	},
+	banexg.FinCashflow: {
+		"totalcashfromoperatingactivities":      {Std: banexg.FinCashFromOps},
+		"totalcashflowsfrominvestingactivities": {Std: banexg.FinCashFromInvesting},
+		"totalcashfromfinancingactivities":      {Std: banexg.FinCashFromFinancing},
+		"freecashflow":                          {Std: banexg.FinFreeCashFlow},
+		"changeincash":                          {Std: banexg.FinNetChangeInCash},
+	},
+	banexg.FinValuation: {
+		"marketcapitalization": {Std: banexg.FinMarketCap}, "trailingpe": {Std: banexg.FinPETTM},
+		"forwardpe": {Std: banexg.FinPEForward}, "pricesalesttm": {Std: banexg.FinPSTTM}, "pricebookmrq": {Std: banexg.FinPB},
+		"dividendyield": {Std: banexg.FinDividendYield}, "enterprisevalue": {Std: banexg.FinEnterpriseVal},
+		"enterprisevalueebitda": {Std: banexg.FinEVToEBITDA}, "returnonequityttm": {Std: banexg.FinROE},
+		"returnonassetsttm": {Std: banexg.FinROA}, "ebitda": {Std: banexg.FinEBITDA},
+	},
 }
 
 // mergeItems adds the numeric fields of a record (numbers or numeric strings) under lower-cased names.

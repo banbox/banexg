@@ -66,6 +66,4 @@ var assetTypes = map[string]string{banexg.AssetStock: "CS,ADRC", banexg.AssetETF
 var etfTypes = map[string]bool{"ETF": true, "ETN": true, "ETS": true, "ETV": true}
 
 // holidayExgs maps a MIC to the exchange name of the market holidays endpoint (NYSE group, NASDAQ, OTC).
-var holidayExgs = map[string]string{"XNAS": "NASDAQ", "OTCM": "OTC"}
-
-const defHolidayExg = "NYSE"
+var holidayExgs = map[string]string{"": "NYSE", "XNYS": "NYSE", "ARCX": "NYSE", "XASE": "NYSE", "BATS": "NYSE", "XNAS": "NASDAQ", "OTCM": "OTC"}

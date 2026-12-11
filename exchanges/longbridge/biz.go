@@ -123,7 +123,7 @@ func parseStatic(m pbMsg) *banexg.Market {
 		FeeSide: "quote", Info: banexg.InfoOf(info),
 		Precision: &banexg.Precision{
 			Price: marketTick[mkt], ModePrice: banexg.PrecModeTickSize,
-			Amount: lot, ModeAmount: banexg.PrecModeTickSize, // lot size in shares
+			Amount: 1, ModeAmount: banexg.PrecModeTickSize, // shares; the board lot is Stock.LotSize
 		},
 		Limits: banexg.MarketLimits{
 			Amount: banexg.LimitRange{Min: lot},
@@ -131,10 +131,13 @@ func parseStatic(m pbMsg) *banexg.Market {
 		},
 	}
 	if asset == banexg.AssetStock {
-		mk.Stock = &banexg.StockSpec{LotSize: lot}
+		mk.Stock = &banexg.StockSpec{LotSize: lot, Board: banexg.CNBoardOf(mic, code)}
 	}
 	banexg.SetMic(mk, marketMIC[mkt]) // zone and regular session of the market
 	mk.ExgReal = mic
+	if asset == banexg.AssetIndex { // an index is not listed anywhere; it follows the calendar of the market it is quoted in
+		mk.ExgReal, mk.Calendar = "", marketMIC[mkt]
+	}
 	return mk
 }
 

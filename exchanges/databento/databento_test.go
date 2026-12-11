@@ -218,7 +218,7 @@ func TestMarkets(t *testing.T) {
 		t.Fatalf("specs: %+v %+v", m, m.Precision)
 	}
 	// underlying and delivery month come from asset and maturity_year/month; min_lot_size is the minimum amount
-	if m.Underlying != "ES" || m.Futures == nil || m.Futures.DeliveryMonth != 209812 || m.Limits.Amount.Min != 1 {
+	if m.Product != "ES" || m.Rules == nil || m.Rules.PriceLimit != banexg.TriYes || m.Underlying != "ES" || m.Futures == nil || m.Futures.DeliveryMonth != 209812 || m.Limits.Amount.Min != 1 {
 		t.Fatalf("fields: %+v %+v", m, m.Futures)
 	}
 	if h9 := mars["ES9903"]; h9.Futures.DeliveryMonth != 209903 || h9.Limits.Amount.Min != 5 {

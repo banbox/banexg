@@ -123,6 +123,15 @@ const (
 // priceScale: prices in spot events, depth and trendbars are integers in 1/100000 of a price unit.
 const priceScale = 100000.0
 
+// ProtoOACommissionType and the quote-currency value of ProtoOAMinCommissionType.
+const (
+	ctUSDPerMillion  = 1 // USD per million USD of traded volume
+	ctUSDPerLot      = 2 // USD per lot
+	ctPercentOfValue = 3 // percent of the traded value
+	ctQuotePerLot    = 4 // quote currency per lot
+	minCommQuote     = 2
+)
+
 // volScale: volumes are integers in 0.01 of a base unit ("cents").
 const volScale = 100.0
 
@@ -154,6 +163,8 @@ var (
 		"POSITION_STATUS_OPEN": 1, "POSITION_STATUS_CLOSED": 2, "POSITION_STATUS_CREATED": 3, "POSITION_STATUS_ERROR": 4,
 		"HEDGED": 0, "NETTED": 1, "SPREAD_BETTING": 2,
 		"PIPS": 0, "PERCENTAGE": 1, "POINTS": 2,
+		"USD_PER_MILLION_USD": ctUSDPerMillion, "USD_PER_LOT": ctUSDPerLot, "PERCENTAGE_OF_VALUE": ctPercentOfValue,
+		"QUOTE_CCY_PER_LOT": ctQuotePerLot, "CURRENCY": 1, "QUOTE_CURRENCY": minCommQuote,
 		"ENABLED": 0, "DISABLED_WITHOUT_PENDINGS_EXECUTION": 1, "DISABLED_WITH_PENDINGS_EXECUTION": 2, "CLOSE_ONLY_MODE": 3,
 		"FILLED": 2, "PARTIALLY_FILLED": 3, "REJECTED": 4,
 		"M1": 1, "M2": 2, "M3": 3, "M4": 4, "M5": 5, "M10": 6, "M15": 7, "M30": 8, "H1": 9, "H4": 10, "H12": 11,

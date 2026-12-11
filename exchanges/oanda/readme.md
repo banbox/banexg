@@ -8,7 +8,7 @@ OANDA v20: forex / metals / CFDs, 24x5. Registered name `oanda`.
 - OANDA serves no data without a token, including instruments and prices.
 
 ## Symbols
-`EUR_USD` <-> `EUR/USD`, `spot`, asset `forex` or `cfd` (metals and CFDs); amounts are base units; margin rate and pip size are filled. The instrument list depends on the account.
+`EUR_USD` <-> `EUR/USD`, `spot`, asset `forex` or `cfd` (metals and CFDs); amounts are base units; margin rate (`MarginRate`, `MarginSpec.InitLong/InitShort`, source `account`) and pip size are filled; `Rules.ShortSell` is yes (signed units). The instrument list depends on the account.
 
 ## Features
 Supported: tickers (bid/ask, last = mid), OHLCV (`5s 10s 15s 30s 1m 2m 4m 5m 10m 15m 30m 1h 2h 3h 4h 6h 8h 12h 1d 1w 1M`), order book (pricing ladder, not a full book), balance, positions, create / edit / cancel / query orders, income history, fill history, swap rates, order book / own trade / balance streams.

@@ -158,7 +158,11 @@ func bondFromRow(r map[string]interface{}) *banexg.BondInfo {
 		FaceValue:  faceValue,
 		CouponFreq: couponFreqs[val(r, "int_payment_frequency")],
 		DayCount:   "ACT/ACT",
-		Info:       banexg.InfoOf(r),
+		// US Treasury market convention: prices per 100 of face without the accrued interest, quantities in face value.
+		// The adapter only lists securities (auction data), it does not trade them.
+		QtyUnit:   banexg.BondQtyFace,
+		QuoteMode: banexg.BondQuoteClean,
+		Info:      banexg.InfoOf(r),
 	}
 	b.Coupon, _ = pctToRatio(val(r, "int_rate"))
 	if val(r, "security_type") == "Bill" {

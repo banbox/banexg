@@ -30,6 +30,7 @@ settings.
   contracts.
 - Symbol: product + contract month `YYMM`, e.g. `ES2612`; the raw contract name (`ESZ6`) is `Market.ID`.
   `MapMarket("ESZ6", year)` accepts both. `TimeZone` is the exchange zone (America/Chicago). `Sessions` is empty.
+  `Market.Product` is the product code (`ES`). Margins and fees are not in the catalog and stay unknown.
 - The contract library needs a login: `LoadMarkets` fails without credentials.
 
 ## Features

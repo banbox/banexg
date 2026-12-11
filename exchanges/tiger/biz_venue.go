@@ -13,64 +13,86 @@ import (
 )
 
 // marketCodeOf resolves the market argument of FetchCalendar: a symbol, a Tiger market (US/HK/CN/SG) or an
-// exchange MIC; empty means US.
-func (e *Tiger) marketCodeOf(market string) string {
+// exchange MIC; empty means US. Anything else is an error, not another market's calendar.
+func (e *Tiger) marketCodeOf(market string) (string, *errs.Error) {
 	up := strings.ToUpper(market)
 	switch up {
 	case "":
-		return MktUS
+		return MktUS, nil
 	case MktUS, MktHK, MktCN, MktSG:
-		return up
+		return up, nil
 	}
 	if mkt := marketOfMic(up); mkt != "" {
-		return mkt
+		return mkt, nil
 	}
 	if m, err := e.GetMarket(market); err == nil {
-		return marketOf(m)
+		return marketOf(m), nil
 	}
-	return marketOfSymbol(market)
+	if i := strings.LastIndexByte(market, '.'); i > 0 { // a symbol that is not loaded: its suffix names the market
+		if mkt := marketOfSuffix(market[i+1:]); mkt != "" {
+			return mkt, nil
+		}
+	}
+	return "", errs.NewMsg(errs.CodeUnsupportMarket, "tiger calendar does not know market %q", market)
 }
 
-// FetchCalendar returns the trading days of a market from `trading_calendar`. Tiger only says whether a date is a
-// trading day, so every day carries the regular session of the market (09:30-16:00 New York, 09:30-12:00 and
-// 13:00-16:00 Hong Kong, ...); early closes are not known (HalfDay stays false) and pre/after-hours are not listed.
-func (e *Tiger) FetchCalendar(market string, startMS, endMS int64, params map[string]interface{}) ([]*banexg.TradingDay, *errs.Error) {
-	mkt := e.marketCodeOf(market)
-	ref := banexg.MicOf(marketInfos[mkt].mic)
+// calendarDays builds the trading days of the rows of `trading_calendar`. Tiger only says whether a date is a trading
+// day or an early close, so every day carries the regular session of the market (09:30-16:00 New York, 09:30-12:00
+// and 13:00-16:00 Hong Kong, ...); an early close day is a HalfDay whose sessions are still the full ones, because the
+// closing time is not in the source. Pre/after-hours are not listed.
+func calendarDays(rows []CalendarDay, ref *banexg.MicInfo, span banexg.CalendarSpan) ([]*banexg.TradingDay, *errs.Error) {
 	loc := ref.Loc()
-	if startMS <= 0 {
-		startMS = e.MilliSeconds()
-	}
-	if endMS <= 0 {
-		endMS = startMS + 30*24*int64(time.Hour/time.Millisecond)
-	}
-	args, err := e.quoteParams(params)
-	if err != nil {
-		return nil, err
-	}
-	args["market"] = mkt
-	args["begin_date"] = banexg.DateStr(startMS, loc)
-	args["end_date"] = banexg.DateStr(endMS+24*int64(time.Hour/time.Millisecond), loc) // end_date is exclusive
-	rows, err := requestTo[[]CalendarDay](e, "FetchCalendar", MethodCalendar, args)
-	if err != nil {
-		return nil, err
-	}
-	res := make([]*banexg.TradingDay, 0, len(*rows))
-	for _, d := range *rows {
-		if d.Type != "TRADING" {
+	res := make([]*banexg.TradingDay, 0, len(rows))
+	for _, d := range rows {
+		if d.Type != dayTrading && d.Type != dayEarlyClose || banexg.DateMS(d.Date, loc) == 0 || !span.Contains(d.Date) {
 			continue
 		}
-		if banexg.DateMS(d.Date, loc) == 0 {
-			continue
-		}
-		td := &banexg.TradingDay{Date: d.Date}
+		td := &banexg.TradingDay{Date: d.Date, HalfDay: d.Type == dayEarlyClose}
 		for _, iv := range ref.Sessions {
 			td.Sessions = append(td.Sessions, &banexg.TradingSession{Kind: banexg.SessionRegular,
 				Start: banexg.ClockMS(d.Date, loc, iv.Start), End: banexg.ClockMS(d.Date, loc, iv.End)})
 		}
 		res = append(res, td)
 	}
-	return res, nil
+	return banexg.NormCalendar(res, loc)
+}
+
+const (
+	dayTrading    = "TRADING"
+	dayEarlyClose = "EARLY_CLOSE"
+)
+
+// FetchCalendar returns the trading days of a market from `trading_calendar` (see calendarDays), for the inclusive
+// dates of [startMS, endMS] in the market's zone; startMS <= 0 is now and endMS <= 0 is 30 days later. Every listed
+// day is one the source reported as a trading day; the range Tiger serves is not documented here, so no
+// CalendarSpanProvider is declared.
+func (e *Tiger) FetchCalendar(market string, startMS, endMS int64, params map[string]interface{}) ([]*banexg.TradingDay, *errs.Error) {
+	mkt, err := e.marketCodeOf(market)
+	if err != nil {
+		return nil, err
+	}
+	ref := banexg.MicOf(marketInfos[mkt].mic)
+	loc := ref.Loc()
+	const dayMS = 24 * int64(time.Hour/time.Millisecond)
+	if startMS <= 0 {
+		startMS = e.MilliSeconds()
+	}
+	if endMS <= 0 {
+		endMS = startMS + 30*dayMS
+	}
+	want := banexg.DateSpanOf(startMS, endMS, loc)
+	args, err := e.quoteParams(params)
+	if err != nil {
+		return nil, err
+	}
+	args["market"] = mkt
+	args["begin_date"] = want.From
+	args["end_date"] = banexg.DateStr(banexg.ClockMS(want.To, loc, 24*60), loc) // end_date is exclusive
+	rows, err := requestTo[[]CalendarDay](e, "FetchCalendar", MethodCalendar, args)
+	if err != nil {
+		return nil, err
+	}
+	return calendarDays(*rows, ref, want)
 }
 
 // parseDate reads a yyyy-MM-dd date (or unix ms) of a response as 00:00 in the zone, 0 when empty or invalid.

@@ -177,6 +177,8 @@ func parseInstrument(it *Instrument) *banexg.Market {
 		m.Type, m.Option = banexg.MarketOption, true
 		m.Strike = float64(it.Strike)
 		m.OptionType = it.OptionType
+		m.Exercise = banexg.ExerciseEuropean // Deribit options are European style and cash settled
+		m.Rules = &banexg.TradeRules{Delivery: banexg.DeliveryCash}
 		m.Symbol += "-" + utils.FmtFloat(m.Strike) + "-" + strings.ToUpper(it.OptionType[:1])
 		m.FeeSide = "base"
 	case KindFuture:

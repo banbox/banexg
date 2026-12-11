@@ -10,6 +10,9 @@ func TestParseInstrumentSpec(t *testing.T) {
 	exg, _ := New(nil)
 	opt := parseInstrument(exg, &Instrument{InstType: InstTypeOption, InstId: "BTC-USD-270129-96000-P", InstFamily: "BTC-USD",
 		Uly: "BTC-USD", SettleCcy: "BTC", CtType: "inverse", ExpTime: "1801209600000", Stk: "96000", OptType: "P"})
+	if opt.Exercise != banexg.ExerciseEuropean || opt.Rules == nil || opt.Rules.Delivery != banexg.DeliveryCash {
+		t.Fatalf("exercise style and delivery are data: %+v %+v", opt.Exercise, opt.Rules)
+	}
 	if opt.Strike != 96000 || opt.OptionType != "put" || opt.Expiry != 1801209600000 || opt.ExpiryDatetime != "2027-01-29T08:00:00Z" || opt.Underlying != "BTC-USD" {
 		t.Fatalf("option %+v", opt)
 	}

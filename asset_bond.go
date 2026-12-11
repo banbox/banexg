@@ -16,8 +16,23 @@ type BondInfo struct {
 	IssueTime  int64   `json:"issueTime"`
 	Maturity   int64   `json:"maturity"`
 	DayCount   string  `json:"dayCount"` // e.g. "ACT/ACT", "30/360"
-	Info       *Info   `json:"info"`
+	// QtyUnit says what an order quantity counts: BondQtyFace (units of face value, price quoted per 100 of face) or
+	// BondQtyBonds (a number of bonds, each of FaceValue). "" = unknown: the adapter does not document it, so nothing may
+	// be assumed.
+	QtyUnit string `json:"qtyUnit,omitempty"`
+	// QuoteMode says whether the quoted price excludes (BondQuoteClean) or includes (BondQuoteDirty) the accrued interest
+	// the buyer pays the seller. "" = unknown.
+	QuoteMode string `json:"quoteMode,omitempty"`
+	Info      *Info  `json:"info"`
 }
+
+// BondInfo.QtyUnit and BondInfo.QuoteMode values.
+const (
+	BondQtyFace    = "face"
+	BondQtyBonds   = "bonds"
+	BondQuoteClean = "clean"
+	BondQuoteDirty = "dirty"
+)
 
 // YieldCurve is one day's yields by tenor ("1M", "2Y", "10Y" ...), in decimal (0.045 = 4.5%).
 type YieldCurve struct {

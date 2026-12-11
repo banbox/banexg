@@ -221,8 +221,11 @@ func parseInstrument(ins *Instrument, info *banexg.Info, reqCat string) *banexg.
 	m.Stock = &banexg.StockSpec{LotSize: lot, Fractional: ins.Fractionable}
 	banexg.SetMic(m, defStr(defMic, "XNYS")) // zone and regular session of the market
 	m.ExgReal = defStr(mic, defMic)
+	if asset == banexg.AssetStock {
+		m.Stock.Board = banexg.CNBoardOf(m.ExgReal, code)
+	}
 	m.Quote, m.QuoteID, m.Settle, m.SettleID = cur, cur, cur, cur
-	m.Precision = &banexg.Precision{Price: tick, ModePrice: banexg.PrecModeTickSize, Amount: lot, ModeAmount: banexg.PrecModeTickSize}
+	m.Precision = &banexg.Precision{Price: tick, ModePrice: banexg.PrecModeTickSize, Amount: 1, ModeAmount: banexg.PrecModeTickSize} // shares; the board lot is Stock.LotSize
 	merged := map[string]interface{}{}
 	for k, v := range info.Map() {
 		merged[k] = v

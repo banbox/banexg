@@ -1,6 +1,7 @@
 package banexg
 
 import (
+	"math"
 	"sort"
 
 	"github.com/banbox/banexg/errs"
@@ -45,7 +46,9 @@ type AdjFactor struct {
 }
 
 // FinReport is one financial statement, or a valuation snapshot, of a company.
-// Items uses the source's field names lower-cased; Info keeps the raw record.
+// Items uses the standard field names of fin_dict.go (Fin* constants: units of Currency, decimals for ratios,
+// outflows negative) for the figures the adapter maps, and the source's field names lower-cased, in source units,
+// for everything else; Info keeps the raw record.
 type FinReport struct {
 	Symbol    string             `json:"symbol"`
 	Statement string             `json:"statement"` // FinIncome/FinBalance/FinCashflow/FinValuation
@@ -81,6 +84,13 @@ type AdjFactorFetcher interface {
 // and valuation snapshots, ascending by EndTime.
 type FundamentalsFetcher interface {
 	FetchFinReports(symbol, statement, period string, since int64, limit int, params map[string]interface{}) ([]*FinReport, *errs.Error)
+}
+
+// PriceLimitFetcher is an optional capability of venues and data sources of markets with daily price limits
+// (TradeRules.PriceLimit): the limit-up and limit-down prices of each trading day, ascending by time. The limits of
+// the current day are also in Ticker.UpperLimit/LowerLimit where the venue quotes them.
+type PriceLimitFetcher interface {
+	FetchPriceLimits(symbol string, since int64, limit int, params map[string]interface{}) ([]*PriceLimit, *errs.Error)
 }
 
 // TTMReports derives trailing-twelve-month reports (Period "ttm") from the quarterly reports of one flow statement
@@ -219,8 +229,41 @@ func PopAdjust(args map[string]interface{}) (string, *errs.Error) {
 }
 
 // StockSpec is the equity-specific part of a Market (Market.Stock).
+//
+// Quantity convention of every stock adapter (amounts are shares):
+//   - Precision.Amount: the share step of any order or position quantity (1, or the fractional step); the board lot
+//     only where the venue states that no other quantity can ever be ordered (TradeRules.OddLot = OddLotNone).
+//   - LotSize: the board lot, the multiple regular orders are placed in (HK per-stock lots, 100 for A-shares);
+//     1 = any whole number of shares above the minimum (US, KRX, SSE STAR, BSE).
+//   - TradeRules.MinBuyQty / BuyQtyStep: minimum and increment of buy orders (STAR 200 + 1). When the adapter and the
+//     published exchange rules give neither and LotSize > 1, the root fills both with LotSize on loading.
+//   - TradeRules.OddLot: how a quantity that is not a whole lot may be traded; "" = unknown (treat as whole lots only).
+//   - Limits.Amount.Min: the smallest regular order (the lot, or the board minimum).
+//
+// Adapters reject an order their venue would reject (a buy that is not in whole lots) instead of rounding it.
 type StockSpec struct {
-	LotSize    float64 `json:"lotSize"`    // 每手股数（整手交易单位）；可否不足一手下单看 Precision.Amount/Limits.Amount.Min
+	LotSize    float64 `json:"lotSize"`    // 每手股数（整手交易单位），1=无整手要求；口径见上
 	Fractional bool    `json:"fractional"` // 允许碎股（小于 1 股）
 	ISIN       string  `json:"isin"`
+	// Board is the listing board when the exchange has boards with different rules (Board* constants), "" = unknown or none.
+	Board string `json:"board,omitempty"`
+}
+
+// BoardLot is the board lot of the market in shares: StockSpec.LotSize, 1 when there is none.
+func (m *Market) BoardLot() float64 {
+	if m.Stock != nil && m.Stock.LotSize > 0 {
+		return m.Stock.LotSize
+	}
+	return 1
+}
+
+// CheckBoardLot is the error of a regular order whose amount is not a whole number of board lots, nil when it is
+// (or the market has no lot). Adapters call it for the orders their venue takes in whole lots only, instead of
+// rounding the amount; odd-lot order types of the venue are exempt by not calling it.
+func (m *Market) CheckBoardLot(amount float64) *errs.Error {
+	lot := m.BoardLot()
+	if n := amount / lot; lot > 1 && math.Abs(n-math.Round(n)) > 1e-9 {
+		return errs.NewMsg(errs.CodePrecisionViolation, "amount %v of %s is not a multiple of the board lot %v", amount, m.Symbol, lot)
+	}
+	return nil
 }

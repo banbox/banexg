@@ -222,3 +222,20 @@ func TestHistoryPagination(t *testing.T) {
 		t.Fatalf("limit: %v %d calls=%d", err, len(orders), calls)
 	}
 }
+
+// The trading unit of the master file is the board lot, not the amount step: amounts stay shares and an order that
+// is not a whole number of lots is rejected instead of rounded.
+func TestBoardLot(t *testing.T) {
+	m := buildMarket("123456", "KR7123456007", boardKOSPI, "lot", "ST", 10, 5000, "")
+	if m.Precision.Amount != 1 || m.Stock.LotSize != 10 || m.Limits.Amount.Min != 10 || m.ExgReal != "XKRX" || m.Calendar != "" {
+		t.Fatalf("%+v %+v", m.Precision, m.Stock)
+	}
+	s := stubServer(t, nil, nil)
+	s.exg.AddMarkets(m)
+	if _, err := s.exg.CreateOrder(m.Symbol, "limit", "buy", 15, 5000, nil); err == nil || err.Code != errs.CodePrecisionViolation {
+		t.Fatalf("15 shares of a 10 lot: %v", err)
+	}
+	if m.Rules.MinBuyQty != 10 || m.Rules.BuyQtyStep != 10 {
+		t.Fatalf("lot rules %+v", m.Rules)
+	}
+}

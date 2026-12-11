@@ -27,7 +27,9 @@ exg, err := bex.New("tqsdk", map[string]interface{}{
 
 - 行情：`LoadMarkets`（含期权）、ticker、盘口（最多 5 档）、K线（周期 ≤1d 或整日，单次最多 10000 根）、盘口与K线推送。
 - 主力/指数：`KQ.m@SHFE.rb`、`KQ.i@SHFE.rb` 作为 `rb888`、`rb000` 市场，`Info.underlying_symbol` 为当前主力合约；支持合约链查询。
-- 日历：`FetchCalendar`，来自公开节假日文件，仅含自然年范围；夜盘归属上一交易日。
+- 日历：`FetchCalendar`，来自公开节假日文件。`market` 为合约 symbol（带时段）或交易所代码/MIC（`SHFE`、`XSGE` 等，只返回日期）；其他值报错。
+  起止按北京时间日期闭区间；夜盘列在它结算所属的交易日下（周五夜盘列在周一），节假日前一晚不开夜盘、不列出。
+  只回答节假日文件覆盖的自然年（`FetchCalendarSpan` 返回该范围），超出部分被截掉而不是按普通工作日返回。
 - 交易：下单、撤单、查单（仅当日）、资金、持仓（多空分开，今昨仓在 `Info.today/yesterday`）、成交/资金/持仓推送。
 - 订单类型：仅 `limit`、`market`（CFFEX、SHFE、INE 及大商所期权不接受市价单）。`timeInForce`：DAY/GTC=当日有效、IOC、FOK（郑商所期货不支持 FOK）。`params["orderPriceType"]`=BEST|FIVELEVEL 仅 CFFEX（旧键 `priceType` 会报错）。
 - 下单未在时限内确认返回 `CodeExecutionUnknown`，用 `FetchOrder` 核实。
@@ -51,5 +53,9 @@ exg, err := bex.New("tqsdk", map[string]interface{}{
 仅用内置假服务器做过离线测试，没有账户的联网验证记录。`BANEXG_LIVE=1 TQ_USER=.. TQ_PASS=.. go test ./exchanges/tqsdk -run Live -v` 做联网冒烟。
 
 ## 市场与账户字段
-`Underlying`（期货为品种，期权为标的合约）、`Futures.DeliveryMonth`、`MarginRate`（来自 `china` 规则；接口给的每手保证金金额在 `Info`）、`Limits.Market.Max`。
+`Underlying`（期货与 `Product` 相同，期权为标的合约的天勤代码）、`Futures.DeliveryMonth`、`MarginRate`（来自 `china` 规则；接口给的每手保证金金额在 `Info`）、`Limits.Market.Max`。
+中性规则字段：`Product`（交易所写法的品种代码，如 `rb`、`SR`）、`Rules`（T+0、可做空、有涨跌停及幅度、平今模式 `CloseMode`、交割方式，
+来自 `china` 规则与交易所公开规则）、`FeeSpec`（`china` 手续费表：按金额或按手、平今费率）、`MarginSpec`（多空保证金率来自 `china`；
+`InitLongAmt/InitShortAmt` 为合约列表给出的每手保证金金额，是列表生成时的快照）。合约列表里的每手手续费金额（`Info.commission`，列表生成当日的快照，没有平今区分）只在 `china` 规则没有该品种的手续费表时才作为 `FeeSpec`（`FeeBasisContract`、`FeeSourceVenue`）；该字段是否等于交易所标准未经联网核实。
+`ExgReal` 为 MIC（`XSGE` 等），`Quote`/`Settle` 为 `CNY`。
 余额提供 Equity / Margin / MarginFree，持仓提供 `Frozen`。

@@ -30,8 +30,10 @@ Raw GLBX symbols carry a one digit year (`ESZ6`), so a decade-old and a current 
 spans ten years can mix them.
 
 ## Markets
-Linear futures; `ExgReal` is the exchange MIC, amounts are whole contracts, tick size, contract size (value of one price
+Linear futures; `ExgReal` is the exchange MIC, `Product` and `Underlying` the product code as the definition spells it, amounts are whole contracts, tick size, contract size (value of one price
 point), daily limits, expiry, delivery month and minimum lot come from the definitions; expired contracts are inactive.
+`Market.Product` is the product code of the definition (`ES`); `Rules.PriceLimit` is yes when the definition carries a
+limit price (`Limits.Price`). Delivery type, margins and fees are not in the definitions and stay unknown.
 `LoadMarkets` reads the last 4 days of definitions for `Products` and skips spreads and options. Time zones are set for
 common CME/Eurex/ICE exchanges only.
 

@@ -49,7 +49,6 @@ func roundPrice(m *banexg.Market, p float64) float64 {
 // checkQty validates an order quantity instead of silently truncating it: whole multiples of the lot size
 // (HK board lots; ODD_LOT_LIMIT is exempt), or a fractional US market order of at most one share.
 func checkQty(m *banexg.Market, wbType string, amount float64) *errs.Error {
-	lot := m.Precision.Amount
 	switch {
 	case amount <= 0:
 		return errs.NewMsg(errs.CodeParamInvalid, "order amount must be positive")
@@ -57,8 +56,8 @@ func checkQty(m *banexg.Market, wbType string, amount float64) *errs.Error {
 		if frac, _ := m.Info.Map()["fractionable"].(bool); !frac || wbType != WbMarket || amount > 1 {
 			return errs.NewMsg(errs.CodeParamInvalid, "fractional quantity %v needs a fractionable US stock, a market order and at most one share", amount)
 		}
-	case wbType != WbOddLotLimit && lot > 1 && math.Mod(amount, lot) != 0:
-		return errs.NewMsg(errs.CodeParamInvalid, "order amount %v is not a multiple of the lot size %v", amount, lot)
+	case wbType != WbOddLotLimit && m.CheckBoardLot(amount) != nil:
+		return errs.NewMsg(errs.CodeParamInvalid, "order amount %v is not a multiple of the lot size %v", amount, m.BoardLot())
 	}
 	return nil
 }

@@ -28,12 +28,25 @@ On an unauthorized answer the token is refreshed once and the call retried.
 Symbol `BASE/QUOTE` (on a clash the later one is `BASE/QUOTE#<symbolName>`), `Market.ID` = symbolId, type `spot`, asset
 `forex` or `cfd`. Amount is in base units. Close-only symbols have status close-only; disabled ones are inactive.
 Weekly trading sessions and the symbol's time zone are filled; `Info` keeps lot size, swaps, schedule and holidays.
+`Market.Rules.ShortSell` is the symbol's `enableShortSelling` (unknown when the broker does not send it). `Settle` is the
+quote currency (the account converts profit and loss to its deposit currency).
+`Market.FeeSpec` (`FeeSourceAccount`, one `commission` item charged on every deal) comes from the symbol's
+`commissionType` / `preciseTradingCommissionRate`, scaled as the Open API proto documents: USD per million USD of volume
+(the default type, rate / 10^8 per 10^6) and percent of value (rate / 10^5 %) are `notional` fractions; USD per lot and
+quote currency per lot (rate / 10^8) become `unit` amounts per base unit (a lot is `lotSize` / 100 units) in USD or the
+quote currency. `preciseMinCommission` (/ 10^8) is `Min` when it is in the item's currency, otherwise it stays in `Info`
+only. A symbol without a rate has no `FeeSpec`. Not verified against a live account. Per-symbol leverage tiers are not
+mapped to `MarginSpec`.
 Timeframes: `1m 2m 3m 4m 5m 10m 15m 30m 1h 4h 12h 1d 1w 1M`.
 
 ## Features
 
 - Data: tickers, order book (top of book; the stream adds depth when asked), OHLCV, order book and OHLCV streams, swap
   rates (annual fraction), trading calendar (weekly schedule minus holidays).
+- `FetchCalendar(symbol, start, end)`: per symbol only (an exchange code is an error), start and end are required. Days
+  are dates of the schedule time zone, both ends included; all sessions are `regular`, and an interval that trades through
+  midnight is cut there, so every date it trades on is listed. The protocol does not say for which period the holiday
+  list is complete, so there is no `FetchCalendarSpan`: far dates are the weekly schedule minus recurring holidays.
 - Account: balance (equity includes unrealized P&L), positions (hedged accounts: one per `Position.ID`), orders, deals,
   own trade / balance / position streams.
 - Trading: create, edit (pending orders: volume, price, trigger, SL/TP), cancel.

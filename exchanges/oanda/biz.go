@@ -127,13 +127,22 @@ func parseInstrument(it *Instrument) *banexg.Market {
 	if it.MarginRate > 0 {
 		maxLvg = math.Round(1/float64(it.MarginRate)*100) / 100
 	}
+	var margin *banexg.MarginSpec
+	if rate := float64(it.MarginRate); rate > 0 { // the rate of this account for the instrument, the same for both sides
+		margin = &banexg.MarginSpec{InitLong: rate, InitShort: rate, Source: banexg.MarginSourceAccount}
+	}
 	return &banexg.Market{
+		MarginSpec: margin,
+		// every OANDA instrument is traded in signed units: a sell order without a long position opens a short one
+		Rules:        &banexg.TradeRules{ShortSell: banexg.TriYes},
 		ID:           it.Name,
 		Symbol:       base + "/" + quote,
 		Base:         base,
 		Quote:        quote,
+		Settle:       quote, // profit and loss accrue in the quote currency (the account converts them to its home currency)
 		BaseID:       base,
 		QuoteID:      quote,
+		SettleID:     quote,
 		Type:         banexg.MarketSpot,
 		Asset:        asset,
 		Spot:         true,

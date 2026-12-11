@@ -342,6 +342,8 @@ func parseInstrument(e *OKX, inst *Instrument) *banexg.Market {
 	if isOption {
 		market.Strike = parseFloat(inst.Stk)
 		market.OptionType = optionTypes[inst.OptType]
+		market.Exercise = banexg.ExerciseEuropean // OKX options are European style and cash settled
+		market.Rules = &banexg.TradeRules{Delivery: banexg.DeliveryCash}
 		market.Underlying = cmp.Or(inst.Uly, inst.InstFamily)
 	}
 	if scaledByCtVal(market) { // lotSz/minSz count contracts: step and minimum in base units like every amount

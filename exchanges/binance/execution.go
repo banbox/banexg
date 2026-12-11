@@ -36,7 +36,7 @@ func (e *Binance) VerifyExecution(ctx context.Context, account, currency string)
 	if !access.TradeKnown || !access.TradeAllowed {
 		return proof, errs.NewMsg(errs.CodeParamInvalid, "binance account trading permission is absent or disabled")
 	}
-	balances, err := e.FetchBalance(map[string]interface{}{banexg.ParamContext: ctx, banexg.ParamAccount: account, banexg.ParamFullSnapshot: true, ParamSettledCash: true})
+	balances, err := e.FetchBalance(map[string]interface{}{banexg.ParamContext: ctx, banexg.ParamAccount: account, banexg.ParamFullSnapshot: true, banexg.ParamSettledCash: true})
 	if err != nil {
 		return proof, err
 	}

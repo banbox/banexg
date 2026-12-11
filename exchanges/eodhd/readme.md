@@ -78,15 +78,34 @@ ex-date from `adjusted_close/close` of the first daily bar on or after it, relat
 (post-adjusted = raw * Factor). `adjusted_close` has 4 decimals, so very low priced early history carries that
 rounding.
 
-**Fundamentals.** `FinIncome/FinBalance/FinCashflow` with period `annual` or `quarter` (no ttm), newest `limit`
-periods when `since<=0`. `Items` holds the numeric fields lower-cased (`totalrevenue`), `PubTime` the filing date (0
-when missing), currency from the record. `FinValuation` is the current `Highlights` + `Valuation` snapshot
+**Fundamentals.** `FinIncome/FinBalance/FinCashflow` with period `annual`, `quarter` or `ttm` (income and cashflow
+only, summed locally from four single-quarter reports), newest `limit` periods when `since<=0`. `PubTime` is the filing
+date (0 when missing), currency from the record. `FinValuation` is the current `Highlights` + `Valuation` snapshot
 (`EndTime=PubTime=now`; no history). Funds and indexes return an empty list.
 
-**Calendar.** `market` is a symbol, an EODHD exchange code, a suffix or a MIC. Sessions: pre-market, regular (split at
-lunch) and after-hours as published. EODHD gives holidays of the current year only: `Official` = closed,
+`Items` uses the standard `banexg.Fin*` names for the fields below and the source name lower-cased (`netreceivables`)
+for every other numeric field. EODHD reports money in units of the record's currency and ratios as decimals, so no
+value is scaled.
+
+| Statement | EODHD field -> standard name |
+|---|---|
+| income | `totalRevenue` -> `revenue`, `costOfRevenue` -> `cost_of_revenue`, `grossProfit` -> `gross_profit`, `researchDevelopment` -> `rd_expense`, `sellingGeneralAdministrative` -> `sga_expense`, `operatingIncome` -> `operating_income`, `incomeBeforeTax` -> `pretax_income`, `incomeTaxExpense` -> `income_tax`, `netIncome` -> `net_income`, `ebit`, `ebitda` |
+| balance | `totalAssets` -> `total_assets`, `totalCurrentAssets` -> `current_assets`, `cashAndEquivalents` -> `cash`, `inventory`, `goodWill` -> `goodwill`, `totalLiab` -> `total_liabilities`, `totalCurrentLiabilities` -> `current_liabilities`, `accountsPayable` -> `payables`, `shortTermDebt` -> `short_debt`, `longTermDebt` -> `long_debt`, `totalStockholderEquity` -> `total_equity`, `retainedEarnings` -> `retained_earnings` |
+| cashflow | `totalCashFromOperatingActivities` -> `cash_from_operations`, `totalCashflowsFromInvestingActivities` -> `cash_from_investing`, `totalCashFromFinancingActivities` -> `cash_from_financing`, `freeCashFlow` -> `free_cash_flow`, `changeInCash` -> `net_change_in_cash` |
+| valuation | `MarketCapitalization` -> `market_cap`, `TrailingPE` -> `pe_ttm`, `ForwardPE` -> `pe_forward`, `PriceSalesTTM` -> `ps_ttm`, `PriceBookMRQ` -> `pb`, `DividendYield` -> `dividend_yield`, `EnterpriseValue` -> `enterprise_value`, `EnterpriseValueEbitda` -> `ev_ebitda`, `ReturnOnEquityTTM` -> `roe`, `ReturnOnAssetsTTM` -> `roa`, `EBITDA` -> `ebitda` |
+
+Not mapped because their sign or scope is not documented: `capitalExpenditures`, `dividendsPaid`, `interestExpense`,
+`totalOperatingExpenses`; `Highlights.PERatio` stays `peratio` (the same figure as `TrailingPE`). Only `totalRevenue`,
+`grossProfit`, `netIncome` and the valuation fields are covered by recorded responses; the other names follow the
+EODHD documentation.
+
+**Calendar.** `market` is a symbol, an EODHD exchange code, a suffix or a MIC (an unknown value is sent as an EODHD
+exchange code and fails when EODHD has none). Sessions: pre-market, regular (split at lunch) and after-hours as
+published; a session that runs past local midnight is cut there, each piece under its own date. `Official` = closed,
 `EarlyClose` = regular session ends at the given time and the after-hours session is dropped, `Bank` = exchange open.
-Days of other years are plain working days (Mon-Fri per `WorkingDays`).
+EODHD publishes holidays for a limited window: `FetchCalendarSpan` returns the dates from the first to the last holiday
+it lists, and `FetchCalendar` returns only days inside that span (none when no holiday is listed) - dates outside it are
+never answered as plain working days. `startMS<=0` / `endMS<=0` mean the start / end of the span.
 
 ## Errors and limits
 

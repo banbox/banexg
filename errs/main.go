@@ -22,6 +22,13 @@ func NewMsg(code int, format string, a ...any) *Error {
 	return &Error{Code: code, msg: fmt.Sprintf(format, a...), Stack: CallStack(3, 30)}
 }
 
+// NewMsgNoStack is NewMsg without the call stack: for expected, frequent rejections (invalid request fields)
+// whose origin is evident from the message, where capturing and formatting the stack costs more than the caller's
+// own work.
+func NewMsgNoStack(code int, format string, a ...any) *Error {
+	return &Error{Code: code, msg: fmt.Sprintf(format, a...)}
+}
+
 func New(code int, err error) *Error {
 	var res *Error
 	if errors.As(err, &res) {

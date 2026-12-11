@@ -148,7 +148,7 @@ Verification levels (as recorded 2026-12-08 in [exg_roadmap.md](exg_roadmap.md) 
 | --- | --- | --- | --- |
 | `massive` | candles, tickers, order book | book, candles, trades | calendar, corporate actions, fundamentals |
 | `eodhd` | candles, tickers | - | calendar, corporate actions, adjustment factors, fundamentals |
-| `tushare` | candles, tickers | - | calendar, corporate actions, adjustment factors, fundamentals |
+| `tushare` | candles, tickers | - | calendar, corporate actions, adjustment factors, fundamentals, daily price limits, index constituents, sector members, risk-warning periods |
 | `databento` | candles | - | contract chain, settlement prices |
 
 ## Credentials and test environments

@@ -11,6 +11,7 @@ import (
 // Tushare is a read-only data source for China A-share markets (Tushare Pro HTTP API).
 type Tushare struct {
 	*banexg.Exchange
+	sectors utils.Cache[[]*banexg.GroupInfo] // index_classify by scheme (src), see sectorsOf
 }
 
 func New(options map[string]interface{}) (*Tushare, *errs.Error) {
@@ -40,6 +41,10 @@ func New(options map[string]interface{}) (*Tushare, *errs.Error) {
 				Options: []banexg.ParamDoc{{Key: banexg.OptAssets, Doc: "asset classes to list: stock, etf, index"}},
 				Params: map[string][]banexg.ParamDoc{
 					"FetchFinReports": {{Key: paramReportType, Doc: "Tushare report_type, default 1 (consolidated)"}},
+					"FetchGroups": {
+						{Key: paramScheme, Doc: "sector classification (index_classify src) for kind sector, default SW2021"},
+						{Key: paramLevel, Doc: "only sectors of this level for kind sector: L1, L2 or L3"},
+					},
 				},
 			},
 		},
@@ -66,6 +71,7 @@ var (
 	_ banexg.CorpActionFetcher   = (*Tushare)(nil)
 	_ banexg.AdjFactorFetcher    = (*Tushare)(nil)
 	_ banexg.FundamentalsFetcher = (*Tushare)(nil)
+	_ banexg.ConstituentFetcher  = (*Tushare)(nil)
 )
 
 var (

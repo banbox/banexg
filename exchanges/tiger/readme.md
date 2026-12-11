@@ -35,7 +35,7 @@ No sandbox host (`Env: "test"` does not work): paper trading uses a paper accoun
 ## Features
 
 Supported: markets, tickers, order book (needs the depth permission), OHLCV, balance, positions (stocks only), create /
-edit / cancel / query orders, trading calendar (trading days only, no early closes), corporate actions (splits,
+edit / cancel / query orders, trading calendar (see Calendar below), corporate actions (splits,
 dividends).
 Not supported: push streams (no `Watch*`), options/futures/warrants/funds/forex, fundamentals, fill history,
 algo/OCA/bracket orders, AU/NZ markets, OAuth2 login.
@@ -51,7 +51,9 @@ algo/OCA/bracket orders, AU/NZ markets, OAuth2 login.
 
 `all_symbol_names` has no lot size, tick, exchange or ETF flag and includes delisted codes: markets loaded that way
 use lot 1, tick 0.01 (HK/SG 0.001), `Active=true` and the exchange MIC only for HK/CN/SG. Use `Symbols` for the
-instruments you trade to get the contract details. `Market.Info["market"]` is the Tiger market code.
+instruments you trade to get the contract details. Amounts are shares (`Precision.Amount` 1): the contract's `lotSize`
+is `Stock.LotSize`, `Limits.Amount.Min` and, unless the exchange rules say otherwise, `Rules.MinBuyQty/BuyQtyStep`; order
+quantities are sent as given (Tiger answers for odd lots). Indexes have no `ExgReal`; `Market.Calendar` is the market's MIC. `Market.Info["market"]` is the Tiger market code.
 
 ## Orders
 
@@ -101,3 +103,13 @@ Offline tests only for account features: no account was available, and `testdata
 SDK field names, not real responses. `BANEXG_LIVE=1 go test -run Live ./exchanges/tiger` reaches the real gateway
 without an account; the rest need `TIGER_ID` + `TIGER_PRIVATE_KEY` (optional `TIGER_ACCOUNT`, `TIGER_SITE`,
 `TIGER_SYMBOL`) and are read-only.
+
+## Calendar and contract metadata
+
+- `FetchCalendar(market, ...)`: `market` is a symbol, `US`/`HK`/`CN`/`SG` or a MIC of those markets, empty = US; anything
+  else is `CodeUnsupportMarket`. Bounds are inclusive dates of the market's zone. Tiger only reports the day type, so
+  every day carries the regular session of the market; `EARLY_CLOSE` days are `HalfDay` with the full sessions (the
+  closing time is not in the source). Only days the source reports as trading days are listed; the range it
+  serves is not documented, so there is no `FetchCalendarSpan`.
+- From `contracts` (when the response carries them): `Rules.ShortSell` (`shortable`), `MarginSpec` long/short
+  initial and maintenance rates with `Source=account` (`MarginRate` = long initial), `Stock.Board` for A-shares.

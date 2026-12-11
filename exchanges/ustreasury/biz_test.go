@@ -76,6 +76,9 @@ func TestBondFromAuctions(t *testing.T) {
 		bond.ISIN != isinOf("912810UX4") || bond.Maturity != 2417904000000 || bond.IssueTime != 1788134400000 || bond.Type != "Bond" {
 		t.Fatalf("bad bond %+v", bond)
 	}
+	if bond.QtyUnit != banexg.BondQtyFace || bond.QuoteMode != banexg.BondQuoteClean {
+		t.Fatalf("Treasury quantity/quote convention: %+v", bond)
+	}
 	bill := bondFromRow(rows["912797TM9"])
 	if bill.Coupon != 0 || bill.CouponFreq != 0 || bill.DayCount != "ACT/360" || bill.Type != "Bill" {
 		t.Fatalf("bad bill %+v", bill)

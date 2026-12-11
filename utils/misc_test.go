@@ -43,10 +43,22 @@ func runSonicItem[T comparable](name string, val T) {
 func TestGetSystemProxy(t *testing.T) {
 	prx, err := GetSystemProxy()
 	if err != nil {
-		panic(err)
+		t.Fatalf("GetSystemProxy: %v", err)
 	}
-	systemProxy := fmt.Sprintf("%s://%s:%s", prx.Protocol, prx.Host, prx.Port)
+	if prx != nil && (prx.Host == "" || prx.Port == "" || prx.Protocol == "") { // nil: no system proxy is set
+		t.Fatalf("incomplete proxy: %+v", prx)
+	}
+}
 
-	envProxy := GetSystemEnvProxy()
-	fmt.Printf("envProxy: %s, systemProxy: %s\n", envProxy, systemProxy)
+func TestParseScutilProxy(t *testing.T) {
+	on := "<dictionary> {\n  HTTPEnable : 1\n  HTTPPort : 7890\n  HTTPProxy : 127.0.0.1\n  HTTPSEnable : 0\n}\n"
+	if p := parseScutilProxy(on); p == nil || p.Host != "127.0.0.1" || p.Port != "7890" || p.Protocol != "http" {
+		t.Fatalf("enabled proxy: %+v", p)
+	}
+	for _, off := range []string{"<dictionary> {\n  HTTPEnable : 0\n  HTTPPort : 7890\n  HTTPProxy : 127.0.0.1\n}\n",
+		"<dictionary> {\n  HTTPEnable : 1\n}\n", ""} {
+		if p := parseScutilProxy(off); p != nil {
+			t.Fatalf("%q: want no proxy, got %+v", off, p)
+		}
+	}
 }

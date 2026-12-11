@@ -22,6 +22,8 @@ type Asset struct {
 	Tradable     bool      `json:"tradable"`
 	Fractionable bool      `json:"fractionable"`
 	MarginLong   utils.Num `json:"margin_requirement_long"` // percent, 30 = 30%
+	MarginShort  utils.Num `json:"margin_requirement_short"`
+	Shortable    *bool     `json:"shortable"`
 }
 
 // Account is GET /v2/account.

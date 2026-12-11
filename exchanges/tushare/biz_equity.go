@@ -101,10 +101,12 @@ func (e *Tushare) FetchCorpActions(symbol string, since, until int64, params map
 // calendar (the docs say BSE follows SSE and SZSE).
 var calExchanges = map[string]string{"SSE": "SSE", "XSHG": "SSE", "SZSE": "SZSE", "XSHE": "SZSE", "BSE": "SSE", "BJSE": "SSE"}
 
-// FetchCalendar returns the trading days in [startMS, endMS] from trade_cal. market is a symbol or an exchange
-// (XSHG, XSHE, BJSE, or SSE, SZSE, BSE; empty = SSE). Each day has the two continuous sessions 09:30-11:30 and
-// 13:00-15:00 Beijing time (the auctions are not listed); A-shares have no half days. startMS<=0 means one year
-// before endMS, endMS<=0 means now. The range is requested one year at a time.
+// FetchCalendar returns the trading days from the date of startMS to the date of endMS (Beijing dates, both
+// included) from trade_cal, ascending. market is a symbol or an exchange (XSHG, XSHE, BJSE, or SSE, SZSE, BSE;
+// empty = SSE); a symbol without an exchange calendar (an index of a vendor) and an unknown exchange are errors.
+// Each day has the two continuous sessions 09:30-11:30 and 13:00-15:00 Beijing time (the auctions are not listed);
+// A-shares have no half days. startMS<=0 means one year before endMS, endMS<=0 means now. The range is requested
+// one year at a time. Dates trade_cal has no rows for (beyond the published year) are not answered.
 func (e *Tushare) FetchCalendar(market string, startMS, endMS int64, params map[string]interface{}) ([]*banexg.TradingDay, *errs.Error) {
 	exchange, ok := calExchanges[strings.ToUpper(market)]
 	if !ok && market != "" {
@@ -115,8 +117,8 @@ func (e *Tushare) FetchCalendar(market string, startMS, endMS int64, params map[
 		if err != nil {
 			return nil, err
 		}
-		if exchange, ok = calExchanges[m.ExgReal]; !ok {
-			return nil, errs.NewMsg(errs.CodeNotSupport, "no trading calendar for %s", market)
+		if exchange, ok = calExchanges[m.CalendarMIC()]; !ok {
+			return nil, errs.NewMsg(errs.CodeUnsupportMarket, "no trading calendar for %s", market)
 		}
 	}
 	if exchange == "" {
@@ -128,12 +130,14 @@ func (e *Tushare) FetchCalendar(market string, startMS, endMS int64, params map[
 	if startMS <= 0 {
 		startMS = time.UnixMilli(endMS).In(cnLoc).AddDate(-1, 0, 0).UnixMilli()
 	}
+	// step through dates, not instants: the time of day of startMS must not cut the last date off
+	first, last := parseCn(dayLayout, cnTime(startMS, dayLayout)), cnTime(endMS, dayLayout)
 	var res []*banexg.TradingDay
-	for from := time.UnixMilli(startMS).In(cnLoc); from.UnixMilli() <= endMS; from = from.AddDate(1, 0, 0) {
-		to := min(from.AddDate(1, 0, -1).UnixMilli(), endMS)
+	for from := time.UnixMilli(first).In(cnLoc); from.Format(dayLayout) <= last; from = from.AddDate(1, 0, 0) {
+		to := min(from.AddDate(1, 0, -1).Format(dayLayout), last)
 		args := utils.SafeParams(params)
 		args["exchange"], args["is_open"] = exchange, "1"
-		args["start_date"], args["end_date"] = from.Format(dayLayout), cnTime(to, dayLayout)
+		args["start_date"], args["end_date"] = from.Format(dayLayout), to
 		rows, err := e.query("FetchCalendar", MethodTradeCal, args, "exchange,cal_date,is_open")
 		if err != nil {
 			return nil, err
@@ -144,8 +148,39 @@ func (e *Tushare) FetchCalendar(market string, startMS, endMS int64, params map[
 			}
 		}
 	}
-	sort.Slice(res, func(i, j int) bool { return res[i].Date < res[j].Date })
-	return res, nil
+	return banexg.NormCalendar(banexg.DateSpanOf(startMS, endMS, cnLoc).Clip(res), cnLoc)
+}
+
+// FetchPriceLimits returns the daily limit-up and limit-down prices of a stock or fund from stk_limit, ascending by
+// trade date (Time is 00:00 Beijing time of the date; PrevClose is the previous close the band was computed from).
+// since filters the trade date; without since the latest `limit` days are returned. params["until"] is not read:
+// pass Tushare's own end_date (YYYYMMDD) to bound the range.
+func (e *Tushare) FetchPriceLimits(symbol string, since int64, limit int, params map[string]interface{}) ([]*banexg.PriceLimit, *errs.Error) {
+	args, market, err := e.LoadArgsMarket(symbol, params)
+	if err != nil {
+		return nil, err
+	}
+	if market.Asset == banexg.AssetIndex {
+		return nil, errs.NewMsg(errs.CodeNotSupport, "an index has no price limits")
+	}
+	args["ts_code"] = market.ID
+	backLimit := limit
+	if since > 0 {
+		args["start_date"], backLimit = cnTime(since, dayLayout), 0
+	}
+	rows, err := e.fetchBack("FetchPriceLimits", MethodStkLimit, args, limitHistFields, "trade_date", dayLayout, 24*time.Hour, backLimit)
+	if err != nil {
+		return nil, err
+	}
+	res := make([]*banexg.PriceLimit, 0, len(rows))
+	for _, r := range rows {
+		if day := parseCn(dayLayout, str(r, "trade_date")); day > 0 {
+			res = append(res, &banexg.PriceLimit{Symbol: market.Symbol, Time: day, Upper: num(r, "up_limit"), Lower: num(r, "down_limit"),
+				PrevClose: num(r, "pre_close")})
+		}
+	}
+	sort.Slice(res, func(i, j int) bool { return res[i].Time < res[j].Time })
+	return utils.Clip(res, since <= 0, limit), nil
 }
 
 func tradingDay(dayMS int64) *banexg.TradingDay {
@@ -170,8 +205,10 @@ var statements = map[string]string{banexg.FinIncome: MethodIncome, banexg.FinBal
 //   - PubTime is the later of ann_date and f_ann_date, taken at the end of that day, because Tushare gives dates
 //     only; valuation snapshots are public from 17:00 of the trade date. Where a period was restated, the record
 //     with the latest announcement wins.
-//   - Items holds all numeric columns in source units (CNY for statements; 万股/万元 for valuation shares and
-//     market values, percent for ratios).
+//   - Items holds all numeric columns. The columns of finDicts are stored under the standard banexg.Fin* names in
+//     standard units (CNY, single shares, decimals for yields and turnover, outflows negative); every other column
+//     keeps its Tushare name and unit (CNY for statements; 万股/万元 for valuation shares and market values,
+//     percent for ratios).
 func (e *Tushare) FetchFinReports(symbol, statement, period string, since int64, limit int, params map[string]interface{}) ([]*banexg.FinReport, *errs.Error) {
 	args, market, err := e.LoadArgsMarket(symbol, params)
 	if err != nil {
@@ -237,7 +274,7 @@ func newReport(market *banexg.Market, statement, period string, endTime, pubTime
 		}
 	}
 	return &banexg.FinReport{Symbol: market.Symbol, Statement: statement, Period: period, EndTime: endTime, PubTime: pubTime,
-		Currency: currency, Items: items, Info: banexg.InfoOf(r)}
+		Currency: currency, Items: banexg.StdFinItems(items, finDicts[statement]), Info: banexg.InfoOf(r)}
 }
 
 // dedupReports builds one report per period from statement rows; Tushare repeats a period when it was restated
@@ -267,4 +304,42 @@ func dedupReports(market *banexg.Market, statement, period string, rows []Row) [
 		res = append(res, rep)
 	}
 	return res
+}
+
+// finDicts maps Tushare columns to the standard FinReport item names, by statement. Only columns whose meaning is
+// the standard one are listed; the rest keep their Tushare names. Statement figures are already in CNY.
+//   - income: `revenue` (营业收入) is the standard revenue, `total_revenue` (营业总收入) keeps its name.
+//   - cashflow: c_pay_acq_const_fiolta (购建固定资产、无形资产和其他长期资产支付的现金) is a payment reported as a
+//     positive number, so capex is its negative.
+//   - valuation (daily_basic): market values are in 万元 and share counts in 万股 (x10000); turnover_rate and dv_ttm
+//     are percentages (x0.01). dv_ratio (dividend yield of the last fiscal year) keeps its name and unit.
+var finDicts = map[string]map[string]banexg.FinField{
+	banexg.FinIncome: {
+		"revenue": {Std: banexg.FinRevenue}, "oper_cost": {Std: banexg.FinCostOfRevenue}, "rd_exp": {Std: banexg.FinRDExpense},
+		"operate_profit": {Std: banexg.FinOperatingIncome}, "total_profit": {Std: banexg.FinPretaxIncome},
+		"income_tax": {Std: banexg.FinIncomeTax}, "n_income": {Std: banexg.FinNetIncomeTotal},
+		"n_income_attr_p": {Std: banexg.FinNetIncome}, "ebit": {Std: banexg.FinEBIT}, "ebitda": {Std: banexg.FinEBITDA},
+		"basic_eps": {Std: banexg.FinEPSBasic}, "diluted_eps": {Std: banexg.FinEPSDiluted},
+	},
+	banexg.FinBalance: {
+		"total_assets": {Std: banexg.FinTotalAssets}, "total_cur_assets": {Std: banexg.FinCurrentAssets},
+		"accounts_receiv": {Std: banexg.FinReceivables}, "inventories": {Std: banexg.FinInventory},
+		"fix_assets": {Std: banexg.FinFixedAssets}, "goodwill": {Std: banexg.FinGoodwill}, "intan_assets": {Std: banexg.FinIntangibles},
+		"total_liab": {Std: banexg.FinTotalLiabilities}, "total_cur_liab": {Std: banexg.FinCurrentLiab},
+		"acct_payable": {Std: banexg.FinPayables}, "st_borr": {Std: banexg.FinShortDebt}, "lt_borr": {Std: banexg.FinLongDebt},
+		"total_hldr_eqy_inc_min_int": {Std: banexg.FinTotalEquity}, "total_hldr_eqy_exc_min_int": {Std: banexg.FinEquity},
+		"minority_int": {Std: banexg.FinMinorityInterest}, "undistr_porfit": {Std: banexg.FinRetainedEarnings},
+	},
+	banexg.FinCashflow: {
+		"n_cashflow_act": {Std: banexg.FinCashFromOps}, "n_cashflow_inv_act": {Std: banexg.FinCashFromInvesting},
+		"n_cash_flows_fnc_act": {Std: banexg.FinCashFromFinancing}, "c_pay_acq_const_fiolta": {Std: banexg.FinCapex, Scale: -1},
+		"n_incr_cash_cash_equ": {Std: banexg.FinNetChangeInCash},
+	},
+	banexg.FinValuation: {
+		"total_mv": {Std: banexg.FinMarketCap, Scale: 1e4}, "circ_mv": {Std: banexg.FinFloatMarketCap, Scale: 1e4},
+		"total_share": {Std: banexg.FinSharesTotal, Scale: 1e4}, "float_share": {Std: banexg.FinSharesFloat, Scale: 1e4},
+		"pe": {Std: banexg.FinPE}, "pe_ttm": {Std: banexg.FinPETTM}, "pb": {Std: banexg.FinPB}, "ps": {Std: banexg.FinPS},
+		"ps_ttm": {Std: banexg.FinPSTTM}, "dv_ttm": {Std: banexg.FinDividendYield, Scale: 0.01},
+		"turnover_rate": {Std: banexg.FinTurnoverRate, Scale: 0.01},
+	},
 }

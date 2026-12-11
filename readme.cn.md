@@ -175,6 +175,24 @@ if s, ok := exg.(banexg.MarginModeSetter); ok { // alpaca 为 false
 
 `take_profit_*` 一定是止盈触发，`stop_*` 一定是止损触发。
 
+### 交易规则、费用、保证金与日历
+各市场的差异以品种元数据表达，调用方不需要按场所名写分支。零值一律表示“未知”，与“无限制”可区分。
+
+| 字段 / 接口 | 含义 |
+| --- | --- |
+| `Market.ExgReal` / `ListingMIC()`、`Market.Product`、`Underlying` | 所有适配器的 `ExgReal` 都是上市交易所的 ISO 10383 MIC（场外、加密、指数公司指数为空）；`Product` 是交易所写法的品种根，上市期货的 `Underlying` 与它相同 |
+| `StockSpec.LotSize`、`Precision.Amount` | 股票数量单位是股：`Precision.Amount` 是股数步长（不是每手股数），`LotSize` 是整手，买入最小量/递增量在 `Rules.MinBuyQty/BuyQtyStep`，零股规则在 `Rules.OddLot`；`Market.CheckBoardLot` |
+| `ParamQuoteOnly`、`ParamSettledCash`、`ParamUpdateSpeed` | 可对任何场所传的中性提示参数：有对应行为的场所生效，其余场所不会收到 |
+| `Market.Rules`（`*TradeRules`） | `SellLockDays`（T+N）、`ShortSell`、`PriceLimit` 与 `LimitUpPct/LimitDownPct`、`OddLot`、`MinBuyQty/BuyQtyStep`、`CloseMode`（今/昨仓平仓方式）、`SettleDays`、`Delivery`、`StampDuty/TransferFee` |
+| `Market.FeeSpec`（`*FeeSpec`） | 结构化费用：按成交额 / 每单位 / 每张 / 每单，开仓、平仓、平今费率，最低收费，币种；`Market.MakerTaker()` 区分“零”与“未知” |
+| `Market.MarginSpec`（`*MarginSpec`） | 多空初始 / 维持保证金率，每张保证金金额 |
+| `Market.ListingMIC()`、`Market.Product`、`Market.Calendar` | 上市交易所的 ISO 10383 MIC、衍生品品种根（交易所写法）、跟随的交易所日历 |
+| `CalendarProvider`、`CalendarSpanProvider` | 交易日历（约定见 `asset_session.go`：时段列在结算日下、升序去重）及来源确知的日期范围 |
+| `PriceLimitFetcher`、`Ticker.UpperLimit/LowerLimit` | 每日涨跌停价 |
+| `FundamentalsFetcher` | 财报与估值，`FinReport.Items` 使用 `fin_dict.go` 的标准字段名（`banexg.Fin*`） |
+
+交易所公开规则（A 股各板块、国内期货各交易所、港股、美股）集中在 `exchange_rules.go`，加载市场时自动合并；各适配器实际填充的字段见其 readme。
+
 ### 错误处理
 调用返回 `*errs.Error`（成功时为 nil），按 `err.Code` 分支。请保持该类型：把 nil 的 `*errs.Error` 赋给 `error` 变量后，该变量不等于 nil。
 

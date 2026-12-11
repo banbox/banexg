@@ -44,6 +44,8 @@ type FutureSpec struct {
 // FutureExchange is a futures exchange: the code venues name it by, its ISO 10383 MIC and time zone.
 type FutureExchange struct{ Code, MIC, TimeZone string }
 
+// Every MIC was checked against the ISO 10383 register (2026-11 publication, status ACTIVE). XCEC (COMEX) is a
+// segment of XNYM, XCBF of XCBO and XINE of XSGE; the segment is the listing venue adapters report.
 var futureExchanges = []FutureExchange{
 	{"CME", "XCME", "America/Chicago"}, {"CBOT", "XCBT", "America/Chicago"}, {"NYMEX", "XNYM", "America/Chicago"},
 	{"COMEX", "XCEC", "America/Chicago"}, {"XCBF", "XCBF", "America/Chicago"}, {"XEUR", "XEUR", "Europe/Berlin"},

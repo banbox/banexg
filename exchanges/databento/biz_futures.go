@@ -136,7 +136,8 @@ func buildMarket(r *defRec, info *banexg.Info, nowMS int64) *banexg.Market {
 		Linear:       true,
 		Active:       (expiry == 0 || expiry > nowMS) && string(r.SecurityUpdateAction) != "D",
 		ContractSize: pointValue,
-		Underlying:   product,
+		Underlying:   string(r.Asset), // futures: the same as Product
+		Product:      string(r.Asset), // the exchange's product code as the definition spells it
 		Expiry:       expiry,
 		TimeZone:     banexg.FutureExchangeOf(mic).TimeZone,
 		FeeSide:      "quote",
@@ -160,6 +161,9 @@ func buildMarket(r *defRec, info *banexg.Info, nowMS int64) *banexg.Market {
 	}
 	if lo, ok := px(r.LowLimitPrice); ok && lo > 0 {
 		m.Limits.Price.Min = lo
+	}
+	if m.Limits.Price.Max > 0 || m.Limits.Price.Min > 0 { // the definition carries the day's limit prices
+		m.Rules = &banexg.TradeRules{PriceLimit: banexg.TriYes}
 	}
 	if expiry > 0 {
 		m.ExpiryDatetime = time.UnixMilli(expiry).UTC().Format(time.RFC3339)

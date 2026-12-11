@@ -81,6 +81,9 @@ func (e *Zerodha) CreateOrder(symbol, odType, side string, amount, price float64
 	if qty <= 0 {
 		return nil, errs.NewMsg(errs.CodeParamInvalid, "order amount %v is below the minimum quantity (%v)", amount, m.Precision.Amount)
 	}
+	if err = m.CheckBoardLot(qty); err != nil {
+		return nil, err
+	}
 	body := map[string]interface{}{
 		"exchange": m.Info.Map()["exchange"], "tradingsymbol": m.Info.Map()["tradingsymbol"], "transaction_type": txn,
 		"order_type": kind, "quantity": fmtNum(shares(m, qty)), "validity": validity,

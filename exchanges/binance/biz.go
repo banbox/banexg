@@ -406,6 +406,10 @@ func (e *Binance) mapMarket(mar *BnbMarket, info *banexg.Info) *banexg.Market {
 		Created:        mar.OnboardDate,
 		Info:           info,
 	}
+	if isOption {
+		market.Exercise = banexg.ExerciseEuropean // Binance options are European style and cash settled
+		market.Rules = &banexg.TradeRules{Delivery: banexg.DeliveryCash}
+	}
 	return &market
 }
 

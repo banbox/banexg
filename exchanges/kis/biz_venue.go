@@ -1,6 +1,7 @@
 package kis
 
 import (
+	"strings"
 	"time"
 
 	"github.com/banbox/banexg"
@@ -24,10 +25,27 @@ var krxSessions = []banexg.SessionSpec{
 // krxDay expands krxSessions for a date.
 var krxDay = &banexg.Market{TimeZone: banexg.MicOf("XKRX").TimeZone, Sessions: krxSessions}
 
-// FetchCalendar returns the KRX trading days between startMS and endMS with their auctions and the continuous session.
-// KIS publishes only which days are open (chk-holiday, production only, and it asks for about one call a day); late
-// opening days such as the college entrance exam day are not reported as half days. market is ignored: KRX only.
+// calendarMarket checks the market argument of FetchCalendar: KIS serves the one KRX calendar, so a KRX symbol
+// (.KS / .KQ), the MICs XKRX / XKOS, "KRX" or "" are accepted and anything else is an error.
+func (e *Kis) calendarMarket(market string) *errs.Error {
+	switch strings.ToUpper(market) {
+	case "", "KRX", "XKRX", "XKOS":
+		return nil
+	}
+	if strings.HasSuffix(market, ".KS") || strings.HasSuffix(market, ".KQ") {
+		return nil
+	}
+	return errs.NewMsg(errs.CodeUnsupportMarket, "kis calendar only knows the KRX, not %q", market)
+}
+
+// FetchCalendar returns the KRX trading days between startMS and endMS (inclusive Seoul dates) with their auctions
+// and the continuous session, ascending. KIS publishes only which days are open (chk-holiday, production only, and it
+// asks for about one call a day); late opening days such as the college entrance exam day are not reported as half
+// days. Only the days KIS answers are returned. market: see calendarMarket.
 func (e *Kis) FetchCalendar(market string, startMS, endMS int64, params map[string]interface{}) ([]*banexg.TradingDay, *errs.Error) {
+	if err := e.calendarMarket(market); err != nil {
+		return nil, err
+	}
 	if e.Hosts.TestNet {
 		return nil, errs.NewMsg(errs.CodeSandboxNotSupport, "kis holiday calendar is not served by the paper trading environment")
 	}
@@ -70,7 +88,7 @@ func (e *Kis) FetchCalendar(market string, startMS, endMS int64, params map[stri
 		}
 		cursor = next
 	}
-	return res, nil
+	return banexg.NormCalendar(res, seoul)
 }
 
 func tradingDay(date string) *banexg.TradingDay {

@@ -27,39 +27,16 @@ func (e *Binance) FetchTickers(symbols []string, params map[string]interface{}) 
 	if err != nil {
 		return nil, err
 	}
-	var method string
-	inMethod := utils.PopMapVal(args, ParamMethod, "")
-	if inMethod == "" {
-		switch marketType {
-		case banexg.MarketOption:
-			method = MethodEapiPublicGetTicker
-		case banexg.MarketLinear:
-			method = MethodFapiPublicGetTicker24hr
-		case banexg.MarketInverse:
-			method = MethodDapiPublicGetTicker24hr
-		default:
-			method = MethodPublicGetTicker24hr
-		}
-	} else if inMethod == "bookTicker" {
-		switch marketType {
-		case banexg.MarketOption:
-			return nil, errs.NewMsg(errs.CodeParamInvalid, "option market dont support bookTicker")
-		case banexg.MarketLinear:
-			method = MethodFapiPublicGetTickerBookTicker
-		case banexg.MarketInverse:
-			method = MethodDapiPublicGetTickerBookTicker
-		default:
-			method = MethodPublicGetTickerBookTicker
-		}
-	} else {
-		return nil, errs.NewMsg(errs.CodeParamInvalid, "unsupported method: %v", inMethod)
+	method, err := tickersMethod(marketType, utils.PopMapVal(args, ParamMethod, ""), utils.PopMapVal(args, banexg.ParamQuoteOnly, false))
+	if err != nil {
+		return nil, err
 	}
 	tryNum := e.GetRetryNum("FetchTickers", 1)
 	rsp := e.RequestApiRetry(context.Background(), method, args, tryNum)
 	if rsp.Error != nil {
 		return nil, rsp.Error
 	}
-	if inMethod == "bookTicker" {
+	if method == MethodPublicGetTickerBookTicker || method == MethodFapiPublicGetTickerBookTicker || method == MethodDapiPublicGetTickerBookTicker {
 		switch marketType {
 		case banexg.MarketLinear:
 			return parseTickers[*LinearBookTicker](rsp, e, marketType)
@@ -264,4 +241,36 @@ func (t *OptionTicker) ToStdTicker(e *Binance, marketType string, info *banexg.I
 		Ask:           t.AskPrice,
 	}
 	return ticker
+}
+
+// tickersMethod picks the endpoint of FetchTickers: the 24h ticker, or the lighter book ticker (best bid/ask only)
+// for ParamMethod "bookTicker" and for ParamQuoteOnly. Options have no book ticker: asking for it by name is an
+// error, the neutral ParamQuoteOnly keeps the full ticker there.
+func tickersMethod(marketType, inMethod string, quoteOnly bool) (string, *errs.Error) {
+	if inMethod == "" && quoteOnly && marketType != banexg.MarketOption {
+		inMethod = "bookTicker"
+	}
+	switch inMethod {
+	case "":
+		switch marketType {
+		case banexg.MarketOption:
+			return MethodEapiPublicGetTicker, nil
+		case banexg.MarketLinear:
+			return MethodFapiPublicGetTicker24hr, nil
+		case banexg.MarketInverse:
+			return MethodDapiPublicGetTicker24hr, nil
+		}
+		return MethodPublicGetTicker24hr, nil
+	case "bookTicker":
+		switch marketType {
+		case banexg.MarketOption:
+			return "", errs.NewMsg(errs.CodeParamInvalid, "option market dont support bookTicker")
+		case banexg.MarketLinear:
+			return MethodFapiPublicGetTickerBookTicker, nil
+		case banexg.MarketInverse:
+			return MethodDapiPublicGetTickerBookTicker, nil
+		}
+		return MethodPublicGetTickerBookTicker, nil
+	}
+	return "", errs.NewMsg(errs.CodeParamInvalid, "unsupported method: %v", inMethod)
 }

@@ -32,7 +32,7 @@ is downloaded: `spot` (NSE + BSE, default), `linear` / `option` (NFO + BFO). The
 | NFO / BFO future | `NIFTY/INR:INR-261229` | `NFO:NIFTY26DECFUT` | `XNSE` / `XBOM` |
 | option | `NIFTY/INR:INR-261229-25900-C` (`-P`) | `NFO:NIFTY26D0825900CE` | `XNSE` / `XBOM` |
 
-`Market.ID` is Kite's `EXCHANGE:TRADINGSYMBOL` key. Stocks: amount in shares. Futures and options: amount in **lots**
+`Market.ID` is Kite's `EXCHANGE:TRADINGSYMBOL` key. Futures and options carry `Market.Product` (the underlying root, e.g. `NIFTY`). Stocks: amount in shares (`Precision.Amount` 1); a series with `lot_size` above 1 has it in `Stock.LotSize` and `Limits.Amount.Min`, and orders that are not whole lots are rejected. Futures and options: amount in **lots**
 (`ContractSize` = lot size); order quantities, positions, depth and volumes are converted. `Order.Cost` is
 `filled x average` (multiply by `ContractSize` for the notional). Prices are rounded to the tick size. Session
 09:15-15:30 IST; there is no holiday calendar. ETFs are reported as `stock`. CDS, MCX and NCO are not loaded.

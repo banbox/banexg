@@ -35,7 +35,7 @@ func (e *Binance) FetchBalance(params map[string]interface{}) (*banexg.Balances,
 	ctx := banexg.ContextFromParams(params)
 	args := utils.SafeParams(params)
 	delete(args, banexg.ParamFullSnapshot)
-	settledCash := utils.PopMapVal(args, ParamSettledCash, false)
+	settledCash := utils.PopMapVal(args, banexg.ParamSettledCash, false)
 	marketType, _, err := e.LoadArgsMarketType(args)
 	if err != nil {
 		return nil, err

@@ -587,39 +587,29 @@ func getWindowsProxy() (*ProxyInfo, error) {
 	}, nil
 }
 
-// getMacOSProxy 从 macOS 系统偏好设置获取代理
+// getMacOSProxy reads the system HTTP proxy from `scutil --proxy` (the dynamic store: no automation permission and
+// no AppleScript dictionary are involved).
 func getMacOSProxy() (*ProxyInfo, error) {
-	cmd := exec.Command("osascript", "-e",
-		`tell application "System Events"
-			tell network preferences
-				set httpProxy to HTTP proxy
-				set httpProxyPort to HTTP proxy port
-				if httpProxy is not "" then
-					return httpProxy & ":" & httpProxyPort
-				end if
-			end tell
-		end tell`)
-
-	output, err := cmd.Output()
+	output, err := exec.Command("scutil", "--proxy").Output()
 	if err != nil {
 		return nil, err
 	}
+	return parseScutilProxy(string(output)), nil
+}
 
-	proxyStr := strings.TrimSpace(string(output))
-	if proxyStr == "" {
-		return nil, nil
+// parseScutilProxy returns the enabled HTTP proxy of a `scutil --proxy` dictionary ("  HTTPEnable : 1" lines), nil
+// when it is off or incomplete.
+func parseScutilProxy(text string) *ProxyInfo {
+	vals := make(map[string]string)
+	for _, line := range strings.Split(text, "\n") {
+		if k, v, ok := strings.Cut(line, " : "); ok {
+			vals[strings.TrimSpace(k)] = strings.TrimSpace(v)
+		}
 	}
-
-	parts := strings.Split(proxyStr, ":")
-	if len(parts) != 2 {
-		return nil, errors.New("invalid proxy server format")
+	if vals["HTTPEnable"] != "1" || vals["HTTPProxy"] == "" || vals["HTTPPort"] == "" {
+		return nil
 	}
-
-	return &ProxyInfo{
-		Host:     parts[0],
-		Port:     parts[1],
-		Protocol: "http",
-	}, nil
+	return &ProxyInfo{Host: vals["HTTPProxy"], Port: vals["HTTPPort"], Protocol: "http"}
 }
 
 // getLinuxProxy 从 Linux 系统获取代理设置

@@ -3,7 +3,6 @@ package longbridge
 import (
 	"cmp"
 	"encoding/json"
-	"math"
 	"sort"
 	"strconv"
 	"strings"
@@ -95,9 +94,8 @@ func (e *Longbridge) qtyStr(market *banexg.Market, lbType string, amount float64
 	if amount <= 0 {
 		return "", errs.NewMsg(errs.CodeParamRequired, "amount must be positive")
 	}
-	lot := market.Precision.Amount
-	if lbType != "ODD" && marketOf(market.ID) != "US" && lot > 1 && math.Abs(math.Mod(amount, lot)) > 1e-9 {
-		return "", errs.NewMsg(errs.CodePrecisionViolation, "amount %v is not a multiple of lot size %v (use params orderType=ODD for odd lots)", amount, lot)
+	if lbType != "ODD" && marketOf(market.ID) != "US" && market.CheckBoardLot(amount) != nil {
+		return "", errs.NewMsg(errs.CodePrecisionViolation, "amount %v is not a multiple of lot size %v (use params orderType=ODD for odd lots)", amount, market.BoardLot())
 	}
 	return fmtNum(amount), nil
 }

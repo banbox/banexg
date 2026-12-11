@@ -78,14 +78,33 @@ regular 09:30-16:00, post 16:00-20:00.
     cash dividends, relative to the returned range (`AdjPre` keeps the last bar, `AdjPost` the first); an action needs a
     bar before its ex-date in the range. Volumes stay raw. There is no `FetchAdjFactors`.
 - `FetchCorpActions`: forward and reverse splits, stock dividends and cash dividends, by ex-date.
-- `FetchCalendar(market, start, end)`: `market` is a symbol or MIC (`XNAS` NASDAQ list, `OTCM` OTC list, everything else the NYSE
-  list; empty = NYSE). Weekdays minus the published closed holidays, with sessions in ET: `night` 9 PM-4 AM
-  (trade dates from 2026-12-07, listed under the date it settles in), `pre` 4:00-9:30, `regular` 9:30-16:00, `post` 16:00-20:00.
+- `FetchCalendar(market, start, end)`: `market` is a symbol of a loaded market or a MIC (`XNAS` NASDAQ list, `OTCM` OTC list,
+  `XNYS`/`ARCX`/`XASE`/`BATS` and empty the NYSE list; anything else is `CodeUnsupportMarket`). Weekdays minus the published
+  closed holidays, with sessions in ET: `night` 9 PM-4 AM (trade dates from 2026-12-07, listed under the date it settles
+  in; left out when the evening before is a closed holiday, since Massive does not say whether it opens), `pre` 4:00-9:30,
+  `regular` 9:30-16:00, `post` 16:00-20:00.
   An `early-close` shortens `regular` to the published times, ends `post` at 17:00 (exchange rule, not in Massive docs) and sets `HalfDay`.
-  **Massive lists only upcoming holidays**: days before today (and beyond the published horizon) are plain weekdays.
+  **Massive lists only upcoming holidays**: the calendar is known from today (New York date) to the last holiday listed for
+  the exchange. `FetchCalendarSpan` returns that span and `FetchCalendar` returns only days inside it - nothing before
+  today, nothing beyond the last listed holiday, and nothing at all when no upcoming holiday is listed. `start<=0` means
+  today, `end<=0` 90 days later.
 - `FetchFinReports`: income, balance, cashflow (`annual`/`quarter`/`ttm`; no `ttm` for balance sheets) and valuation
   (latest snapshot only). `PubTime` is the filing date of the latest filing that included the period; currency is assumed
-  USD. Plan-gated (see above).
+  USD. Plan-gated (see above). `Items` uses the standard `banexg.Fin*` names where Massive's name differs, and Massive's
+  own name for everything else (values are USD units and decimals as published, nothing is scaled):
+
+  | Statement | Massive field -> standard name |
+  |---|---|
+  | income | `net_income_loss_attributable_common_shareholders` -> `net_income`, `consolidated_net_income_loss` -> `net_income_total`, `basic_earnings_per_share` -> `eps_basic`, `diluted_earnings_per_share` -> `eps_diluted`, `income_before_income_taxes` -> `pretax_income`, `income_taxes` -> `income_tax`, `research_development` -> `rd_expense`, `selling_general_administrative` -> `sga_expense` |
+  | balance | `total_current_assets` -> `current_assets`, `total_current_liabilities` -> `current_liabilities`, `cash_and_equivalents` -> `cash`, `inventories` -> `inventory`, `total_equity_attributable_to_parent` -> `total_equity` (and then `total_equity` -> `total_equity_total`) |
+  | cashflow | `net_cash_from_operating_activities` -> `cash_from_operations`, `net_cash_from_investing_activities` -> `cash_from_investing`, `net_cash_from_financing_activities` -> `cash_from_financing`, `change_in_cash_and_equivalents` -> `net_change_in_cash` |
+  | valuation | `price_to_earnings` -> `pe_ttm`, `price_to_book` -> `pb`, `price_to_sales` -> `ps_ttm`, `ev_to_ebitda` -> `ev_ebitda`, `return_on_equity` -> `roe`, `return_on_assets` -> `roa`, `cash` -> `cash_ratio` (it is the cash ratio, not a balance) |
+
+  Names Massive already spells like the standard (`revenue`, `gross_profit`, `operating_income`, `ebitda`, `total_assets`,
+  `total_liabilities`, `market_cap`, `enterprise_value`, `dividend_yield`, `free_cash_flow`) are unchanged. Capital
+  expenditure, dividends and interest are not mapped (sign not verified). Only `revenue`,
+  `net_income_loss_attributable_common_shareholders`, `basic_earnings_per_share` and the ratios are covered by recorded
+  responses; the other names follow the Massive documentation.
 - Streams (cluster per `Feed` / `params["feed"]`): `WatchTrades`, `WatchOrderBooks` (one level), `WatchOHLCVs` (`1m` only,
   final when sent). Reconnects re-authenticate and re-subscribe.
 

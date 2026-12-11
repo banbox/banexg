@@ -15,6 +15,7 @@ Registered name `ig`.
 IG has no "all instruments" endpoint, so `LoadMarkets` loads `Epics` + results of `SearchTerms` + the subtree of each
 `NavNodes` id. With none set, the forex majors are searched (EUR/USD GBP/USD USD/JPY USD/CHF AUD/USD USD/CAD NZD/USD).
 `Market.ID` = epic, `Type=spot`, `Margin=true`, `Asset` = `forex` (type CURRENCIES) or `cfd`, `Settle=Quote` = default currency.
+A percentage `marginFactor` fills `MarginRate` and `MarginSpec.InitLong/InitShort` (source `venue`); other units are not converted.
 
 | Epic | Symbol | Rule |
 |---|---|---|

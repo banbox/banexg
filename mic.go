@@ -116,3 +116,40 @@ func MicsOfSuffix(suffix string) []*MicInfo { return micBySuffix[suffix] }
 
 // StdHKCode is the code of a Hong Kong stock in standard symbols: 4 digits (00700 -> 0700), 5 significant ones kept.
 func StdHKCode(code string) string { return utils.PadZero(strings.TrimLeft(code, "0"), 4) }
+
+// ExchangeMIC returns the ISO 10383 MIC of an exchange named by its MIC or by a code adapters use for it (SHFE ->
+// XSGE, CME -> XCME): the single spelling callers should key exchanges by. A code that is not known but has the
+// form of a MIC (four upper-case letters or digits) is returned as it is; anything else gives "".
+func ExchangeMIC(code string) string {
+	if code == "" {
+		return ""
+	}
+	if _, ok := micByCode[code]; ok {
+		return code
+	}
+	if x := FutureExchangeOf(code); x.MIC != "" {
+		return x.MIC
+	}
+	if len(code) != 4 {
+		return ""
+	}
+	for _, c := range code {
+		if (c < 'A' || c > 'Z') && (c < '0' || c > '9') {
+			return ""
+		}
+	}
+	return code
+}
+
+// ListingMIC is the ISO 10383 MIC of the exchange the instrument is listed on: Market.ExgReal normalised by
+// ExchangeMIC. "" when it has no listing exchange (OTC forex and CFDs, crypto, vendor-calculated indexes).
+func (m *Market) ListingMIC() string { return ExchangeMIC(m.ExgReal) }
+
+// CalendarMIC is the MIC of the exchange whose holiday calendar the instrument follows: Market.Calendar when the
+// adapter set it, else the listing exchange. "" = unknown.
+func (m *Market) CalendarMIC() string {
+	if m.Calendar != "" {
+		return m.Calendar
+	}
+	return m.ListingMIC()
+}

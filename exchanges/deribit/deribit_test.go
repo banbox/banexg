@@ -120,6 +120,9 @@ func TestParseInstrument(t *testing.T) {
 			m.Option != c.option || m.Settle != c.settle || m.Strike != c.strike || m.OptionType != c.optType {
 			t.Errorf("%s: got %+v", c.id, *m)
 		}
+		if c.option != (m.Exercise == banexg.ExerciseEuropean) || c.option != (m.Rules != nil && m.Rules.Delivery == banexg.DeliveryCash) {
+			t.Errorf("%s: exercise style and delivery of options only: %+v %+v", c.id, m.Exercise, m.Rules)
+		}
 		if c.typ != "spot" && (m.Linear == m.Inverse || !m.Contract || m.ContractSize != 1) {
 			t.Errorf("%s: linear/inverse/contract flags %+v", c.id, *m)
 		}

@@ -155,7 +155,10 @@ func overlay(m *banexg.Market, c *contract) *banexg.Market {
 		info[k] = v
 	}
 	x := &ext{}
-	exchange := m.ExgReal
+	exchange := m.ExgReal // tianqin ids use the exchange code (SHFE), the rules carry the MIC
+	if fx := banexg.FutureExchangeOf(exchange); fx.Code != "" {
+		exchange = fx.Code
+	}
 	mult := m.ContractSize // china maps futures in lots, the multiplier is the ContractSize
 	tick := m.Precision.Price
 	if c != nil {
@@ -185,6 +188,23 @@ func overlay(m *banexg.Market, c *contract) *banexg.Market {
 			mk.Underlying = c.UnderlyingSym
 		} else if c.ProductID != "" {
 			mk.Underlying = c.ProductID
+		}
+		if c.Class != classOption && c.ProductID != "" {
+			mk.Product = c.ProductID // the exchange's own spelling; Underlying of futures is the same string
+		}
+		if c.Class != classOption && c.Margin > 0 { // per-lot margin at the time the list was built
+			ms := banexg.MarginSpec{Currency: "CNY"}
+			if m.MarginSpec != nil {
+				ms = *m.MarginSpec
+			}
+			ms.InitLongAmt, ms.InitShortAmt = c.Margin, c.Margin
+			mk.MarginSpec = &ms
+		}
+		// The china rules know the fee as a rate with its close-today variant; the list only has one per-lot amount
+		// as of the day it was built, so it is used for products the rules do not cover.
+		if c.Class != classOption && c.Commission > 0 && m.FeeSpec == nil {
+			mk.FeeSpec = &banexg.FeeSpec{Currency: "CNY", Source: banexg.FeeSourceVenue, Items: []banexg.FeeItem{
+				{Type: banexg.FeeCommission, Basis: banexg.FeeBasisContract, Rate: c.Commission}}}
 		}
 		if c.Class == classFuture && c.DeliveryYear > 0 && c.DeliveryMonth > 0 {
 			mk.Futures = &banexg.FutureSpec{DeliveryMonth: c.DeliveryYear*100 + c.DeliveryMonth}
@@ -222,6 +242,8 @@ func overlay(m *banexg.Market, c *contract) *banexg.Market {
 		lim.Market = banexg.LimitRange{Max: c.MaxMktVolume}
 	}
 	mk.Limits = lim
+	mk.Rules = m.Rules.Clone() // the china market is shared: never change its rules in place
+	banexg.ApplyExchangeRules(&mk)
 	return &mk
 }
 

@@ -4,8 +4,8 @@ Korea Investment & Securities KIS Developers Open API: KOSPI and KOSDAQ stocks o
 
 ## Markets and symbols
 
-- `005930.KS` is KOSPI (MIC XKRX), `247540.KQ` is KOSDAQ. Market.Asset is `stock` (`etf` for the EF/EN groups). Quote is KRW.
-- Time zone `Asia/Seoul`; sessions: open auction 08:30-09:00, regular 09:00-15:20, close auction 15:20-15:30. `Market.Stock` has `LotSize` and `ISIN`; prices follow the KRX tick table.
+- `005930.KS` is KOSPI (`ExgReal` XKRX), `247540.KQ` is KOSDAQ (`ExgReal` XKOS, the KOSDAQ segment of the Korea Exchange; `Market.Calendar` XKRX, the one KRX calendar). Market.Asset is `stock` (`etf` for the EF/EN groups). Quote is KRW.
+- Time zone `Asia/Seoul`; sessions: open auction 08:30-09:00, regular 09:00-15:20, close auction 15:20-15:30. Amounts are shares (`Precision.Amount` 1); `Market.Stock` has `LotSize` (the trading unit of the master file, 1 today; an order that is not a whole number of units is rejected) and `ISIN`; prices follow the KRX tick table.
 - Markets come from the KRX master files. `banexg.OptHosts: {"master": url}` overrides the source; `banexg.OptSymbols` seeds a fixed list and skips the download (no ISIN). Halted rows are inactive.
 - Venues: KRX (default), NXT (Nextrade) and SOR (integrated). Set the option `Exchange` or the per-call param `exchange`.
 
@@ -44,6 +44,8 @@ The access token is cached per account and renewed automatically (KIS issues at 
 - Intraday bars only in production. `AdjPost` is unsupported; `AdjPre` uses the KIS adjusted price.
 - No overseas stocks, no corporate actions, no OHLCV or balance streams.
 - Late openings (exam days) are not reported by `FetchCalendar`.
+- `FetchCalendar` serves the one KRX calendar: `market` is a `.KS`/`.KQ` symbol, `XKRX`, `XKOS`, `KRX` or empty; anything else is `CodeUnsupportMarket`. Days are ascending, unique, bounds are inclusive Seoul dates; only the days KIS answers are returned.
+- `Market.Rules.PriceLimit` is set (the day's limits are in `Ticker.UpperLimit/LowerLimit`); other rule fields are not reported by KIS.
 
 ## Verification
 

@@ -3,6 +3,9 @@
  "symbol": [
   {
    "symbolId": 1,
+   "preciseTradingCommissionRate": 3000000000,
+   "preciseMinCommission": 10000000,
+   "enableShortSelling": true,
    "digits": 5,
    "pipPosition": 4,
    "swapLong": -5.2,
@@ -34,6 +37,11 @@
   },
   {
    "symbolId": 2,
+   "commissionType": 2,
+   "preciseTradingCommissionRate": 350000000,
+   "preciseMinCommission": 100000000,
+   "minCommissionType": 2,
+   "enableShortSelling": false,
    "digits": 2,
    "pipPosition": 1,
    "swapLong": -3.5,
@@ -65,6 +73,10 @@
   },
   {
    "symbolId": 3,
+   "commissionType": "PERCENTAGE_OF_VALUE",
+   "preciseTradingCommissionRate": 500,
+   "minCommissionAsset": "EUR",
+   "preciseMinCommission": 200000000,
    "digits": 5,
    "pipPosition": 4,
    "swapLong": 0,

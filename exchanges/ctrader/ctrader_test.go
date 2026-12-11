@@ -2,6 +2,7 @@ package ctrader
 
 import (
 	"encoding/json"
+	"math"
 	"reflect"
 	"strings"
 	"sync"
@@ -822,17 +823,33 @@ func TestCalendar(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(days) != 2 || days[0].Date != "2025-12-22" || days[1].Date != "2025-12-26" {
+	// the multi-day interval is cut at every midnight: each date it trades on is a trading day, the holiday is not
+	want := []string{"2025-12-22", "2025-12-23", "2025-12-24", "2025-12-26", "2025-12-29"} // the end date is included
+	if len(days) != len(want) {
 		t.Fatalf("days %+v", days)
 	}
-	s0 := days[0].Sessions[0]
-	if s0.Kind != banexg.SessionRegular || s0.Start != time.Date(2025, 12, 22, 0, 0, 0, 0, time.UTC).UnixMilli() ||
-		s0.End != time.Date(2025, 12, 25, 0, 0, 0, 0, time.UTC).UnixMilli() {
-		t.Fatalf("first session %+v", s0)
+	if err := banexg.CheckCalendar(days, time.UTC); err != nil {
+		t.Fatal(err)
 	}
-	last := days[len(days)-1].Sessions
-	if e := last[len(last)-1]; e.Start != time.Date(2025, 12, 26, 0, 0, 0, 0, time.UTC).UnixMilli() || e.End != time.Date(2025, 12, 26, 22, 0, 0, 0, time.UTC).UnixMilli() {
-		t.Fatalf("last session %+v", e)
+	for i, d := range days {
+		day, _ := time.Parse(time.DateOnly, want[i])
+		end := day.AddDate(0, 0, 1)
+		if want[i] == "2025-12-26" {
+			end = day.Add(22 * time.Hour)
+		}
+		if d.Date != want[i] || len(d.Sessions) != 1 || d.Sessions[0].Kind != banexg.SessionRegular ||
+			d.Sessions[0].Start != day.UnixMilli() || d.Sessions[0].End != end.UnixMilli() {
+			t.Fatalf("day %s: %+v %+v", want[i], d, d.Sessions[0])
+		}
+	}
+	// the range is by date, both ends included
+	mid := time.Date(2025, 12, 23, 15, 0, 0, 0, time.UTC).UnixMilli()
+	if one, err := exg.FetchCalendar("EUR/USD", mid, mid, nil); err != nil || len(one) != 1 || one[0].Date != "2025-12-23" ||
+		one[0].Sessions[0].End-one[0].Sessions[0].Start != 86400000 {
+		t.Fatalf("single date: %v %+v", err, one)
+	}
+	if _, err = exg.FetchCalendar("XNAS", start, end, nil); err == nil {
+		t.Fatal("an exchange code is not served")
 	}
 	if _, err = exg.FetchCalendar("XXX/YYY", start, end, nil); err == nil {
 		t.Fatal("unknown symbol")
@@ -931,6 +948,31 @@ func TestMarketSpec(t *testing.T) {
 		t.Fatal(err)
 	}
 	eur := mk["EUR/USD"]
+	if eur.Rules == nil || eur.Rules.ShortSell != banexg.TriYes || mk["XAU/USD"].Rules.ShortSell != banexg.TriNo {
+		t.Fatalf("short selling flag: %+v %+v", eur.Rules, mk["XAU/USD"].Rules)
+	}
+	// commissions of ProtoOASymbol: 30 USD per million USD (the default type) is a fraction of the traded value,
+	// 3.5 USD per 100 oz lot an amount per unit, 0.005% of value a fraction; a minimum in another currency is not mapped
+	near := func(a, b float64) bool { return math.Abs(a-b) < 1e-12 }
+	fee := func(sym string) banexg.FeeItem {
+		fs := mk[sym].FeeSpec
+		if fs == nil || fs.Source != banexg.FeeSourceAccount || len(fs.Items) != 1 || fs.Items[0].Type != banexg.FeeCommission {
+			t.Fatalf("%s fee spec: %+v", sym, fs)
+		}
+		return fs.Items[0]
+	}
+	if it := fee("EUR/USD"); it.Basis != banexg.FeeBasisNotional || !near(it.Rate, 3e-5) || !near(it.Min, 0.1) || it.Currency != "" {
+		t.Fatalf("eur fee %+v", it)
+	}
+	if it := fee("XAU/USD"); it.Basis != banexg.FeeBasisUnit || !near(it.Rate, 0.035) || !near(it.Min, 1) || it.Currency != "USD" {
+		t.Fatalf("xau fee %+v", it)
+	}
+	if it := fee("EUR/USD#EURUSD.r"); it.Basis != banexg.FeeBasisNotional || !near(it.Rate, 5e-5) || it.Min != 0 {
+		t.Fatalf("pct fee %+v", it)
+	}
+	if feeSpec(&Symbol{}, "USD") != nil || eur.Settle != "USD" || eur.Quote != "USD" {
+		t.Fatalf("no rate must stay unknown; settle %q", eur.Settle)
+	}
 	if eur.Forex == nil || eur.Forex.PipSize != 0.0001 || mk["XAU/USD"].Forex != nil || eur.Status != "" {
 		t.Fatalf("eur %+v xau %+v", eur.Forex, mk["XAU/USD"].Forex)
 	}

@@ -151,7 +151,7 @@ func buildMarket(it *instrument) *banexg.Market {
 		m.Base, m.BaseID = it.TradingSymbol, it.TradingSymbol
 		m.Symbol = it.TradingSymbol + info.suffix
 		m.Type, m.Spot, m.Asset = banexg.MarketSpot, true, banexg.AssetStock
-		m.Precision.Amount, m.Limits.Amount.Min = lot, lot // some series (bonds) trade in lots
+		m.Limits.Amount.Min = lot // some series (SME, bonds) trade in lots of more than one share; amounts stay shares
 		m.Stock = &banexg.StockSpec{LotSize: lot}
 		if it.Segment == "INDICES" {
 			m.Asset, m.Active = banexg.AssetIndex, false // quotes and candles only
@@ -162,7 +162,7 @@ func buildMarket(it *instrument) *banexg.Market {
 			return nil
 		}
 		base := underlyingOf(it.Name, it.TradingSymbol)
-		m.Base, m.BaseID, m.Underlying = base, base, base
+		m.Base, m.BaseID, m.Underlying, m.Product = base, base, base, base
 		ym, _ := strconv.Atoi(expiry.Format("200601"))
 		m.Futures = &banexg.FutureSpec{DeliveryMonth: ym}
 		m.Expiry = expiry.Add(15*time.Hour + 30*time.Minute).UnixMilli() // expires at the 15:30 close

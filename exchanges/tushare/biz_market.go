@@ -55,20 +55,26 @@ func makeFetchMarkets(e *Tushare) banexg.FuncFetchMarkets {
 	}
 }
 
-// newMarket fills the fields shared by all China markets. ts_code is both ID and symbol (600519.SH).
-func newMarket(r Row, asset string, amountStep, minAmount, priceTick float64) *banexg.Market {
+// newMarket fills the fields shared by all China markets. ts_code is both ID and symbol (600519.SH). Amounts are
+// shares (Precision.Amount 1); lot is the multiple buy orders are placed in (StockSpec.LotSize) and minAmount the
+// smallest buy order (Limits.Amount.Min).
+func newMarket(r Row, asset string, lot, minAmount, priceTick float64) *banexg.Market {
 	code := str(r, "ts_code")
 	base, suffix, _ := strings.Cut(code, ".")
 	if code == "" {
 		return nil
 	}
+	cur := strings.ToUpper(str(r, "curr_type")) // stock_basic: the trading currency (B shares are USD or HKD)
+	if cur == "" {
+		cur = currency
+	}
 	m := &banexg.Market{
-		ID: code, Symbol: code, Base: base, Quote: currency, Settle: currency,
-		BaseID: base, QuoteID: currency, SettleID: currency,
+		ID: code, Symbol: code, Base: base, Quote: cur, Settle: cur,
+		BaseID: base, QuoteID: cur, SettleID: cur,
 		Type: banexg.MarketSpot, Asset: asset, Spot: true,
 		Created: parseCn(dayLayout, str(r, "list_date")),
 		Precision: &banexg.Precision{
-			Amount: amountStep, ModeAmount: banexg.PrecModeTickSize,
+			Amount: 1, ModeAmount: banexg.PrecModeTickSize,
 			Price: priceTick, ModePrice: banexg.PrecModeTickSize,
 		},
 		Limits: banexg.MarketLimits{
@@ -76,17 +82,30 @@ func newMarket(r Row, asset string, amountStep, minAmount, priceTick float64) *b
 			Market: banexg.LimitRange{},
 		},
 	}
-	if asset != banexg.AssetIndex { // a rule value (main board and ETF lots of 100, STAR 200 minimum), not a listing field
-		m.Stock = &banexg.StockSpec{LotSize: minAmount}
-	}
 	banexg.SetMic(m, "XSHG") // zone and sessions of every A-share exchange; index vendors (CSI, SI) have no MIC
 	m.ExgReal = micBySuffix[suffix]
+	if asset != banexg.AssetIndex {
+		// LotSize is the step of buy orders, a rule value and not a listing field: 100 on the main boards, ChiNext and
+		// for funds, 1 share on STAR and BSE, whose minimum order (200 / 100) is Limits.Amount.Min.
+		m.Stock = &banexg.StockSpec{LotSize: lot}
+		if asset == banexg.AssetStock {
+			m.Stock.Board = boards[str(r, "market")]
+			if m.Stock.Board == "" {
+				m.Stock.Board = banexg.CNBoardOf(m.ExgReal, base)
+			}
+		}
+		banexg.ApplyExchangeRules(m)
+	}
 	return m
 }
 
-// parseStock builds an A-share market. Orders are in shares: main board, ChiNext and CDR trade in lots of 100
-// (Precision.Amount); STAR Market (688xxx) needs at least 200 shares and BSE at least 100, both in steps of 1 share
-// above the minimum (Limits.Amount.Min, Precision.Amount 1).
+// boards maps the `market` column of stock_basic to the listing board; CDRs trade under the main board rules.
+var boards = map[string]string{"主板": banexg.BoardMain, "CDR": banexg.BoardMain, "创业板": banexg.BoardChiNext,
+	"科创板": banexg.BoardSTAR, "北交所": banexg.BoardBSE}
+
+// parseStock builds an A-share market. Orders are in shares (Precision.Amount 1): main board, ChiNext and CDR buy in
+// lots of 100 (StockSpec.LotSize, Rules.MinBuyQty/BuyQtyStep); STAR Market (688xxx) needs at least 200 shares and BSE
+// at least 100, both in steps of 1 share above the minimum (LotSize 1, Limits.Amount.Min, Rules.MinBuyQty).
 func parseStock(r Row) *banexg.Market {
 	step, minAmt := lotSize, lotSize
 	switch str(r, "market") {

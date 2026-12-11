@@ -69,3 +69,14 @@ func NewAs[T any](name string, options map[string]interface{}) (T, *errs.Error) 
 	}
 	return banexg.As[T](v)
 }
+
+// ClientOrderOf returns the client order id builder of a registered venue without creating an instance (the id
+// layout is a property of the venue, not of an account); nil when the venue is unknown or has none.
+func ClientOrderOf(name string) banexg.ClientOrderCapability {
+	e, ok := newExgs[name]
+	if !ok {
+		return nil
+	}
+	c, _ := e.zero.(banexg.ClientOrderCapability)
+	return c
+}

@@ -26,6 +26,9 @@ func TestFetchOptionMarkets_LowercaseOptionType(t *testing.T) {
 		if m.OptionType != "call" || m.Strike != 70000 {
 			t.Fatalf("option %+v", m)
 		}
+		if m.Exercise != banexg.ExerciseEuropean || m.Rules == nil || m.Rules.Delivery != banexg.DeliveryCash {
+			t.Fatalf("exercise style and delivery are data: %+v", m)
+		}
 	}
 }
 

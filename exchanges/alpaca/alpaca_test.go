@@ -244,6 +244,53 @@ func TestCalendar(t *testing.T) {
 	if days[0].Sessions[0].Kind != banexg.SessionNight || days[0].Sessions[3].Kind != banexg.SessionPost {
 		t.Fatalf("session kinds: %+v", days[0].Sessions)
 	}
+	if err := banexg.CheckCalendar(days, banexg.NYLoc); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// The answer is ascending, unique and inside the requested dates whatever Alpaca sends; a value that is neither a
+// symbol nor a MIC is refused before any request.
+func TestCalendarContract(t *testing.T) {
+	day := func(date string) string {
+		return `{"date":"` + date + `","core_start":"` + date + `T09:30:00-05:00","core_end":"` + date + `T16:00:00-05:00"}`
+	}
+	body := `{"market":{"mic":"XNYS","timezone":"America/New_York"},"calendar":[` + day("2026-12-03") + "," + day("2026-12-02") + "," +
+		day("2026-12-03") + "," + day("2026-12-04") + `]}`
+	exg, reqs := stubServer(t, banexgtest.Routes{"GET /v3/calendar/XNYS": ok(body)})
+	days, err := exg.FetchCalendar("xnys", banexg.DateMS("2026-12-02", banexg.NYLoc), banexg.ClockMS("2026-12-03", banexg.NYLoc, 600), nil)
+	if err != nil || len(days) != 2 || days[0].Date != "2026-12-02" || days[1].Date != "2026-12-03" || len(days[1].Sessions) != 1 {
+		t.Fatalf("days: %v %+v", err, days)
+	}
+	if err := banexg.CheckCalendar(days, banexg.NYLoc); err != nil {
+		t.Fatal(err)
+	}
+	n := len(*reqs)
+	if _, err := exg.FetchCalendar("NYSE-ARCA", 0, 0, nil); err == nil || err.Code != errs.CodeUnsupportMarket {
+		t.Fatalf("not a MIC: %v", err)
+	}
+	if len(*reqs) != n {
+		t.Fatal("an unknown market must not be sent")
+	}
+}
+
+// What the asset record says about shorting and margin reaches the market; the zero commission is vouched for.
+func TestMarketRules(t *testing.T) {
+	short, long := true, false
+	m := parseAsset(&Asset{Symbol: "AAPL", Exchange: "NASDAQ", Status: "active", Tradable: true, MarginLong: 30, MarginShort: 40, Shortable: &short})
+	if m.Rules == nil || m.Rules.ShortSell != banexg.TriYes || m.MarginSpec == nil || m.MarginSpec.MaintLong != 0.3 || m.MarginSpec.MaintShort != 0.4 ||
+		m.MarginSpec.InitLong != 0 || m.MarginSpec.Source != banexg.MarginSourceVenue {
+		t.Fatalf("shortable: %+v %+v", m.Rules, m.MarginSpec)
+	}
+	if _, _, known := m.MakerTaker(); !known || m.FeeSpec.Currency != "USD" {
+		t.Fatalf("zero commission must be known: %+v", m.FeeSpec)
+	}
+	if m = parseAsset(&Asset{Symbol: "X", Exchange: "OTC", Shortable: &long}); m.Rules.ShortSell != banexg.TriNo || m.MarginSpec != nil {
+		t.Fatalf("not shortable: %+v %+v", m.Rules, m.MarginSpec)
+	}
+	if m = parseAsset(&Asset{Symbol: "X", Exchange: "OTC"}); m.Rules != nil {
+		t.Fatalf("a record without the flag says nothing: %+v", m.Rules)
+	}
 }
 
 func TestAccount(t *testing.T) {

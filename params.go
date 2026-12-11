@@ -33,6 +33,7 @@ const (
 	ParamPriceType           = "priceType" // kline price series: PriceType*
 	ParamCursor              = "cursor"    // pagination cursor
 	ParamFeed                = "feed"      // market data feed / dataset
+	ParamQuoteOnly           = "quoteOnly" // bool, FetchTickers: only the best bid/ask is needed, venues with a lighter endpoint use it (the other Ticker fields may be 0); ignored elsewhere
 	ParamLeverage            = "leverage"
 	ParamGoodTillDate        = "goodTillDate" // GTD订单到期时间，UTC毫秒（int64）；只到日期的场所由适配器按市场时区取日期
 	ParamSession             = "session"      // 订单可成交的时段，取值 OrdSession*
@@ -63,6 +64,22 @@ const (
 	ParamSettleCoins  = "settleCoins"  // Settlement coins for account-scoped queries
 	ParamFullSnapshot = "fullSnapshot" // Require a complete result or return an error
 )
+
+// Neutral hints: a caller may pass them to every venue. A venue that has the behaviour applies it, every other venue
+// ignores the key (the REST pipeline removes them before a request is built, so they never reach a venue's API).
+// ParamQuoteOnly is one of them.
+const (
+	// ParamSettledCash (bool, FetchBalance): report settled wallet cash as Asset.Total, without unrealised profit or
+	// margin equity, and keep zero-balance assets, on venues whose balance otherwise mixes them in (binance linear).
+	ParamSettledCash = "settledCash"
+	// ParamUpdateSpeed (int milliseconds, Watch* streams): the longest push interval the caller wants. A venue with
+	// selectable push rates picks its slowest rate that is not slower than this (binance mark prices: <= 1000 selects
+	// the 1s stream instead of the default 3s); 0 or absent = the venue default.
+	ParamUpdateSpeed = "updateSpeed"
+)
+
+// hintParams are removed from the params of every REST request.
+var hintParams = [...]string{ParamQuoteOnly, ParamSettledCash, ParamUpdateSpeed}
 
 func EnsureArrStr(text string) string {
 	text = strings.TrimSpace(text)

@@ -69,44 +69,85 @@ func (c *holidayCal) prevTrading(d time.Time) time.Time {
 	return d
 }
 
-// FetchCalendar lists the trading days (China time dates) between startMS and endMS. market is a symbol, whose
-// sessions are filled in (the night session is listed under the trading day it belongs to), or an exchange
-// code (SHFE, XSGE ...), which yields the days only. The list is the exchange holiday calendar: days beyond
-// the year of the last published holiday are rejected.
-func (e *TqSdk) FetchCalendar(market string, startMS, endMS int64, params map[string]interface{}) ([]*banexg.TradingDay, *errs.Error) {
+// span is the dates the holiday list covers: its whole first to last year.
+func (c *holidayCal) span() banexg.CalendarSpan {
+	return banexg.CalendarSpan{From: time.Date(c.first, 1, 1, 0, 0, 0, 0, time.UTC).Format(time.DateOnly),
+		To: time.Date(c.last, 12, 31, 0, 0, 0, 0, time.UTC).Format(time.DateOnly)}
+}
+
+// calendarMarket resolves the market argument of the calendar methods: nil for an exchange code or MIC of a China
+// futures exchange (the days are the same for all of them), else the market of the symbol; anything else fails.
+func (e *TqSdk) calendarMarket(market string) (*banexg.Market, *errs.Error) {
+	if _, isExchange := exchangeCode(market); isExchange {
+		return nil, nil
+	}
+	if market == "" {
+		return nil, errs.NewMsg(errs.CodeParamRequired, "calendar: a symbol or an exchange (SHFE, XSGE ...) is required")
+	}
+	ms, err := e.symbolMarkets([]string{market})
+	if err != nil {
+		return nil, err
+	}
+	return ms[0], nil
+}
+
+// FetchCalendarSpan returns the dates FetchCalendar can answer: the years of the published holiday list.
+func (e *TqSdk) FetchCalendarSpan(market string, params map[string]interface{}) (*banexg.CalendarSpan, *errs.Error) {
+	if _, err := e.calendarMarket(market); err != nil {
+		return nil, err
+	}
 	cal, err := e.loadHolidays()
 	if err != nil {
 		return nil, err
 	}
-	var mk *banexg.Market
-	if _, isExchange := exchangeCode(market); !isExchange {
-		ms, err := e.symbolMarkets([]string{market})
-		if err != nil {
-			return nil, err
-		}
-		mk = ms[0]
-	}
-	start, end := time.UnixMilli(startMS).In(cst), time.UnixMilli(endMS).In(cst)
-	if start.Year() < cal.first || end.Year() > cal.last {
-		return nil, errs.NewMsg(errs.CodeParamInvalid, "holiday calendar covers %d-%d", cal.first, cal.last)
-	}
-	var res []*banexg.TradingDay
-	for d := civil(start); !d.After(civil(end)); d = d.AddDate(0, 0, 1) {
-		if !cal.trading(d) {
-			continue
-		}
-		day := &banexg.TradingDay{Date: d.Format(time.DateOnly)}
-		if mk != nil {
-			day.Sessions = sessionsOf(mk, d, cal.prevTrading(d))
-		}
-		res = append(res, day)
-	}
-	return res, nil
+	span := cal.span()
+	return &span, nil
 }
 
-// civil is the UTC midnight of the China date of t, a plain date to step through.
-func civil(t time.Time) time.Time {
-	return time.Date(t.Year(), t.Month(), t.Day(), 0, 0, 0, 0, time.UTC)
+// FetchCalendar lists the trading days (China time dates) from the date of startMS to the date of endMS, both
+// included. market is a symbol, whose sessions are filled in (the night session is listed under the trading day it
+// settles in, and is left out when the exchange does not open it: on the eve of a holiday), or an exchange code or
+// MIC (SHFE, XSGE ...), which yields the dates without sessions. The list is the exchange holiday calendar: only
+// dates inside FetchCalendarSpan are returned, a request beyond it is cut there. startMS <= 0 starts at the first
+// covered date, endMS <= 0 ends at the last.
+func (e *TqSdk) FetchCalendar(market string, startMS, endMS int64, params map[string]interface{}) ([]*banexg.TradingDay, *errs.Error) {
+	mk, err := e.calendarMarket(market)
+	if err != nil {
+		return nil, err
+	}
+	cal, err := e.loadHolidays()
+	if err != nil {
+		return nil, err
+	}
+	known, want := cal.span(), banexg.DateSpanOf(startMS, endMS, cst)
+	from, to := max(known.From, want.From), known.To
+	if want.To != "" {
+		to = min(to, want.To)
+	}
+	start, _ := time.Parse(time.DateOnly, from)
+	end, _ := time.Parse(time.DateOnly, to)
+	var dates []string
+	for d := start; !d.After(end); d = d.AddDate(0, 0, 1) {
+		if cal.trading(d) {
+			dates = append(dates, d.Format(time.DateOnly))
+		}
+	}
+	if len(dates) == 0 {
+		return nil, nil
+	}
+	if mk == nil || len(mk.Sessions) == 0 {
+		res := make([]*banexg.TradingDay, len(dates))
+		for i, date := range dates {
+			res[i] = &banexg.TradingDay{Date: date}
+		}
+		return res, nil
+	}
+	first, _ := time.Parse(time.DateOnly, dates[0])
+	prev := cal.prevTrading(first).Format(time.DateOnly)
+	if !known.Contains(prev) { // the holidays before the covered years are unknown: no night session for that day
+		prev = ""
+	}
+	return banexg.NormCalendar(banexg.ExpandSessions(mk.Sessions, cst, dates, prev, false), cst)
 }
 
 // exchangeCode returns the china futures exchange code of a code or MIC.
@@ -115,19 +156,4 @@ func exchangeCode(s string) (string, bool) {
 		return x.Code, true
 	}
 	return "", false
-}
-
-// sessionsOf places the day sessions on the trading day and the night sessions on the previous trading day.
-func sessionsOf(m *banexg.Market, day, prev time.Time) []*banexg.TradingSession {
-	var res []*banexg.TradingSession
-	add := func(kind string, date time.Time) {
-		for _, s := range m.SessionsOn(date.Format(time.DateOnly)) {
-			if s.Kind == kind {
-				res = append(res, s)
-			}
-		}
-	}
-	add(banexg.SessionNight, prev)
-	add(banexg.SessionRegular, day)
-	return res
 }

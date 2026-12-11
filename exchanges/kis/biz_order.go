@@ -81,6 +81,9 @@ func (e *Kis) CreateOrder(symbol, odType, side string, amount, price float64, pa
 	if qty <= 0 {
 		return nil, errs.NewMsg(errs.CodeParamInvalid, "order amount %v is below the minimum quantity (%v)", amount, market.Precision.Amount)
 	}
+	if err = market.CheckBoardLot(qty); err != nil {
+		return nil, err
+	}
 	unpr, err := e.orderPrice(market, dvsn, price)
 	if err != nil {
 		return nil, err

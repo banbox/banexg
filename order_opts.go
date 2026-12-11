@@ -147,6 +147,7 @@ func popOpt(name string, args map[string]interface{}, key string, dst any, suppo
 // the key, so nothing is silently dropped. Other keys stay in args for the adapter. m picks the default time in force.
 func (e *Exchange) ParseOrderOpts(args map[string]interface{}, m *Market, supported OrderOpt) (*OrderOpts, *errs.Error) {
 	var o OrderOpts
+	dropRedundantHedgeOpt(args, supported)
 	for _, f := range []struct {
 		key string
 		opt OrderOpt
@@ -291,4 +292,28 @@ func RejectRenamed(args map[string]interface{}, pairs ...string) *errs.Error {
 		}
 	}
 	return nil
+}
+
+// dropRedundantHedgeOpt lets a caller that knows the full position intent of an order on a two-sided (hedged)
+// instrument send both ParamOffset and ParamPositionSide: a venue expresses a hedged order with one of them (an
+// open/close flag, or a long/short position side), so the one the venue has no field for is dropped when the other
+// is given and supported. A venue that supports neither still rejects them, and a single option is never dropped.
+func dropRedundantHedgeOpt(args map[string]interface{}, supported OrderOpt) {
+	set := func(key string) bool {
+		v, ok := args[key]
+		if !ok {
+			return false
+		}
+		s, isStr := v.(string)
+		return !isStr || s != ""
+	}
+	if !set(ParamOffset) || !set(ParamPositionSide) {
+		return
+	}
+	switch {
+	case supported&OrdOffset == 0 && supported&OrdPosSide != 0:
+		delete(args, ParamOffset)
+	case supported&OrdPosSide == 0 && supported&OrdOffset != 0:
+		delete(args, ParamPositionSide)
+	}
 }

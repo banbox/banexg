@@ -44,11 +44,12 @@ func TestParseStatic(t *testing.T) {
 	m := pbEnc{}.str(1, "700.HK").str(3, "TENCENT").str(6, "SEHK").str(7, "HKD").int(8, 100).str(17, "HKEquity")
 	mk := parseStatic(pbDecode(m))
 	if mk.Symbol != "0700.HK" || mk.ID != "700.HK" || mk.Base != "0700" || mk.Quote != "HKD" || mk.ExgReal != "XHKG" ||
-		mk.Precision.Amount != 100 || mk.Stock == nil || mk.Stock.LotSize != 100 || mk.Asset != banexg.AssetStock || mk.Type != banexg.MarketSpot {
+		mk.Precision.Amount != 1 || mk.Limits.Amount.Min != 100 || mk.Stock == nil || mk.Stock.LotSize != 100 || mk.BoardLot() != 100 || mk.Asset != banexg.AssetStock || mk.Type != banexg.MarketSpot {
 		t.Fatalf("%+v", mk)
 	}
 	us := parseStatic(pbDecode(pbEnc{}.str(1, ".DJI.US").str(7, "USD").str(17, "USDJI")))
-	if us.Asset != banexg.AssetIndex || us.Symbol != ".DJI.US" || us.Stock != nil {
+	// an index has no listing exchange; it follows the calendar of the market it is quoted in
+	if us.Asset != banexg.AssetIndex || us.Symbol != ".DJI.US" || us.Stock != nil || us.ExgReal != "" || us.ListingMIC() != "" || us.CalendarMIC() != "XNYS" {
 		t.Fatalf("%+v", us)
 	}
 }
@@ -353,4 +354,52 @@ func TestGateway(t *testing.T) {
 		t.Fatalf("expected mapped gateway error, got %v", err)
 	}
 	c.close()
+}
+
+func TestCalendarDays(t *testing.T) {
+	period := func(b, e, kind int64) pbMsg { return pbDecode(pbEnc{}.int(1, b).int(2, e).int(3, kind)) }
+	us := []pbMsg{period(930, 1600, 0), period(400, 930, 1), period(1600, 2000, 2), period(2000, 400, 3)}
+	loc := marketLoc("US")
+	// unsorted, one date twice (listed as trading day and as half day)
+	days, err := calendarDays("US", loc, us, []string{"20261127", "20261125", "20261127", "bad"}, map[string]bool{"20261127": true})
+	if err != nil || len(days) != 2 || days[0].Date != "2026-11-25" || !days[1].HalfDay || days[0].HalfDay {
+		t.Fatalf("days: %v %+v", err, days)
+	}
+	if err = banexg.CheckCalendar(days, loc); err != nil {
+		t.Fatal(err)
+	}
+	if s := days[0].Sessions; len(s) != 3 || s[0].Kind != banexg.SessionPre || s[1].Kind != banexg.SessionRegular || s[2].Kind != banexg.SessionPost ||
+		s[1].Start != banexg.ClockMS("2026-11-25", loc, banexg.USOpenMin) {
+		t.Fatalf("the overnight session is not listed, the rest is sorted: %+v", s)
+	}
+	hkLoc := marketLoc("HK")
+	hk := []pbMsg{period(930, 1200, 0), period(1300, 1600, 0)}
+	days, err = calendarDays("HK", hkLoc, hk, []string{"20261224", "20261223"}, map[string]bool{"20261224": true})
+	if err != nil || len(days) != 2 || len(days[0].Sessions) != 2 || len(days[1].Sessions) != 1 || banexg.CheckCalendar(days, hkLoc) != nil {
+		t.Fatalf("hk half day: %v %+v", err, days)
+	}
+}
+
+func TestCalendarRange(t *testing.T) {
+	loc := marketLoc("HK")
+	now := banexg.ClockMS("2026-12-09", loc, 600)
+	// the end earlier in the day than the start must still include the last date
+	from, to, ok := calRange(banexg.ClockMS("2026-12-01", loc, 900), banexg.ClockMS("2026-12-05", loc, 1), now, loc)
+	if !ok || from.Format(time.DateOnly) != "2026-12-01" || to.Format(time.DateOnly) != "2026-12-05" || from.Hour() != 0 {
+		t.Fatalf("range %v %v %v", from, to, ok)
+	}
+	from, _, ok = calRange(banexg.ClockMS("2020-01-01", loc, 0), banexg.ClockMS("2026-12-05", loc, 0), now, loc)
+	if span := calSpan(now, loc); !ok || from.Format(time.DateOnly) != span.From || span.From != "2025-12-09" || span.To != "" {
+		t.Fatalf("older dates are cut: %v %+v", from, span)
+	}
+	if _, _, ok = calRange(banexg.ClockMS("2020-01-01", loc, 0), banexg.ClockMS("2020-02-01", loc, 0), now, loc); ok {
+		t.Fatal("a range before the served year is empty")
+	}
+	if _, err := calMarket("XLON"); err == nil {
+		t.Fatal("unknown market must fail")
+	}
+	var _ banexg.CalendarSpanProvider = (*Longbridge)(nil)
+	if cn := parseStatic(pbDecode(pbEnc{}.str(1, "688981.SH").str(6, "SSE").str(7, "CNY").int(8, 200))); cn.Stock.Board != banexg.BoardSTAR {
+		t.Fatalf("board %q", cn.Stock.Board)
+	}
 }

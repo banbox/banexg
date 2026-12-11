@@ -78,3 +78,30 @@ func TestParseOrderOpts(t *testing.T) {
 		}
 	}
 }
+
+// A hedged order may carry both ParamOffset and ParamPositionSide: the venue keeps the one it has a field for.
+func TestParseOrderOptsHedgeOffsetAndPositionSide(t *testing.T) {
+	e := &Exchange{ExgInfo: &ExgInfo{Name: "x"}}
+	mk := func() map[string]interface{} {
+		return map[string]interface{}{ParamOffset: OffsetCloseToday, ParamPositionSide: PosSideLong}
+	}
+	o, err := e.ParseOrderOpts(mk(), &Market{}, OrdPosSide)
+	if err != nil || o.PositionSide != PosSideLong || o.Offset != "" {
+		t.Fatalf("position-side venue: %+v %v", o, err)
+	}
+	o, err = e.ParseOrderOpts(mk(), &Market{}, OrdOffset)
+	if err != nil || o.Offset != OffsetCloseToday || o.PositionSide != "" {
+		t.Fatalf("offset venue: %+v %v", o, err)
+	}
+	o, err = e.ParseOrderOpts(mk(), &Market{}, OrdOffset|OrdPosSide)
+	if err != nil || o.Offset != OffsetCloseToday || o.PositionSide != PosSideLong {
+		t.Fatalf("venue with both: %+v %v", o, err)
+	}
+	if _, err = e.ParseOrderOpts(mk(), &Market{}, 0); err == nil || err.Code != errs.CodeNotSupport {
+		t.Fatalf("a venue with neither must refuse: %v", err)
+	}
+	// a lone option is never dropped
+	if _, err = e.ParseOrderOpts(map[string]interface{}{ParamOffset: OffsetOpen}, &Market{}, OrdPosSide); err == nil {
+		t.Fatal("a lone unsupported offset must still be refused")
+	}
+}

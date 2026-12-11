@@ -2,7 +2,6 @@ package saxo
 
 import (
 	"math"
-	"time"
 
 	"github.com/banbox/banexg"
 	"github.com/banbox/banexg/errs"
@@ -98,20 +97,24 @@ var sessionKinds = map[string]string{
 	"AutomatedTrading": banexg.SessionRegular, "PitTrading": banexg.SessionRegular,
 	"PreMarket": banexg.SessionPre, "PreTrading": banexg.SessionPre, "PreAutomatedTrading": banexg.SessionPre,
 	"PostMarket": banexg.SessionPost, "PostTrading": banexg.SessionPost, "PostAutomatedTrading": banexg.SessionPost,
-	"OpeningAuction": banexg.SessionOpenAuc,
+	"OpeningAuction": banexg.SessionOpenAuc, "OvernightMarket": banexg.SessionNight,
 }
 
-// FetchCalendar returns the trading sessions of an instrument (market is a symbol, or a MIC: the first loaded
-// instrument of that exchange is used) from the trading schedule between startMS and endMS (default: now to
-// +14 days). The endpoint needs the "Restricted: Read" permission. Sessions are grouped by the exchange date
-// (Market.TimeZone, UTC when unknown). Auction states other than the opening auction are not listed.
-func (e *Saxo) FetchCalendar(market string, startMS, endMS int64, params map[string]interface{}) ([]*banexg.TradingDay, *errs.Error) {
+type scheduleSession struct {
+	StartTime string `json:"StartTime"`
+	EndTime   string `json:"EndTime"`
+	State     string `json:"State"`
+}
+
+// calendarMarket resolves the market argument of the calendar methods: a symbol, or the MIC of a listing exchange
+// (the first loaded instrument of it, by symbol).
+func (e *Saxo) calendarMarket(market string) (*banexg.Market, *errs.Error) {
 	mar, err := e.LoadMarkets(false, nil)
 	if err != nil {
 		return nil, err
 	}
 	m := mar[market]
-	if m == nil {
+	if m == nil && market != "" {
 		for _, c := range mar {
 			if c.ExgReal == market && (m == nil || c.Symbol < m.Symbol) {
 				m = c
@@ -121,50 +124,90 @@ func (e *Saxo) FetchCalendar(market string, startMS, endMS int64, params map[str
 	if m == nil {
 		return nil, errs.NewMsg(errs.CodeSymbolInvalid, "unknown symbol or exchange %q", market)
 	}
+	return m, nil
+}
+
+// schedule fetches the trading schedule of an instrument: Saxo serves the sessions of the next few days only.
+func (e *Saxo) schedule(api string, m *banexg.Market, params map[string]interface{}) ([]scheduleSession, *errs.Error) {
 	uic, at := uicOf(m)
 	args := utils.SafeParams(params)
 	args["Uic"], args["AssetType"] = uic, at
-	raw, err := e.call("FetchCalendar", MethodSchedule, args)
+	raw, err := e.call(api, MethodSchedule, args)
 	if err != nil {
 		return nil, err
 	}
 	var rsp struct {
-		Sessions []struct {
-			StartTime string `json:"StartTime"`
-			EndTime   string `json:"EndTime"`
-			State     string `json:"State"`
-		} `json:"Sessions"`
+		Sessions []scheduleSession `json:"Sessions"`
 	}
 	if err = utils.UnmarshalTo(raw, &rsp); err != nil {
 		return nil, err
 	}
-	if startMS <= 0 {
-		startMS = e.MilliSeconds()
+	return rsp.Sessions, nil
+}
+
+// FetchCalendar returns the trading days of an instrument (market is a symbol, or a MIC: the first loaded
+// instrument of that exchange is used) from its trading schedule. Saxo only serves the schedule of the next few
+// days (FetchCalendarSpan tells which dates): days outside it are not returned, whatever startMS and endMS ask for
+// (both <= 0: everything the schedule holds). The endpoint needs the "Restricted: Read" permission.
+//
+// Dates are in Market.TimeZone, the zone of the listing exchange; forex has none and uses UTC dates, its round the
+// clock session being cut at 00:00 UTC. The overnight session (OvernightMarket) is listed as a night session under
+// the date it ends on. Auction states other than the opening auction are not listed.
+func (e *Saxo) FetchCalendar(market string, startMS, endMS int64, params map[string]interface{}) ([]*banexg.TradingDay, *errs.Error) {
+	m, err := e.calendarMarket(market)
+	if err != nil {
+		return nil, err
 	}
-	if endMS <= 0 {
-		endMS = startMS + 14*24*3600*1000
+	sessions, err := e.schedule("FetchCalendar", m, params)
+	if err != nil {
+		return nil, err
 	}
 	loc := m.Location()
 	var days []*banexg.TradingDay
-	byDate := map[string]*banexg.TradingDay{}
-	for _, s := range rsp.Sessions {
+	for _, s := range sessions {
 		kind, ok := sessionKinds[s.State]
 		start, end := utils.ParseTimeMs(s.StartTime), utils.ParseTimeMs(s.EndTime)
-		if !ok || end <= startMS || start >= endMS || end <= start {
+		if !ok || end <= start {
 			continue
 		}
-		date := time.UnixMilli(start).In(loc).Format("2006-01-02")
-		day := byDate[date]
-		if day == nil {
-			day = &banexg.TradingDay{Date: date}
-			byDate[date] = day
-			days = append(days, day)
+		date := banexg.DateStr(start, loc)
+		if kind == banexg.SessionNight { // it precedes the day sessions of the date it ends on
+			date = banexg.DateStr(end-1, loc)
 		}
-		if n := len(day.Sessions); n > 0 && day.Sessions[n-1].Kind == kind && day.Sessions[n-1].End == start {
-			day.Sessions[n-1].End = end
-		} else {
-			day.Sessions = append(day.Sessions, &banexg.TradingSession{Kind: kind, Start: start, End: end})
-		}
+		days = append(days, &banexg.TradingDay{Date: date, Sessions: []*banexg.TradingSession{{Kind: kind, Start: start, End: end}}})
 	}
-	return days, nil
+	if days, err = banexg.NormCalendar(days, loc); err != nil {
+		return nil, err
+	}
+	return banexg.DateSpanOf(startMS, endMS, loc).Clip(days), nil
+}
+
+// FetchCalendarSpan returns the dates (in the zone FetchCalendar uses) the trading schedule of an instrument
+// currently covers, from the first to the last session Saxo lists, closed periods included. The first and the last
+// date can be covered partly: the schedule starts and ends at session boundaries, not at midnight.
+func (e *Saxo) FetchCalendarSpan(market string, params map[string]interface{}) (*banexg.CalendarSpan, *errs.Error) {
+	m, err := e.calendarMarket(market)
+	if err != nil {
+		return nil, err
+	}
+	sessions, err := e.schedule("FetchCalendarSpan", m, params)
+	if err != nil {
+		return nil, err
+	}
+	var first, last int64
+	for _, s := range sessions {
+		start, end := utils.ParseTimeMs(s.StartTime), utils.ParseTimeMs(s.EndTime)
+		if end <= start {
+			continue
+		}
+		if first == 0 || start < first {
+			first = start
+		}
+		last = max(last, end)
+	}
+	if first == 0 {
+		return nil, errs.NewMsg(errs.CodeInvalidResponse, "empty trading schedule of %s", m.Symbol)
+	}
+	loc := m.Location()
+	return &banexg.CalendarSpan{From: banexg.DateStr(first, loc), To: banexg.DateStr(last-1, loc)}, nil
 }

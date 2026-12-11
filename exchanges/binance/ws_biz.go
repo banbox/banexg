@@ -513,12 +513,9 @@ func (e *Binance) prepareMarkPrices(isSub bool, symbols []string, params map[str
 	if err != nil {
 		return "", nil, err
 	}
-	intv := utils.PopMapVal(args, ParamInterval, "")
-	if intv != "" {
-		if intv != "1s" {
-			return "", nil, errs.NewMsg(errs.CodeParamInvalid, "ParamInterval must be 1s or empty")
-		}
-		intv = "@" + intv
+	intv, err := markPriceSuffix(args)
+	if err != nil {
+		return "", nil, err
 	}
 	if len(symbols) == 0 {
 		symbols = []string{"!markPrice@arr" + intv}
@@ -1030,4 +1027,18 @@ func (e *Binance) handleAccountConfigUpdate(client *banexg.WsClient, msg map[str
 	e.SetCurLeverage(client.AccName, market.Symbol, float64(leverage))
 	item := &banexg.AccountConfig{Symbol: market.Symbol, Leverage: leverage}
 	banexg.WriteOutChan(e.Exchange, client.Prefix("accConfig"), item, false)
+}
+
+// markPriceSuffix is the stream suffix of the mark price push rate: "@1s" for ParamInterval "1s" or a neutral
+// banexg.ParamUpdateSpeed of at most 1000 ms, "" for the default 3s stream. Both keys are consumed.
+func markPriceSuffix(args map[string]interface{}) (string, *errs.Error) {
+	intv := utils.PopMapVal(args, ParamInterval, "")
+	speed := utils.PopMapVal(args, banexg.ParamUpdateSpeed, 0)
+	switch {
+	case intv == "1s", intv == "" && speed > 0 && speed <= 1000:
+		return "@1s", nil
+	case intv == "":
+		return "", nil
+	}
+	return "", errs.NewMsg(errs.CodeParamInvalid, "ParamInterval must be 1s or empty")
 }

@@ -325,6 +325,9 @@ func (e *Exchange) RequestApiRetryAdv(ctx context.Context, endpoint string, para
 			ctx = override
 		}
 		delete(params, ParamContext)
+		for _, k := range hintParams {
+			delete(params, k)
+		}
 	}
 	api, ok := e.Apis[endpoint]
 	if !ok {

@@ -10,6 +10,7 @@ type Massive struct {
 	feed  string // default websocket cluster from banexg.OptFeed
 	types string // reference ticker types to load
 	ws    banexg.WsSingle
+	clock func() int64 // overrides the current time (unix ms) of the calendar in tests
 }
 
 // page is the envelope of the paged REST endpoints.

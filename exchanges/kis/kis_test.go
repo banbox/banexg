@@ -200,7 +200,7 @@ func TestMasterParsing(t *testing.T) {
 	if halted, _ := s.exg.GetMarket("000020.KS"); halted == nil || halted.Active {
 		t.Fatalf("halted: %+v", halted)
 	}
-	if q, _ := s.exg.GetMarket("247540.KQ"); q == nil || q.Info.Map()["board"] != "KOSDAQ" || q.Info.Map()["name"] != "에코프로비엠" || q.Info.Map()["basePrice"] != 150000.0 {
+	if q, _ := s.exg.GetMarket("247540.KQ"); q == nil || q.ExgReal != "XKOS" || q.ListingMIC() != "XKOS" || q.CalendarMIC() != "XKRX" || q.TimeZone != "Asia/Seoul" || q.Info.Map()["board"] != "KOSDAQ" || q.Info.Map()["name"] != "에코프로비엠" || q.Info.Map()["basePrice"] != 150000.0 {
 		t.Fatalf("kosdaq: %+v", q)
 	}
 	if got := s.exg.MarketByID("247540", banexg.MarketSpot); got == nil || got.Symbol != "247540.KQ" {
@@ -260,7 +260,7 @@ func TestMasterSample(t *testing.T) {
 	}
 	kospi, kosdaq := load(masters[0], "master_kospi_sample.mst"), load(masters[1], "master_kosdaq_sample.mst")
 	for m, want := range map[*banexg.Market]string{kospi["005930"]: "KR7005930003", kospi["069500"]: "KR7069500007", kosdaq["247540"]: "KR7247540008"} {
-		if m.Stock == nil || m.Stock.ISIN != want || m.Stock.LotSize != 1 || len(m.Sessions) != 3 || m.Sessions[1].End != 15*60+20 {
+		if m.Rules == nil || m.Rules.PriceLimit != banexg.TriYes || m.Stock == nil || m.Stock.ISIN != want || m.Stock.LotSize != 1 || len(m.Sessions) != 3 || m.Sessions[1].End != 15*60+20 {
 			t.Errorf("%s: %+v %+v", m.Symbol, m.Stock, m.Sessions)
 		}
 	}
@@ -519,6 +519,15 @@ func TestCalendar(t *testing.T) {
 	}
 	if s.last("/chk-holiday").Header.Get("tr_id") != "CTCA0903R" || s.form("/chk-holiday")["BASS_DT"] != "20261208" {
 		t.Fatalf("request: %+v", s.last("/chk-holiday"))
+	}
+	if err = banexg.CheckCalendar(days, seoul); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = s.exg.FetchCalendar("XNYS", start, start, nil); err == nil || err.Code != errs.CodeUnsupportMarket {
+		t.Fatalf("another exchange must not get the KRX calendar: %v", err)
+	}
+	if one, err := s.exg.FetchCalendar("XKRX", start, start+3600000, nil); err != nil || len(one) != 1 || one[0].Date != "2026-12-08" {
+		t.Fatalf("mic, single day: %v %v", err, one)
 	}
 	paper, _ := New(map[string]interface{}{banexg.OptEnv: "test", banexg.OptProxy: "no"})
 	if _, err = paper.FetchCalendar("", 0, 0, nil); err == nil {

@@ -726,7 +726,6 @@ const (
 	ParamName               = "name"
 	ParamMethod             = "method"
 	ParamInterval           = "interval"
-	ParamSettledCash        = "settledCash"
 	OptWsIntvs              = "WsIntvs" // ws 订阅间隔
 	OptAuthRefreshSecs      = "AuthRefreshSecs"
 	OptPositionMethod       = "PositionMethod"
@@ -765,6 +764,17 @@ var venueSpec = banexg.VenueSpec{
 		},
 		banexg.ApiCancelOrder: {
 			{Key: banexg.ParamAlgoOrder, Doc: "cancel a futures algo (conditional) order; ids prefixed algo: imply it"},
+		},
+		banexg.ApiFetchTickers: {
+			{Key: banexg.ParamQuoteOnly, Doc: "neutral hint: use the bookTicker endpoint (options keep the full ticker)"},
+			{Key: ParamMethod, Doc: "venue-private: ticker endpoint by name, e.g. bookTicker"},
+		},
+		banexg.ApiFetchBalance: {
+			{Key: banexg.ParamSettledCash, Doc: "neutral hint, linear: Total is the wallet balance, zero assets are kept"},
+		},
+		banexg.ApiWatchMarkPrices: {
+			{Key: banexg.ParamUpdateSpeed, Doc: "neutral hint: at most 1000 ms selects the 1s stream (default 3s)"},
+			{Key: ParamInterval, Doc: "venue-private: 1s or empty"},
 		},
 	},
 }

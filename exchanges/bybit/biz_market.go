@@ -508,6 +508,8 @@ func (e *Bybit) fetchOptionMarkets(params map[string]interface{}) (banexg.Market
 		mar.FeeSide = "quote"
 		mar.Strike, _ = strconv.ParseFloat(codeArr[2], 64)
 		mar.OptionType = strings.ToLower(it.OptionsType)
+		mar.Exercise = banexg.ExerciseEuropean // Bybit options are European style and cash settled
+		mar.Rules = &banexg.TradeRules{Delivery: banexg.DeliveryCash}
 		minOrderQty, maxOrderQty, lotQtyStep := it.LotSizeFilter.parse()
 		mar.Precision.Amount = lotQtyStep
 		mar.Precision.ModeAmount = banexg.PrecModeTickSize

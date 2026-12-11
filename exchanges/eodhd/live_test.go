@@ -143,15 +143,15 @@ func TestLive_Reference(t *testing.T) {
 		t.Fatalf("factors: %v %d", err, len(fs))
 	}
 	reps, err := exg.FetchFinReports("AAPL.US", banexg.FinIncome, "quarter", 0, 4, nil)
-	if err != nil || len(reps) != 4 || reps[0].EndTime >= reps[3].EndTime || reps[3].Items["totalrevenue"] <= 0 || reps[3].PubTime <= reps[3].EndTime {
+	if err != nil || len(reps) != 4 || reps[0].EndTime >= reps[3].EndTime || reps[3].Items[banexg.FinRevenue] <= 0 || reps[3].PubTime <= reps[3].EndTime {
 		t.Fatalf("income: %v %d", err, len(reps))
 	}
 	ttm, err := exg.FetchFinReports("AAPL.US", banexg.FinIncome, "ttm", 0, 2, nil)
-	if err != nil || len(ttm) != 2 || ttm[1].Period != "ttm" || ttm[1].Items["totalrevenue"] <= ttm[1].Items["netincome"] {
+	if err != nil || len(ttm) != 2 || ttm[1].Period != "ttm" || ttm[1].Items[banexg.FinRevenue] <= ttm[1].Items[banexg.FinNetIncome] {
 		t.Fatalf("ttm: %v %+v", err, ttm)
 	}
 	val, err := exg.FetchFinReports("AAPL.US", banexg.FinValuation, "", 0, 0, nil)
-	if err != nil || len(val) != 1 || val[0].Items["trailingpe"] <= 0 || val[0].Currency != "USD" {
+	if err != nil || len(val) != 1 || val[0].Items[banexg.FinPETTM] <= 0 || val[0].Currency != "USD" {
 		t.Fatalf("valuation: %v %+v", err, val)
 	}
 }

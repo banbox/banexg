@@ -335,6 +335,12 @@ func (e *Saxo) parseDetails(d *Details, ex *ExchangeInfo, taken banexg.MarketMap
 		m.Base, m.Asset, m.TimeZone = code, banexg.AssetStock, zone
 		banexg.SetMic(m, mic) // ExgReal and the regular sessions when the MIC is known
 		m.Stock = &banexg.StockSpec{LotSize: float64(d.LotSize), Fractional: d.FractionalMinimumLotSize > 0}
+		switch d.LotSizeType { // what Saxo says about quantities that are not whole lots
+		case "OddLotsNotAllowed":
+			m.Rules = &banexg.TradeRules{OddLot: banexg.OddLotNone}
+		case "BuyOnly": // whole lots to buy, odd lots can be sold
+			m.Rules = &banexg.TradeRules{OddLot: banexg.OddLotSell}
+		}
 		m.Symbol = code + "." + suffix
 		if _, dup := taken[m.Symbol]; dup { // the same code listed on two venues of one market
 			m.Symbol = code + "." + mic

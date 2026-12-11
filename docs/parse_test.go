@@ -10,9 +10,12 @@ import (
 )
 
 func TestGenerateOkxApiIndex(t *testing.T) {
-	// Read the content of docs/okx.md
+	// Generator: builds okx_api_index.md from docs/okx.md
 	filePath := "okx.md"
 	file, err := os.Open(filePath)
+	if os.IsNotExist(err) { // okx.md is crawler output (docs/crawler.py), not kept in the repository
+		t.Skip("docs/okx.md is not present; run the crawler first to regenerate okx_api_index.md")
+	}
 	if err != nil {
 		t.Fatalf("Failed to open file: %s", err)
 	}

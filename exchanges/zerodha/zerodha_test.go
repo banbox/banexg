@@ -197,12 +197,17 @@ func TestParseInstrumentsRealDump(t *testing.T) {
 	for _, it := range items {
 		if it.TradingSymbol == "BANKNIFTY18JAN23500CE" {
 			m := buildMarket(it)
-			found = m != nil && m.Symbol == "BANKNIFTY/INR:INR-180125-23500-C" && m.Base == "BANKNIFTY" && m.Underlying == "BANKNIFTY" &&
+			found = m != nil && m.Symbol == "BANKNIFTY/INR:INR-180125-23500-C" && m.Base == "BANKNIFTY" && m.Underlying == "BANKNIFTY" && m.Product == "BANKNIFTY" &&
 				m.Futures != nil && m.Futures.DeliveryMonth == 201801 && m.ContractSize == 40 && m.Stock == nil
 		}
 	}
 	if eq := buildMarket(&instrument{Exchange: exgNSE, TradingSymbol: "INFY", Type: "EQ", Segment: "NSE", Tick: 0.05, Lot: 1}); eq.Stock == nil || eq.Stock.LotSize != 1 || eq.Futures != nil {
 		t.Fatalf("equity spec %+v", eq.Stock)
+	}
+	// a cash series traded in lots: amounts stay shares, the lot is LotSize and the smallest order
+	sme := buildMarket(&instrument{Exchange: exgNSE, TradingSymbol: "SMECO", Type: "EQ", Segment: "NSE", Tick: 0.05, Lot: 2000})
+	if sme.Precision.Amount != 1 || sme.Stock.LotSize != 2000 || sme.Limits.Amount.Min != 2000 || sme.CheckBoardLot(4000) != nil || sme.CheckBoardLot(2500) == nil {
+		t.Fatalf("lot series %+v %+v", sme.Precision, sme.Stock)
 	}
 	if !found {
 		t.Fatal("BANKNIFTY option not mapped")

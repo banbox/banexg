@@ -430,7 +430,10 @@ func TestTickSchemeRounding(t *testing.T) {
 			t.Fatalf("round %v = %v (%v), want %v", in, got, err, want)
 		}
 	}
-	// the lot size is the amount step: 150 shares become 100
+	// Saxo says odd lots cannot be traded at all, so the lot is the amount step: 250 shares become 200
+	if hk.Rules == nil || hk.Rules.OddLot != banexg.OddLotNone || hk.Precision.Amount != hk.Stock.LotSize || hk.Rules.BuyQtyStep != hk.Stock.LotSize {
+		t.Fatalf("odd lot rule %+v %+v", hk.Rules, hk.Precision)
+	}
 	body, err := exg.orderBody(hk, banexg.OdTypeLimit, banexg.OdSideBuy, 250, 400, nil)
 	if err != nil || body["Amount"] != 200.0 {
 		t.Fatalf("lot rounding %+v %v", body, err)
@@ -600,6 +603,78 @@ func TestCalendar(t *testing.T) {
 	}
 	if _, err = exg.FetchCalendar("NOPE.US", 0, 0, nil); err == nil {
 		t.Fatal("unknown symbol")
+	}
+	if err := banexg.CheckCalendar(days, banexg.NYLoc); err != nil {
+		t.Fatal(err)
+	}
+	span, err := exg.FetchCalendarSpan("AAPL.US", nil)
+	if err != nil || span.From != "2025-03-03" || span.To != "2025-03-04" { // the closed period runs to 04:00 of the 4th
+		t.Fatalf("span %+v %v", span, err)
+	}
+}
+
+// The recorded schedule of a US stock: the overnight session belongs to the date it ends on, days are New York dates.
+func TestCalendarOvernight(t *testing.T) {
+	exg, _ := newStub(t, map[string][2]interface{}{
+		"GET /openapi/ref/v1/instruments/tradingschedule/211/Stock": {200, banexgtest.Fixture(t, "live_schedule.json")},
+	}, nil, nil)
+	days, err := exg.FetchCalendar("AAPL.US", 0, 0, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := banexg.CheckCalendar(days, banexg.NYLoc); err != nil {
+		t.Fatal(err)
+	}
+	if len(days) != 2 || days[0].Date != "2026-12-08" || days[1].Date != "2026-12-09" || len(days[0].Sessions) != 3 || len(days[1].Sessions) != 4 {
+		t.Fatalf("days %+v", days)
+	}
+	night := days[1].Sessions[0]
+	if night.Kind != banexg.SessionNight || night.Start != time.Date(2026, 12, 9, 2, 0, 0, 0, time.UTC).UnixMilli() ||
+		night.End != time.Date(2026, 12, 9, 9, 0, 0, 0, time.UTC).UnixMilli() {
+		t.Fatalf("overnight %+v", night)
+	}
+	// only the requested dates, both ends included
+	at := time.Date(2026, 12, 9, 18, 0, 0, 0, time.UTC).UnixMilli()
+	if one, _ := exg.FetchCalendar("AAPL.US", at, at, nil); len(one) != 1 || one[0].Date != "2026-12-09" {
+		t.Fatalf("one day %+v", one)
+	}
+	// dates the schedule does not hold are not answered
+	if none, _ := exg.FetchCalendar("AAPL.US", at+30*86400000, at+40*86400000, nil); len(none) != 0 {
+		t.Fatalf("unknown dates %+v", none)
+	}
+}
+
+// Forex has no exchange zone: UTC dates, and the session that trades through the night is cut at 00:00 UTC.
+func TestCalendarForex(t *testing.T) {
+	exg, _ := newStub(t, map[string][2]interface{}{
+		"GET /openapi/ref/v1/instruments/tradingschedule/21/FxSpot": {200, `{"Sessions":[
+			{"StartTime":"2025-03-02T18:00:00Z","EndTime":"2025-03-04T22:00:00Z","State":"AutomatedTrading"},
+			{"StartTime":"2025-03-04T22:00:00Z","EndTime":"2025-03-04T22:05:00Z","State":"Closed"},
+			{"StartTime":"2025-03-04T22:05:00Z","EndTime":"2025-03-05T22:00:00Z","State":"AutomatedTrading"}]}`},
+	}, nil, nil)
+	days, err := exg.FetchCalendar("EUR/USD", 0, 0, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := banexg.CheckCalendar(days, time.UTC); err != nil {
+		t.Fatal(err)
+	}
+	var dates []string
+	total := int64(0)
+	for _, d := range days {
+		dates = append(dates, d.Date)
+		for _, s := range d.Sessions {
+			total += s.End - s.Start
+		}
+	}
+	if strings.Join(dates, ",") != "2025-03-02,2025-03-03,2025-03-04,2025-03-05" {
+		t.Fatalf("dates %v", dates)
+	}
+	if want := int64((52*60 + 23*60 + 55) * 60000); total != want { // nothing is dropped
+		t.Fatalf("traded time %d want %d", total, want)
+	}
+	if n := len(days[2].Sessions); n != 2 { // 00:00-22:00 and 22:05-24:00
+		t.Fatalf("4th: %d sessions", n)
 	}
 }
 

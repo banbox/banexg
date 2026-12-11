@@ -115,7 +115,7 @@ func TestMarkets(t *testing.T) {
 		es.Quote != "USD" || !es.Linear || !es.Active || es.TimeZone != "America/Chicago" || es.Precision.Price != 0.25 || es.Expiry == 0 {
 		t.Fatalf("%+v %+v", es, es.Precision)
 	}
-	if es.Underlying != "ES" || es.Futures == nil || es.Futures.DeliveryMonth != 202612 {
+	if es.Product != "ES" || es.Underlying != "ES" || es.Futures == nil || es.Futures.DeliveryMonth != 202612 {
 		t.Fatalf("underlying %q %+v", es.Underlying, es.Futures)
 	}
 	if cl, err := exg.GetMarket("CL2701"); err != nil || cl.ExgReal != "XNYM" || cl.ContractSize != 1000 {

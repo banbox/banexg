@@ -93,8 +93,8 @@ func TestMarketParsing(t *testing.T) {
 		t.Fatalf("inactive: %+v", zz)
 	}
 	tc, err := exg.GetMarket("0700.HK")
-	if err != nil || tc.ID != "00700" || tc.Quote != "HKD" || tc.ExgReal != "XHKG" || tc.Precision.Amount != 100 ||
-		tc.Limits.Amount.Min != 100 || tc.Stock.LotSize != 100 || tc.Stock.Fractional || len(tc.Sessions) != 2 || tc.TimeZone != "Asia/Hong_Kong" {
+	if err != nil || tc.ID != "00700" || tc.Quote != "HKD" || tc.ExgReal != "XHKG" || tc.Precision.Amount != 1 ||
+		tc.Limits.Amount.Min != 100 || tc.Stock.LotSize != 100 || tc.Rules == nil || tc.Rules.MinBuyQty != 100 || tc.Rules.BuyQtyStep != 100 || tc.Stock.Fractional || len(tc.Sessions) != 2 || tc.TimeZone != "Asia/Hong_Kong" {
 		t.Fatalf("0700.HK: %v %+v", err, tc)
 	}
 	parts, err := exg.PriceSymbolParts("0700.HK")
@@ -497,5 +497,15 @@ func TestCategoriesAndBarSessions(t *testing.T) {
 	}
 	if body := last(reqs).Body; !strings.Contains(body, `"trading_sessions":"PRE,RTH,ATH"`) {
 		t.Fatalf("sessions: %s", body)
+	}
+}
+
+func TestInstrumentBoard(t *testing.T) {
+	star := parseInstrument(&Instrument{Symbol: "688981", LotSize: 200, Currency: "CNH"}, nil, "CN_STOCK")
+	if star.Symbol != "688981.SH" || star.Stock.Board != banexg.BoardSTAR {
+		t.Fatalf("%s board %q", star.Symbol, star.Stock.Board)
+	}
+	if us := parseInstrument(&Instrument{Symbol: "AAPL", ExchangeCode: "NSQ"}, nil, CatUSStock); us.Stock.Board != "" || us.Rules != nil {
+		t.Fatalf("no board, no rules reported by the list: %+v", us.Stock)
 	}
 }

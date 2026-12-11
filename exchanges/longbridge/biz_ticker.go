@@ -251,9 +251,76 @@ func calMarket(market string) (string, *errs.Error) {
 	return "", errs.NewMsg(errs.CodeUnsupportMarket, "longbridge calendar does not know market %q", market)
 }
 
-// FetchCalendar returns trading days with their sessions (cmd 9 trading days, cmd 8 daily sessions).
-// Only the most recent year of past days and upcoming days are served by Longbridge. Sessions are the
-// regular daily template: on half days (HalfDay=true) only the HK afternoon session is removed.
+// calPastDays is how far back Longbridge serves trading days: "the most recent year" (quote API, trading days).
+const calPastDays = 365
+
+// calSpan is the range of dates the trading-day query knows at now: one year back, no documented limit ahead.
+func calSpan(now int64, loc *time.Location) banexg.CalendarSpan {
+	return banexg.CalendarSpan{From: time.UnixMilli(now).In(loc).AddDate(0, 0, -calPastDays).Format(time.DateOnly)}
+}
+
+// FetchCalendarSpan reports the dates FetchCalendar knows: the most recent year of past days. Longbridge documents
+// no limit for upcoming days, so the end is open; days it has not published yet are simply absent.
+func (e *Longbridge) FetchCalendarSpan(market string, params map[string]interface{}) (*banexg.CalendarSpan, *errs.Error) {
+	mkt, err := calMarket(market)
+	if err != nil {
+		return nil, err
+	}
+	span := calSpan(e.MilliSeconds(), marketLoc(mkt))
+	return &span, nil
+}
+
+// calRange is the first and last local date (midnights in loc) of a request, both included: startMS <= 0 is today,
+// endMS <= 0 is 30 days after the start, and dates before the served year are cut off. ok is false when nothing is left.
+func calRange(startMS, endMS, now int64, loc *time.Location) (from, to time.Time, ok bool) {
+	date := func(ms int64) time.Time {
+		y, m, d := time.UnixMilli(ms).In(loc).Date()
+		return time.Date(y, m, d, 0, 0, 0, 0, loc)
+	}
+	if startMS <= 0 {
+		startMS = now
+	}
+	from = date(startMS)
+	if endMS <= 0 {
+		to = from.AddDate(0, 0, 30)
+	} else {
+		to = date(endMS)
+	}
+	if first := date(now).AddDate(0, 0, -calPastDays); from.Before(first) {
+		from = first
+	}
+	return from, to, !from.After(to)
+}
+
+// calendarDays builds the trading days of the dates (yyyymmdd) Longbridge listed from the daily session template of
+// the market: pre-market, regular and after-hours sessions. The overnight session of the template (20:00-04:00 US)
+// is not listed: the source does not say on which nights it opens. On half days only the HK afternoon session is
+// removed; the early close of other markets is not in the source, their sessions stay the full template.
+func calendarDays(mkt string, loc *time.Location, tpl []pbMsg, dates []string, half map[string]bool) ([]*banexg.TradingDay, *errs.Error) {
+	const layout = "20060102"
+	var res []*banexg.TradingDay
+	for _, d := range dates {
+		day, err_ := time.ParseInLocation(layout, d, loc)
+		if err_ != nil {
+			continue
+		}
+		td := &banexg.TradingDay{Date: day.Format(time.DateOnly), HalfDay: half[d]}
+		for _, s := range tpl {
+			kind := sessionKind(s.int(3))
+			if kind == banexg.SessionNight || td.HalfDay && mkt == "HK" && s.int(1) >= 1200 {
+				continue
+			}
+			td.Sessions = append(td.Sessions, &banexg.TradingSession{Kind: kind, Start: hhmmAt(day, s.int(1)), End: hhmmAt(day, s.int(2))})
+		}
+		res = append(res, td)
+	}
+	return banexg.NormCalendar(res, loc)
+}
+
+// FetchCalendar returns the trading days of a market (a symbol, a MIC or HK/US/CN/SG) with their sessions (cmd 9
+// trading days, cmd 8 daily sessions), see calendarDays. Both bounds are inclusive dates of the market's zone.
+// Longbridge serves the most recent year of past days and the upcoming days it has published: earlier dates are
+// left out (FetchCalendarSpan).
 func (e *Longbridge) FetchCalendar(market string, startMS, endMS int64, params map[string]interface{}) ([]*banexg.TradingDay, *errs.Error) {
 	mkt, err := calMarket(market)
 	if err != nil {
@@ -264,11 +331,15 @@ func (e *Longbridge) FetchCalendar(market string, startMS, endMS int64, params m
 	if err != nil {
 		return nil, err
 	}
-	tpl := periods[mkt]
 	loc := marketLoc(mkt)
+	cur, end, ok := calRange(startMS, endMS, e.MilliSeconds(), loc)
+	if !ok {
+		return nil, nil
+	}
 	const layout = "20060102"
-	var res []*banexg.TradingDay
-	for cur, end := time.UnixMilli(startMS).In(loc), time.UnixMilli(endMS).In(loc); !cur.After(end); {
+	var dates []string
+	half := map[string]bool{}
+	for !cur.After(end) {
 		chunkEnd := cur.AddDate(0, 0, 27)
 		if chunkEnd.After(end) {
 			chunkEnd = end
@@ -278,29 +349,14 @@ func (e *Longbridge) FetchCalendar(market string, startMS, endMS int64, params m
 			return nil, err
 		}
 		m := pbDecode(body)
-		half := map[string]bool{}
-		for _, d := range m.strs(2) {
+		for _, d := range m.strs(2) { // half days are a list of their own, not repeated among the trading days
 			half[d] = true
+			dates = append(dates, d)
 		}
-		for _, d := range m.strs(1) {
-			day, err_ := time.ParseInLocation(layout, d, loc)
-			if err_ != nil {
-				continue
-			}
-			td := &banexg.TradingDay{Date: day.Format("2006-01-02"), HalfDay: half[d]}
-			for _, s := range tpl {
-				if td.HalfDay && mkt == "HK" && s.int(1) >= 1200 {
-					continue
-				}
-				td.Sessions = append(td.Sessions, &banexg.TradingSession{
-					Kind: sessionKind(s.int(3)), Start: hhmmAt(day, s.int(1)), End: hhmmAt(day, s.int(2)),
-				})
-			}
-			res = append(res, td)
-		}
+		dates = append(dates, m.strs(1)...)
 		cur = chunkEnd.AddDate(0, 0, 1)
 	}
-	return res, nil
+	return calendarDays(mkt, loc, periods[mkt], dates, half)
 }
 
 // tradePeriods returns the daily session template of every market (cmd 8), fetched once per account.

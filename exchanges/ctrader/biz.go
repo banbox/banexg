@@ -261,7 +261,15 @@ func buildMarket(l *LightSymbol, sym *Symbol, names map[int64]string, class stri
 	if mode == tmCloseOnly {
 		status = banexg.StatusCloseOnly
 	}
+	var rules *banexg.TradeRules
+	if sym.EnableShortSelling != nil { // the broker says whether a sell order may open a short position
+		rules = &banexg.TradeRules{ShortSell: banexg.TriOf(*sym.EnableShortSelling)}
+	}
 	return &banexg.Market{
+		Rules:        rules,
+		FeeSpec:      feeSpec(sym, quote),
+		Settle:       quote, // profit and loss accrue in the quote currency (the account converts them to its deposit currency)
+		SettleID:     strconv.FormatInt(l.QuoteAssetID, 10),
 		ID:           strconv.FormatInt(l.SymbolID, 10),
 		Symbol:       base + "/" + quote,
 		Base:         base,
@@ -290,6 +298,45 @@ func buildMarket(l *LightSymbol, sym *Symbol, names map[int64]string, class stri
 			Leverage: banexg.LimitRange{Min: 1, Max: info.leverage},
 		},
 	}
+}
+
+// feeSpec maps the commission the broker set for the symbol (charged on every deal, opening and closing), nil when
+// the symbol carries no rate. Scales per ProtoOASymbol: USD per million USD of volume and percent of value are
+// fractions of the traded value; per-lot amounts become amounts per base unit (a lot is lotSize/100 units). The
+// minimum per trade is mapped only when it is in the currency of the item.
+func feeSpec(sym *Symbol, quote string) *banexg.FeeSpec {
+	if sym.CommissionRate == nil {
+		return nil
+	}
+	rate, lot := float64(*sym.CommissionRate), float64(sym.LotSize)/volScale
+	it := banexg.FeeItem{Type: banexg.FeeCommission, Basis: banexg.FeeBasisNotional}
+	cur := quote // the currency a notional fraction comes out in
+	switch int(sym.CommissionType) {
+	case 0, ctUSDPerMillion:
+		it.Rate = rate / 1e8 / 1e6
+	case ctPercentOfValue:
+		it.Rate = rate / 1e5 / 100
+	case ctUSDPerLot, ctQuotePerLot:
+		if lot <= 0 {
+			return nil
+		}
+		if sym.CommissionType == ctUSDPerLot {
+			cur = "USD"
+		}
+		it.Basis, it.Rate, it.Currency = banexg.FeeBasisUnit, rate/1e8/lot, cur
+	default:
+		return nil
+	}
+	minCur := quote
+	if sym.MinCommissionType != minCommQuote {
+		if minCur = strings.ToUpper(sym.MinCommissionAsset); minCur == "" {
+			minCur = "USD"
+		}
+	}
+	if sym.MinCommission > 0 && minCur == cur {
+		it.Min = float64(sym.MinCommission) / 1e8
+	}
+	return &banexg.FeeSpec{Source: banexg.FeeSourceAccount, Items: []banexg.FeeItem{it}}
 }
 
 // pipSize is the price of one pip (10^-pipPosition).

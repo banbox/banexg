@@ -29,7 +29,7 @@ exg, err := bex.New("alpaca", map[string]interface{}{
 `Asset=stock` (Alpaca's asset list has no ETF flag, verified against real data, so ETFs are `stock` too; shortable, marginable, easy_to_borrow and attributes stay in `Info`), `Base=code`, `Quote=Settle=USD`,
 `ExgReal` = MIC (NASDAQ XNAS, NYSE XNYS, AMEX XASE, ARCA/NYSEARCA ARCX, BATS BATS, OTC OTCM, TXSE TXSE; others as Alpaca names them).
 `Active = tradable` (about 14.4k active assets, 0.9k of them not tradable). Only active `us_equity` assets are loaded. `Precision.Amount` is 1 share, or 1e-9 for fractionable
-assets (`Limits.Cost.Min` = $1); price tick 0.01 (orders use 4 decimals below $1). `Sessions` is the regular session 09:30-16:00 (`TimeZone` America/New_York); pre-market, after-hours and overnight come from `FetchCalendar`. Commission-free (`Taker=Maker=0`; SEC/TAF fees on sells are not modelled).
+assets (`Limits.Cost.Min` = $1); price tick 0.01 (orders use 4 decimals below $1). `Sessions` is the regular session 09:30-16:00 (`TimeZone` America/New_York); pre-market, after-hours and overnight come from `FetchCalendar`. Commission-free (`Taker=Maker=0`, vouched for by `FeeSpec.RatesKnown`; SEC/TAF fees on sells are not modelled). `Rules.ShortSell` is the asset's `shortable` flag (unknown when the record has none); `MarginSpec.MaintLong/MaintShort` are `margin_requirement_long/short` (maintenance rates; the initial rate is not in the asset record).
 
 ## Data and account
 
@@ -39,8 +39,11 @@ assets (`Limits.Cost.Min` = $1); price tick 0.01 (orders use 4 decimals below $1
   - `AdjPre`: server side, splits + cash dividends + spin-offs; the latest price is unchanged.
   - `AdjPost`: computed locally from corporate actions (splits, stock and cash dividends only). The earliest returned bar
     is the reference, and an action needs a bar before its ex-date inside the range to take effect.
-- `FetchCalendar`: market is a symbol or MIC (empty = XNYS); sessions `pre`, `regular`, `post` (and `night` where
-  Alpaca returns it); `HalfDay` when the regular session is shorter than 6 h.
+- `FetchCalendar`: market is a symbol of a loaded market or an ISO 10383 MIC (empty = XNYS; anything else is
+  `CodeUnsupportMarket`, a MIC Alpaca has no calendar for fails at Alpaca); sessions `pre`, `regular`, `post` (and
+  `night` where Alpaca returns it, under the date Alpaca lists it); `HalfDay` when the regular session is shorter
+  than 6 h. Days are ascending, unique and inside `[date(start), date(end)]` of the market's zone; Alpaca serves past
+  and future dates, so there is no `FetchCalendarSpan`.
 - `FetchCorpActions`: forward/reverse splits, stock and cash dividends. Spin-offs, mergers and name changes are skipped.
 - Balance is in USD: `Total` = equity, `Free` = cash; `Info` has `buying_power`. Position `Contracts` = shares.
 - Streams: trades, quotes (1 level), 1m bars only, own trades. One connection per stream; the free plan allows 30 symbols.

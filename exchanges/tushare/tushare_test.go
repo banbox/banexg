@@ -76,20 +76,31 @@ func TestMarkets(t *testing.T) {
 	for _, c := range []struct {
 		sym, mic       string
 		step, min, tck float64
+		board          string
+		limit          float64
 	}{
-		{"000001.SZ", "XSHE", 100, 100, 0.01}, {"600519.SH", "XSHG", 100, 100, 0.01},
-		{"688981.SH", "XSHG", 1, 200, 0.01}, {"430047.BJ", "BJSE", 1, 100, 0.01},
+		{"000001.SZ", "XSHE", 100, 100, 0.01, banexg.BoardMain, 0.1}, {"600519.SH", "XSHG", 100, 100, 0.01, banexg.BoardMain, 0.1},
+		{"688981.SH", "XSHG", 1, 200, 0.01, banexg.BoardSTAR, 0.2}, {"430047.BJ", "BJSE", 1, 100, 0.01, banexg.BoardBSE, 0.3},
 	} {
 		m, err := exg.GetMarket(c.sym)
 		if err != nil {
 			t.Fatal(err)
 		}
 		if m.ExgReal != c.mic || m.Asset != banexg.AssetStock || m.Quote != "CNY" || m.Base+"."+strings.Split(c.sym, ".")[1] != c.sym ||
-			m.Precision.Amount != c.step || m.Limits.Amount.Min != c.min || m.Precision.Price != c.tck || !m.Active || !m.Spot {
+			m.Precision.Amount != 1 || m.Limits.Amount.Min != c.min || m.Precision.Price != c.tck || !m.Active || !m.Spot {
 			t.Fatalf("%s: %+v %+v", c.sym, m, m.Precision)
 		}
-		if m.Stock == nil || m.Stock.LotSize != c.min { // rule value: 100 shares, STAR 200
+		// amounts are shares (step 1); the lot is the step of buy orders; the minimum order (STAR 200, BSE 100) is Limits.Amount.Min and Rules.MinBuyQty
+		if m.Stock == nil || m.Stock.LotSize != c.step || m.Stock.Board != c.board {
 			t.Fatalf("%s stock spec %+v", c.sym, m.Stock)
+		}
+		r := m.Rules
+		if r == nil || r.MinBuyQty != c.min || r.BuyQtyStep != c.step || r.LimitUpPct != c.limit || r.PriceLimit != banexg.TriYes ||
+			r.ShortSell != banexg.TriNo || r.OddLot != banexg.OddLotCloseAll || r.StampDuty != banexg.TriYes {
+			t.Fatalf("%s rules %+v", c.sym, r)
+		}
+		if n, ok := r.SellLock(); !ok || n != 1 {
+			t.Fatalf("%s is T+1", c.sym)
 		}
 		if len(m.Sessions) != 2 || m.Sessions[0].Start != 570 || m.Sessions[0].End != 690 || m.Created <= 0 {
 			t.Fatalf("%s times: %v created %d", c.sym, m.Sessions, m.Created)
@@ -249,6 +260,17 @@ func TestCalendar(t *testing.T) {
 		cnTime(d.Sessions[0].Start, minLayout) != "2018-01-02 09:30:00" || cnTime(d.Sessions[1].End, minLayout) != "2018-01-02 15:00:00" {
 		t.Fatalf("day %+v", d)
 	}
+	if err = banexg.CheckCalendar(days, cnLoc); err != nil {
+		t.Fatal(err)
+	}
+	// both bounds are dates: a start late in the day and an end at midnight still include the last date
+	days, err = exg.FetchCalendar("SSE", start+20*3600000, end, nil)
+	if err != nil || len(days) != 5 || days[4].Date != "2018-01-08" {
+		t.Fatalf("last day dropped: %v %v", err, days)
+	}
+	if _, err = exg.FetchCalendar("XNYS", start, end, nil); err == nil {
+		t.Fatal("an unknown market must fail")
+	}
 	// a symbol resolves to its exchange; a range over a year boundary is requested in yearly chunks
 	n := len(*reqs)
 	if _, err = exg.FetchCalendar("000001.SZ", parseCn(dayLayout, "20171201"), parseCn(dayLayout, "20190301"), nil); err != nil {
@@ -256,6 +278,73 @@ func TestCalendar(t *testing.T) {
 	}
 	if got := (*reqs)[n:]; len(got) != 2 || got[0].Params["exchange"] != "SZSE" || got[1].Params["start_date"] != "20181201" {
 		t.Fatalf("chunks %+v", got)
+	}
+	// exactly one year apart with a later time of day at the start: the end date is its own chunk, not lost
+	n = len(*reqs)
+	if _, err = exg.FetchCalendar("XSHG", parseCn(dayLayout, "20171201")+12*3600000, parseCn(dayLayout, "20181201"), nil); err != nil {
+		t.Fatal(err)
+	}
+	if got := (*reqs)[n:]; len(got) != 2 || got[0].Params["end_date"] != "20181130" || got[1].Params["start_date"] != "20181201" || got[1].Params["end_date"] != "20181201" {
+		t.Fatalf("year boundary chunks %+v", got)
+	}
+}
+
+func TestPriceLimits(t *testing.T) {
+	body := `{"code":0,"data":{"fields":["trade_date","ts_code","pre_close","up_limit","down_limit"],"items":[
+["20180719","000001.SZ",8.70,9.57,7.83],["20180718","000001.SZ",8.72,9.59,7.85]]}}`
+	exg, reqs := stubServer(t, map[string]string{MethodStkLimit: body})
+	var _ banexg.PriceLimitFetcher = exg
+	got, err := exg.FetchPriceLimits("000001.SZ", parseCn(dayLayout, "20180718"), 0, nil)
+	if err != nil || len(got) != 2 {
+		t.Fatalf("%v %v", err, got)
+	}
+	if r := last(reqs); r.API != MethodStkLimit || r.Params["ts_code"] != "000001.SZ" || r.Params["start_date"] != "20180718" || !strings.Contains(r.Fields, "pre_close") {
+		t.Fatalf("request %+v", r)
+	}
+	if a := got[0]; a.Symbol != "000001.SZ" || a.Time != parseCn(dayLayout, "20180718") || a.Upper != 9.59 || a.Lower != 7.85 || a.PrevClose != 8.72 || got[1].Upper != 9.57 {
+		t.Fatalf("limits %+v %+v", got[0], got[1])
+	}
+	if got, err = exg.FetchPriceLimits("000001.SZ", 0, 1, nil); err != nil || len(got) != 1 || got[0].Upper != 9.57 {
+		t.Fatalf("latest %v %v", err, got)
+	}
+}
+
+func TestFinDictionary(t *testing.T) {
+	stocks := `{"code":0,"data":{"fields":["ts_code","market","list_status"],"items":[["600000.SH","主板","L"]]}}`
+	head := `"ts_code","ann_date","f_ann_date","end_date","update_flag"`
+	row := `"600000.SH","20180428","20180428","20171231","1"`
+	exg, _ := stubServer(t, map[string]string{MethodStockBasic: stocks,
+		MethodIncome:     `{"code":0,"data":{"fields":[` + head + `,"total_revenue","revenue","oper_cost","n_income","n_income_attr_p","total_profit"],"items":[[` + row + `,110,100,60,22,20,30]]}}`,
+		MethodBalance:    `{"code":0,"data":{"fields":[` + head + `,"total_assets","total_liab","total_hldr_eqy_exc_min_int","total_hldr_eqy_inc_min_int","money_cap"],"items":[[` + row + `,1000,600,380,400,50]]}}`,
+		MethodCashflow:   `{"code":0,"data":{"fields":[` + head + `,"n_cashflow_act","c_pay_acq_const_fiolta","c_pay_dist_dpcp_int_exp"],"items":[[` + row + `,90,25,7]]}}`,
+		MethodDailyBasic: `{"code":0,"data":{"fields":["ts_code","trade_date","pe_ttm","dv_ratio","dv_ttm","total_share","total_mv"],"items":[["600000.SH","20180726",8.5,2.5,3.1,2935208.04,26709.39]]}}`})
+	get := func(statement string) map[string]float64 {
+		reps, err := exg.FetchFinReports("600000.SH", statement, "", 0, 0, nil)
+		if err != nil || len(reps) != 1 {
+			t.Fatalf("%s: %v %v", statement, err, reps)
+		}
+		return reps[0].Items
+	}
+	in := get(banexg.FinIncome)
+	if in[banexg.FinRevenue] != 100 || in["total_revenue"] != 110 || in[banexg.FinCostOfRevenue] != 60 || in[banexg.FinNetIncome] != 20 ||
+		in[banexg.FinNetIncomeTotal] != 22 || in[banexg.FinPretaxIncome] != 30 {
+		t.Fatalf("income %v", in)
+	}
+	if _, ok := in["n_income"]; ok {
+		t.Fatal("mapped columns leave their source name")
+	}
+	bal := get(banexg.FinBalance)
+	if bal[banexg.FinTotalAssets] != 1000 || bal[banexg.FinTotalLiabilities] != 600 || bal[banexg.FinEquity] != 380 || bal[banexg.FinTotalEquity] != 400 || bal["money_cap"] != 50 {
+		t.Fatalf("balance %v", bal)
+	}
+	cf := get(banexg.FinCashflow)
+	if cf[banexg.FinCashFromOps] != 90 || cf[banexg.FinCapex] != -25 || cf["c_pay_dist_dpcp_int_exp"] != 7 {
+		t.Fatalf("cashflow %v", cf)
+	}
+	val := get(banexg.FinValuation)
+	if val[banexg.FinPETTM] != 8.5 || !near(val[banexg.FinDividendYield], 0.031) || val["dv_ratio"] != 2.5 ||
+		!near(val[banexg.FinSharesTotal], 29352080400) || !near(val[banexg.FinMarketCap], 267093900) {
+		t.Fatalf("valuation %v", val)
 	}
 }
 
@@ -272,7 +361,7 @@ func TestFinReports(t *testing.T) {
 		t.Fatalf("order/period %+v %+v", reps[0], reps[2])
 	}
 	// the duplicated 20171231 row is merged; published on 2018-04-28, visible from the end of that day
-	if r := reps[1]; r.Items["basic_eps"] != 1.84 || r.PubTime != parseCn(dayLayout, "20180429") || r.Currency != "CNY" || r.Symbol != "600000.SH" {
+	if r := reps[1]; r.Items[banexg.FinEPSBasic] != 1.84 || r.Items[banexg.FinEPSDiluted] != 1.84 || r.PubTime != parseCn(dayLayout, "20180429") || r.Currency != "CNY" || r.Symbol != "600000.SH" {
 		t.Fatalf("report %+v", r)
 	}
 	annual, _ := exg.FetchFinReports("600000.SH", banexg.FinIncome, "annual", 0, 1, nil)
@@ -285,6 +374,10 @@ func TestFinReports(t *testing.T) {
 	val, err := exg.FetchFinReports("600230.SH", banexg.FinValuation, "", 0, 5, nil)
 	if err != nil || len(val) != 1 {
 		t.Fatalf("%v %v", err, val)
+	}
+	// percentages become decimals under the standard names, unmapped columns keep name and unit
+	if v := val[0]; !near(v.Items[banexg.FinTurnoverRate], 0.024584) || v.Items[banexg.FinPB] != 3.7203 || v.Items["volume_ratio"] != 0.72 || v.Items["close"] != 9.1 {
+		t.Fatalf("valuation items %+v", v.Items)
 	}
 	if v := val[0]; v.Items["pe"] != 8.6928 || v.EndTime != parseCn(dayLayout, "20180726") || v.PubTime != v.EndTime+17*3600000 || last(reqs).API != MethodDailyBasic {
 		t.Fatalf("valuation %+v", v)
@@ -381,5 +474,18 @@ func TestFinReportsTTM(t *testing.T) {
 	}
 	if q1.PubTime != parseCn(dayLayout, "20180429") || fy.PubTime != parseCn(dayLayout, "20180302") {
 		t.Fatalf("pub times %d %d", fy.PubTime, q1.PubTime)
+	}
+}
+
+// The trading currency is the listing's curr_type: B shares are quoted in USD (Shanghai) or HKD (Shenzhen).
+func TestStockCurrency(t *testing.T) {
+	for cur, want := range map[string]string{"USD": "USD", "hkd": "HKD", "CNY": "CNY", "": "CNY"} {
+		m := parseStock(Row{"ts_code": "900901.SH", "name": "云赛B股", "market": "主板", "curr_type": cur, "list_status": "L"})
+		if m == nil || m.Quote != want || m.Settle != want || m.QuoteID != want || m.SettleID != want || m.ExgReal != "XSHG" {
+			t.Fatalf("curr_type %q: %+v", cur, m)
+		}
+	}
+	if f := parseFund(Row{"ts_code": "510300.SH", "name": "沪深300ETF", "status": "L"}); f == nil || f.Quote != "CNY" || f.Precision.Amount != 1 || f.Stock.LotSize != 100 {
+		t.Fatalf("fund: %+v", f)
 	}
 }

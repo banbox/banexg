@@ -38,8 +38,9 @@ Market ID is `<Uic>:<AssetType>` (e.g. `211:Stock`). All markets are `spot`.
 | Forex | `EURUSD` -> `EUR/USD` | `EUR/USD`, `XAU/USD` |
 
 Loading stocks of all exchanges takes many requests: use `Exchanges`. Stock amounts are whole shares unless
-`Fractional` is set: Saxo reports 4 decimals for US stocks, but accounts not enabled are refused. Stock Connect's minimum
-is its lot of 100.
+`Fractional` is set: Saxo reports 4 decimals for US stocks, but accounts not enabled are refused. `Stock.LotSize` is Saxo's lot;
+`LotSizeType` gives `Rules.OddLot`: `OddLotsNotAllowed` is `none` (the lot is then also the amount step), `BuyOnly`
+(Stock Connect) is `sell`: buys need whole lots (`Limits.Amount.Min`, `Rules.MinBuyQty/BuyQtyStep`), odd lots can be sold.
 
 Prices are rounded to the instrument's tick scheme.
 
@@ -51,7 +52,10 @@ Prices are rounded to the instrument's tick scheme.
   `params["priceType"]` = `mid` (default), `bid`, `ask`; forex volume is 0. `params["session"]` = `ext` or `all` adds
   pre/post market samples.
 - `FetchOrderBook`: quote plus `MarketDepth` when the account has it, else best bid/ask.
-- `FetchCalendar(symbol or MIC, start, end)`: regular, pre, post and opening auction sessions (needs the "Restricted: Read" permission).
+- `FetchCalendar(symbol or MIC, start, end)`: regular, pre, post, opening auction and overnight (`night`, listed under the
+  date it ends on) sessions (needs the "Restricted: Read" permission). Saxo serves the schedule of the next few days only:
+  other dates are not returned, `FetchCalendarSpan` gives the covered dates (the first and last can be partial). Dates are
+  in the listing exchange's zone; forex has no exchange (`ExgReal` empty = OTC) and uses UTC dates, its sessions cut at 00:00 UTC.
 
 ## Account and orders
 

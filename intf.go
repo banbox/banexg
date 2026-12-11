@@ -248,6 +248,12 @@ type LeverageBrackets interface {
 	CalcMaintMargin(symbol string, cost float64) (float64, *errs.Error)
 }
 
+// LeverageBracketsIniter is an optional capability of venues that ship default leverage tiers: InitLeverageBrackets
+// installs them without credentials or network, so maintenance margin can be computed offline (backtests).
+type LeverageBracketsIniter interface {
+	InitLeverageBrackets() *errs.Error
+}
+
 // LeverageManager covers margin-traded instruments with adjustable and tiered leverage.
 type LeverageManager interface {
 	LeverageSetter

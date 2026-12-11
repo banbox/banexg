@@ -42,7 +42,7 @@ options/futures/crypto/event contracts.
 | HK | `0700.HK` | `00700` | `HK` / `HK_STOCK` |
 | A-share (Connect) | `600519.SH`, `000001.SZ` | `600519` | `CN` / `CN_STOCK` |
 
-`Market.ExgReal` is the MIC. `Amount` precision and minimum are the instrument `lot_size` (HK board lot).
+`Market.ExgReal` is the MIC; `Stock.Board` is set for A-shares (STAR / ChiNext / main). Amounts are shares (`Precision.Amount` 1); the instrument `lot_size` (HK board lot) is `Stock.LotSize`, `Limits.Amount.Min` and, unless the exchange rules say otherwise, `Rules.MinBuyQty/BuyQtyStep`. Orders other than `odd_lot_limit` must be whole lots.
 Price precision is 0.01 (US sub-$1: 0.0001 applied when ordering) and 0.001 for HK; HK price-band ticks are not modelled.
 
 ## Orders

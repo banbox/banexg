@@ -360,7 +360,7 @@ func TestFinReports(t *testing.T) {
 		t.Fatalf("filter: %s", f)
 	}
 	r := reps[1]
-	if r.EndTime != ny("2026-09-30") || r.PubTime != ny("2026-11-03") || r.Currency != "USD" || r.Items["totalrevenue"] <= 1e10 || r.Period != "quarter" ||
+	if r.EndTime != ny("2026-09-30") || r.PubTime != ny("2026-11-03") || r.Currency != "USD" || r.Items[banexg.FinRevenue] <= 1e10 || r.Items[banexg.FinNetIncome] == 0 || r.Items[banexg.FinGrossProfit] == 0 || r.Items["totalrevenue"] != 0 || r.Period != "quarter" ||
 		reps[0].EndTime >= r.EndTime || r.Symbol != "AAPL.US" {
 		t.Fatalf("report: %+v", r)
 	}
@@ -372,7 +372,8 @@ func TestFinReports(t *testing.T) {
 		t.Fatalf("since: %+v", from)
 	}
 	val, err := exg.FetchFinReports("AAPL.US", banexg.FinValuation, "", 0, 0, nil)
-	if err != nil || len(val) != 1 || val[0].Currency != "USD" || val[0].Items["trailingpe"] <= 0 || val[0].Items["pe"+"ratio"] <= 0 {
+	if err != nil || len(val) != 1 || val[0].Currency != "USD" || val[0].Items[banexg.FinPETTM] <= 0 || val[0].Items["pe"+"ratio"] <= 0 ||
+		val[0].Items[banexg.FinDividendYield] != 0.0031 || val[0].Items[banexg.FinMarketCap] != 5078416097280 || val[0].Items[banexg.FinPB] != 45.2561 {
 		t.Fatalf("valuation: %v %+v", err, val)
 	}
 	if none, err := exg.FetchFinReports("SPY.US", banexg.FinBalance, "annual", 0, 3, nil); err != nil || len(none) != 0 {
@@ -459,6 +460,24 @@ func TestMarketsAndCalendar(t *testing.T) {
 	if err != nil || len(us) != 1 || len(us[0].Sessions) != 2 || us[0].Sessions[0].Kind != banexg.SessionPre || us[0].Sessions[1].End != ny("2026-12-24")+13*3600000 {
 		t.Fatalf("US early close (no after-hours): %v %+v", err, us)
 	}
+	// only the dates between the first and the last listed holiday are known
+	span, err := exg.FetchCalendarSpan("0700.HK", nil)
+	if err != nil || span.From != "2026-10-01" || span.To != "2027-01-01" {
+		t.Fatalf("span: %v %+v", err, span)
+	}
+	all, err := exg.FetchCalendar("XHKG", banexg.DateMS("2025-01-01", hk), banexg.DateMS("2028-01-01", hk), nil)
+	if err != nil || len(all) == 0 || all[0].Date != "2026-10-02" || all[len(all)-1].Date != "2026-12-31" {
+		t.Fatalf("outside the known span nothing is listed: %v %d", err, len(all))
+	}
+	if err := banexg.CheckCalendar(all, hk); err != nil {
+		t.Fatal(err)
+	}
+	if open, err := exg.FetchCalendar("HK", 0, 0, nil); err != nil || len(open) != len(all) {
+		t.Fatalf("open bounds mean the known span: %v %d", err, len(open))
+	}
+	if past, err := exg.FetchCalendar("HK", banexg.DateMS("2025-03-03", hk), banexg.DateMS("2025-03-07", hk), nil); err != nil || len(past) != 0 {
+		t.Fatalf("unknown year: %v %v", err, past)
+	}
 	reg, err := exg.FetchCalendar("US", ny("2026-12-23"), ny("2026-12-23"), nil)
 	if err != nil || len(reg) != 1 || len(reg[0].Sessions) != 3 || reg[0].Sessions[2].Kind != banexg.SessionPost || reg[0].Sessions[2].End != ny("2026-12-23")+20*3600000 {
 		t.Fatalf("US full day: %v %+v", err, reg)
@@ -480,6 +499,13 @@ func TestExchangeCodeOf(t *testing.T) {
 		if got := exg.exchangeCodeOf(in); got != want {
 			t.Errorf("exchangeCodeOf(%s)=%s want %s", in, got, want)
 		}
+	}
+	// a code EODHD does not have is an error, never another exchange's calendar
+	if _, err := exg.FetchCalendar("NOPE", 0, 0, nil); err == nil {
+		t.Error("unknown calendar market must fail")
+	}
+	if _, err := exg.FetchCalendar("", 0, 0, nil); err == nil || err.Code != errs.CodeUnsupportMarket {
+		t.Errorf("empty calendar market: %v", err)
 	}
 }
 
@@ -531,7 +557,7 @@ func TestFinReportsTTM(t *testing.T) {
 			`"2026-06-30":{"date":"2026-06-30","filing_date":"2026-08-01","totalRevenue":"2"},"2026-09-30":{"date":"2026-09-30","filing_date":"2026-11-03","totalRevenue":"1"}}`
 	}}, nil)
 	reps, err := exg.FetchFinReports("AAPL.US", banexg.FinIncome, "ttm", 0, 0, nil)
-	if err != nil || len(reps) != 1 || reps[0].Period != "ttm" || reps[0].Items["totalrevenue"] != 10 || reps[0].PubTime != ny("2026-11-03") {
+	if err != nil || len(reps) != 1 || reps[0].Period != "ttm" || reps[0].Items[banexg.FinRevenue] != 10 || reps[0].PubTime != ny("2026-11-03") {
 		t.Fatalf("ttm: %v %+v", err, reps)
 	}
 	if f := lastReq(reqs).Query.Get("filter"); f != "Financials::Income_Statement::quarterly" {
@@ -548,5 +574,25 @@ func TestSplitWithoutOldShares(t *testing.T) {
 	res, err := exg.FetchCorpActions("AAPL.US", 0, 0, nil)
 	if err != nil || len(res) != 0 {
 		t.Fatalf("%v %v", err, res)
+	}
+}
+
+// A regular session that runs past local midnight is cut there, each piece under its own date.
+func TestCalendarCutsAtMidnight(t *testing.T) {
+	exg, _ := stubServer(t, stub{"/v2/exchange-details/XX": `{"data":{"Name":"Night","Code":"XX","Timezone":"Asia/Tokyo","TradingHours":{"Open":"22:00:00","Close":"02:00:00","WorkingDays":"Mon,Tue"},` +
+		`"ExchangeHolidays":{"2026-12-01":{"Holiday":"a","Type":"Bank"},"2026-12-31":{"Holiday":"b","Type":"Official"}}}}`}, nil)
+	loc, _ := time.LoadLocation("Asia/Tokyo")
+	days, err := exg.FetchCalendar("ABC.XX", banexg.DateMS("2026-12-07", loc), banexg.DateMS("2026-12-09", loc), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := banexg.CheckCalendar(days, loc); err != nil {
+		t.Fatal(err)
+	}
+	// Mon 22-24, Tue 00-02 and 22-24, Wed 00-02
+	if len(days) != 3 || len(days[0].Sessions) != 1 || len(days[1].Sessions) != 2 || days[2].Date != "2026-12-09" ||
+		days[1].Sessions[0].Start != banexg.DateMS("2026-12-08", loc) || days[1].Sessions[0].End != banexg.ClockMS("2026-12-08", loc, 120) ||
+		days[0].Sessions[0].End != banexg.DateMS("2026-12-08", loc) {
+		t.Fatalf("cut: %+v", days)
 	}
 }

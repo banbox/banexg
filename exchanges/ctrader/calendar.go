@@ -89,9 +89,12 @@ func tradingSessions(m *banexg.Market, sym *Symbol, startMS, endMS int64) ([]*ba
 	return res, loc, nil
 }
 
-// FetchCalendar lists the trading sessions of a symbol between startMS and endMS from its weekly schedule and
-// holidays. A session belongs to the trading day (date in the schedule time zone) it starts on; days without
-// sessions are omitted. market must be a symbol: the schedule is per instrument.
+// FetchCalendar lists the trading days of a symbol whose date (in the schedule time zone) lies between the dates of
+// startMS and endMS, from its weekly schedule and the broker's holidays. market must be a symbol: the schedule is per
+// instrument, an exchange code is an error. All sessions are regular; a schedule interval that runs through local
+// midnight is cut there, so every date it trades on is a trading day with its own sessions (banexg.NormCalendar).
+// The protocol does not say for which period the holiday list is complete: dates far from now are the weekly
+// schedule minus the recurring holidays.
 func (e *CTrader) FetchCalendar(market string, startMS, endMS int64, params map[string]interface{}) ([]*banexg.TradingDay, *errs.Error) {
 	if _, err := e.LoadMarkets(false, nil); err != nil {
 		return nil, err
@@ -104,17 +107,29 @@ func (e *CTrader) FetchCalendar(market string, startMS, endMS int64, params map[
 	if err != nil {
 		return nil, err
 	}
-	sessions, loc, err := tradingSessions(m, sym, startMS, endMS)
+	if endMS <= 0 || startMS <= 0 || endMS < startMS {
+		return nil, errs.NewMsg(errs.CodeParamInvalid, "FetchCalendar needs startMS and endMS")
+	}
+	loc, err_ := time.LoadLocation(sym.ScheduleTimeZone) // "" is UTC
+	if err_ != nil {
+		return nil, errs.NewMsg(errs.CodeParamInvalid, "unknown schedule time zone %q", sym.ScheduleTimeZone)
+	}
+	span := banexg.DateSpanOf(startMS, endMS, loc)
+	// whole local days, so that the sessions of the first and the last date are complete
+	from, to := banexg.DateMS(span.From, loc), banexg.ClockMS(span.To, loc, 24*60)
+	sessions, _, err := tradingSessions(m, sym, from, to)
 	if err != nil {
 		return nil, err
 	}
-	var days []*banexg.TradingDay
+	days := make([]*banexg.TradingDay, 0, len(sessions))
 	for _, ss := range sessions {
-		date := time.UnixMilli(ss.Start).In(loc).Format("2006-01-02")
-		if n := len(days); n == 0 || days[n-1].Date != date {
-			days = append(days, &banexg.TradingDay{Date: date})
+		ss.Start, ss.End = max(ss.Start, from), min(ss.End, to)
+		if ss.End > ss.Start {
+			days = append(days, &banexg.TradingDay{Date: banexg.DateStr(ss.Start, loc), Sessions: []*banexg.TradingSession{ss}})
 		}
-		days[len(days)-1].Sessions = append(days[len(days)-1].Sessions, ss)
 	}
-	return days, nil
+	if days, err = banexg.NormCalendar(days, loc); err != nil {
+		return nil, err
+	}
+	return span.Clip(days), nil
 }

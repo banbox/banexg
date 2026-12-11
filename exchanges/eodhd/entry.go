@@ -61,12 +61,13 @@ func New(options map[string]interface{}) (*EODHD, *errs.Error) {
 }
 
 var (
-	_ banexg.OHLCVFetcher        = (*EODHD)(nil)
-	_ banexg.TickerFetcher       = (*EODHD)(nil)
-	_ banexg.CalendarProvider    = (*EODHD)(nil)
-	_ banexg.CorpActionFetcher   = (*EODHD)(nil)
-	_ banexg.AdjFactorFetcher    = (*EODHD)(nil)
-	_ banexg.FundamentalsFetcher = (*EODHD)(nil)
+	_ banexg.OHLCVFetcher         = (*EODHD)(nil)
+	_ banexg.TickerFetcher        = (*EODHD)(nil)
+	_ banexg.CalendarProvider     = (*EODHD)(nil)
+	_ banexg.CalendarSpanProvider = (*EODHD)(nil)
+	_ banexg.CorpActionFetcher    = (*EODHD)(nil)
+	_ banexg.AdjFactorFetcher     = (*EODHD)(nil)
+	_ banexg.FundamentalsFetcher  = (*EODHD)(nil)
 )
 
 var (

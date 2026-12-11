@@ -137,7 +137,7 @@ func TestMarketParsing(t *testing.T) {
 		t.Fatalf("aapl: %+v", aapl)
 	}
 	dji, err := exg.GetMarket(".DJI.US")
-	if err != nil || dji.Asset != banexg.AssetIndex || dji.Active {
+	if err != nil || dji.Asset != banexg.AssetIndex || dji.Active || dji.ExgReal != "" || dji.CalendarMIC() != "XNYS" {
 		t.Fatalf("index: %v %+v", err, dji)
 	}
 	tc, err := exg.GetMarket("0700.HK")
@@ -169,8 +169,10 @@ func TestMarketsBySymbols(t *testing.T) {
 		t.Fatalf("symbols: %v", got)
 	}
 	tc, _ := exg.GetMarket("0700.HK")
-	if tc.Precision.Amount != 100 || tc.Limits.Amount.Min != 100 || tc.Precision.Price != 0.001 || tc.ExgReal != "XHKG" {
-		t.Fatalf("0700.HK: %+v", tc.Precision)
+	// amounts are shares; the board lot is LotSize and, without other rules, the minimum and step of buys
+	if tc.Precision.Amount != 1 || tc.Stock.LotSize != 100 || tc.Limits.Amount.Min != 100 || tc.Rules == nil || tc.Rules.MinBuyQty != 100 ||
+		tc.Rules.BuyQtyStep != 100 || tc.Precision.Price != 0.001 || tc.ExgReal != "XHKG" {
+		t.Fatalf("0700.HK: %+v %+v %+v %+v", tc.Precision, tc.Stock, tc.Rules, tc.Limits)
 	}
 	spy, _ := exg.GetMarket("SPY.US")
 	if spy.Asset != banexg.AssetETF || spy.ExgReal != "ARCX" || spy.Precision.Price != 0.0001 || spy.Info.Map()["fractional"] != true {
@@ -775,4 +777,42 @@ func TestTickAndSessionParams(t *testing.T) {
 	wantCode(t, setTradeSession(map[string]interface{}{banexg.ParamSession: banexg.OrdSessionExt}), errs.CodeNotSupport)
 	_, err = New(map[string]interface{}{banexg.OptProxy: "no", banexg.OptExchanges: []string{"XLON"}})
 	wantCode(t, err, errs.CodeParamInvalid)
+}
+
+func TestCalendarContract(t *testing.T) {
+	exg, _ := stubServer(t, map[string]handler{MethodCalendar: fixed(200, testdata(t, "calendar.json"))}, nil)
+	if _, err := exg.FetchCalendar("XLON", 1, 2, nil); err == nil || err.Code != errs.CodeUnsupportMarket {
+		t.Fatalf("an unknown market must not be answered as US: %v", err)
+	}
+	if _, err := exg.FetchCalendar("VOD.GB", 1, 2, nil); err == nil {
+		t.Fatal("an unknown symbol suffix must fail")
+	}
+	ref := banexg.MicOf("XHKG")
+	rows := []CalendarDay{{Date: "2025-12-24", Type: "EARLY_CLOSE"}, {Date: "2025-12-23", Type: "TRADING"}, {Date: "2025-12-23", Type: "TRADING"},
+		{Date: "2025-12-25", Type: "NON_TRADING"}, {Date: "2025-12-29", Type: "TRADING"}}
+	days, err := calendarDays(rows, ref, banexg.CalendarSpan{From: "2025-12-01", To: "2025-12-26"})
+	if err != nil || len(days) != 2 || days[0].Date != "2025-12-23" || days[0].HalfDay || !days[1].HalfDay || len(days[0].Sessions) != 2 {
+		t.Fatalf("days: %v %+v", err, days)
+	}
+	if err = banexg.CheckCalendar(days, ref.Loc()); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestContractRules(t *testing.T) {
+	yes := true
+	c := &Contract{Symbol: "AAPL", Market: MktUS, PrimaryExchange: "NASDAQ", LotSize: 1, Shortable: true, Marginable: &yes,
+		LongInitialMargin: 0.3, LongMaintenanceMargin: 0.25, ShortInitialMargin: 0.4, ShortMaintenanceMargin: 0.35}
+	m := parseContract(c)
+	if m.Rules == nil || m.Rules.ShortSell != banexg.TriYes || m.MarginRate != 0.3 || m.MarginSpec == nil ||
+		*m.MarginSpec != (banexg.MarginSpec{InitLong: 0.3, InitShort: 0.4, MaintLong: 0.25, MaintShort: 0.35, Source: banexg.MarginSourceAccount}) {
+		t.Fatalf("rules %+v margin %+v", m.Rules, m.MarginSpec)
+	}
+	plain := parseContract(&Contract{Symbol: "688981", Market: MktCN, LotSize: 200})
+	if plain.Rules != nil || plain.MarginSpec != nil || plain.Stock.Board != banexg.BoardSTAR {
+		t.Fatalf("absent fields stay unknown: %+v %+v %+v", plain.Rules, plain.MarginSpec, plain.Stock)
+	}
+	if no := parseContract(&Contract{Symbol: "00700", Market: MktHK, Shortable: float64(0)}); no.Rules.ShortSell != banexg.TriNo {
+		t.Fatalf("shortable 0: %+v", no.Rules)
+	}
 }

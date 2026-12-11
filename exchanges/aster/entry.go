@@ -109,3 +109,9 @@ var (
 	_ banexg.MarginModeSetter      = (*Aster)(nil)
 	_ banexg.MyTradesFetcher       = (*Aster)(nil)
 )
+
+// BuildClientOrderID is Binance's layout. It is declared here so that it works without an instance
+// (bex.ClientOrderOf): the promoted method would dereference the embedded adapter.
+func (*Aster) BuildClientOrderID(namespace string, orderID int64, clientID string, randomize bool) string {
+	return (*binance.Binance)(nil).BuildClientOrderID(namespace, orderID, clientID, randomize)
+}

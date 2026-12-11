@@ -107,6 +107,13 @@ type Symbol struct {
 	Holiday             []Holiday  `json:"holiday"`
 	LeverageID          int64      `json:"leverageId"`
 	SwapPeriod          int        `json:"swapPeriod"`
+	EnableShortSelling  *bool      `json:"enableShortSelling"` // ProtoOASymbol.enableShortSelling, nil when absent
+	// Trading commission of the symbol (ProtoOASymbol): the rate is scaled by 10^8, for ctPercentOfValue by 10^5.
+	CommissionType     Enum   `json:"commissionType"`               // ct*, absent = ctUSDPerMillion (the protocol default)
+	CommissionRate     *int64 `json:"preciseTradingCommissionRate"` // nil when absent
+	MinCommission      int64  `json:"preciseMinCommission"`         // per trade, scaled by 10^8
+	MinCommissionType  Enum   `json:"minCommissionType"`            // 1 (default) minCommissionAsset, 2 the quote currency
+	MinCommissionAsset string `json:"minCommissionAsset"`           // default USD
 }
 
 type TradeData struct {

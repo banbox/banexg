@@ -1,0 +1,5 @@
+{"request_id":"sample","code":0,"msg":null,"data":{"fields":["index_code","industry_name","level","industry_code","is_pub","parent_code","src"],"items":[
+["801010.SI","农林牧渔","L1","110000","1","0","SW2021"],
+["801016.SI","种植业","L2","110100","1","110000","SW2021"],
+["850111.SI","种子","L3","110101","1","110100","SW2021"],
+["801780.SI","银行","L1","480000","1","0","SW2021"]]}}

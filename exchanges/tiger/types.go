@@ -55,6 +55,13 @@ type Contract struct {
 	IsEtf           bool       `json:"isEtf"`
 	Fractional      bool       `json:"supportFractionalShare"`
 	TickSizes       []TickSize `json:"tickSizes"`
+	// margin and short data of the account the contract was asked for; absent fields stay nil/0
+	Shortable              interface{} `json:"shortable"` // bool, or a number of shares on some responses
+	Marginable             *bool       `json:"marginable"`
+	LongInitialMargin      utils.Num   `json:"longInitialMargin"`
+	LongMaintenanceMargin  utils.Num   `json:"longMaintenanceMargin"`
+	ShortInitialMargin     utils.Num   `json:"shortInitialMargin"`
+	ShortMaintenanceMargin utils.Num   `json:"shortMaintenanceMargin"`
 }
 
 // Brief is an item of `quote_real_time`.

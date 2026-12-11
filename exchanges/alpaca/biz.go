@@ -102,6 +102,17 @@ func parseAsset(a *Asset) *banexg.Market {
 			Cost:   banexg.LimitRange{Min: minCost},
 		},
 	}
+	// Alpaca charges no commission on US equities, so the zero Maker/Taker are real (regulatory fees on sells are
+	// not part of them)
+	m.FeeSpec = &banexg.FeeSpec{RatesKnown: true, Currency: usdCode, Source: banexg.FeeSourceVenue}
+	if a.Shortable != nil {
+		m.Rules = &banexg.TradeRules{ShortSell: banexg.TriOf(*a.Shortable)}
+	}
+	// margin_requirement_long/short replace the deprecated maintenance_margin_requirement: maintenance rates
+	if a.MarginLong > 0 || a.MarginShort > 0 {
+		m.MarginSpec = &banexg.MarginSpec{MaintLong: float64(a.MarginLong) / 100, MaintShort: float64(a.MarginShort) / 100,
+			Source: banexg.MarginSourceVenue}
+	}
 	banexg.SetMic(m, "XNYS") // zone and regular session of every US venue
 	m.ExgReal = mic
 	// extended hours of the calendar's normal days (real_calendar.json); the overnight session is not added: the

@@ -52,7 +52,7 @@
 | K 线 `params["price"]` | `priceType`：`mark/index/premiumIndex/mid/bid/ask/last` |
 | 各场所自定义的滑点、到期时间、时段键 | `slippage`（比例，0.01=1%）、`goodTillDate`（UTC 毫秒）、`session`（`""/ext/night/all`） |
 | ws `ParamChanCap(s)`、`ParamReadLimit`、`ParamHandshakeTimeout`、`ParamWsURL` | 同名 `Opt*` 常量 |
-| `banexg` 中的单场所常量（`ParamSor`、`ParamTest`、`ParamPriceMatch`、`ParamPriceProtect`、`ParamSettledCash`、`OptWsTimeout`、`OptPositionMethod`、`ParamBanAmend`、`ParamAutoClip` 等） | 移到 `binance`、`okx`、`bybit` 包 |
+| `banexg` 中的单场所常量（`ParamSor`、`ParamTest`、`ParamPriceMatch`、`ParamPriceProtect`、`OptWsTimeout`、`OptPositionMethod`、`ParamBanAmend`、`ParamAutoClip` 等） | 移到 `binance`、`okx`、`bybit` 包 |
 | `RateLimit` 选项 | `OptMinIntervalMs` |
 
 ## 4. 各场所改名
@@ -136,3 +136,63 @@
 - 单次 HTTP 请求默认 60 秒超时（`OptHttpTimeout`）。
 - 市场缓存按环境、费率、目录选项和市场类型分开；缓存的 `*Market` 在实例间共享，按只读使用。
 - dydx、edgex、extended、grvt、paradex 默认 `MarketType=linear`。htx、mexc 无沙盒，`Env=test` 直接报错；longbridge 也拒绝 `Env=test`（改用模拟账户的凭证）。
+
+## 7. 多市场元数据（新增，不破坏旧字段）
+
+新增类型与字段的完整口径见 [exg_workflow.md](exg_workflow.md)“字段语义口径”第 12–17 条。零值一律表示“未知”。
+
+| 新增 | 说明 |
+|---|---|
+| `Market.Rules`（`*TradeRules`） | T+N、可否做空、涨跌停及幅度、零股、买入最小量与递增量、今/昨仓平仓方式、资金交收周期、交割方式、印花税/过户费豁免 |
+| `Market.FeeSpec`（`*FeeSpec`）、`Market.MakerTaker()` | 结构化费用；`RatesKnown` 区分 `Maker/Taker` 的“零”与“未知” |
+| `Market.MarginSpec`（`*MarginSpec`） | 多空初始/维持保证金率、每张保证金金额 |
+| `Market.Product`、`Market.Calendar`、`StockSpec.Board` | 品种根（交易所写法）、跟随的交易所日历（MIC）、上市板块 |
+| `banexg.ExchangeMIC`、`Market.ListingMIC()`、`Market.CalendarMIC()` | 交易所代码统一为 ISO 10383 MIC（`ExgReal` 本身也已全部是 MIC，见第 8 节） |
+| `banexg.ExchangeRules`、`ApplyExchangeRules`、`CNBoardOf` | 交易所公开规则表，加载市场时自动合并 |
+| `CalendarSpanProvider`、`CalendarSpan`、`NormCalendar`、`CheckCalendar`、`ExpandSessions`、`DateSpanOf` | 日历约定与工具 |
+| `PriceLimitFetcher`、`PriceLimit` | 每日涨跌停价历史（tushare） |
+| `ConstituentFetcher`、`GroupInfo`、`Constituents`（`GroupMember`/`GroupSnapshot`）、`GroupID`/`SplitGroupID` | 成分随时间变化的分组：指数成分（`index:`，快照）、行业成员（`sector:`，区间）、状态标记（`flag:risk_warning`，区间）；`asset_group.go`（tushare） |
+| `fin_dict.go`：`Fin*` 常量、`FinField`、`StdFinItems` | 财报标准字段名 |
+| `ParamQuoteOnly` | `FetchTickers` 只需最优买卖价（binance 走 bookTicker，其余场所忽略） |
+| `LeverageBracketsIniter` | `InitLeverageBrackets()` 的命名可选接口 |
+| `bex.ClientOrderOf(name)` | 无实例时取场所的 client order id 生成器 |
+
+### 调用方可见的行为变化
+
+- **`FetchCalendar` 统一约定**（见 `CalendarProvider` 注释）：结果升序去重；时段列在结算所属交易日下；`[startMS, endMS]` 按日历时区的日期取闭区间；不认识的 `market` 报错；来源不知道的日期不再按普通工作日返回，知识范围有限的场所实现 `CalendarSpanProvider`。各场所：
+  - tqsdk：夜盘列在其结算日下，节假日前夜盘不再出现；交易所代码/MIC 只返回日期；超出节假日表年份的请求被截断而不是报错。
+  - ctrader：跨多日的时段按当地零点切成逐日时段；`market` 只接受 symbol；`startMS/endMS` 必填。
+  - saxo：只返回日程接口真实给出的日期（`startMS/endMS<=0` 表示全部）；`OvernightMarket` 为 `SessionNight` 并列在结束日下；外汇按 UTC 日期在零点切开，不再丢弃隔夜时段。
+  - longbridge：半日市计入交易日；美股隔夜模板时段不再列出（来源不说明哪些夜晚开市）；早于一年前的请求被截断。
+  - tiger：未知 `market` 返回 `CodeUnsupportMarket`（原来当作美股）；`EARLY_CLOSE` 为半日交易日。
+  - kis：`market` 会校验。tushare：修复丢最后一天；无交易所日历的品种返回 `CodeUnsupportMarket`。
+  - eodhd、massive、alpaca：见各自 readme。
+- **`FinReport.Items`**：tushare、eodhd、massive 已映射的字段改用标准名（如 tushare `basic_eps` → `eps_basic`），并换算为标准单位；未映射字段保持来源字段名。映射表见各适配器 readme。
+- **tushare `StockSpec.LotSize`**：现在是买入递增量（主板/创业板/基金 100，科创板/北交所 1；原来科创板为 200）；最小申报量仍在 `Limits.Amount.Min` 与 `Rules.MinBuyQty`。
+- **china `CalculateFee`**：品种没有单独平今费率时，`offset=close_today` 按平仓费率收取（原来得到负数）。
+- 加密市场加载后自带 `Rules`（T+0、无涨跌停、合约可做空）与合约的 `Product`（= `Base`）。
+
+## 8. 多市场元数据的口径统一（破坏性）
+
+口径条文见 [exg_workflow.md](exg_workflow.md)“字段语义口径”第 15、18–20 条。
+
+| 变更 | 旧 | 新 | 调用方需要做的 |
+|---|---|---|---|
+| `Market.ExgReal` 一律是 ISO 10383 MIC | `china` 为交易所代码（`SHFE`、`CZCE`…）；kis 的 KOSDAQ 为 `XKRX`；longbridge/tiger 的指数带所在市场的 MIC | `china` 为 `XSGE/XINE/XDCE/XZCE/CCFX/GFEX`；KOSDAQ 为 `XKOS`（`Calendar=XKRX`）；券商行情里的指数为空（`Calendar` = 所在市场的 MIC） | 按 `ExgReal` 持久化或比较交易所代码的地方改用 MIC（`banexg.ExchangeMIC(旧值)` 可迁移旧数据）；日历归属用 `CalendarMIC()` |
+| 国内期货的币种 | `china` 的 `Quote/Settle` 为空，`Fee.Currency` 为空 | `CNY` | 不再需要从 `FeeSpec.Currency`/`MarginSpec.Currency` 兜底 |
+| 外汇/CFD 现货的 `Settle` | ctrader、oanda 为空 | 报价币（与 ig、saxo 一致） | — |
+| tushare 股票币种 | 恒为 `CNY` | `stock_basic.curr_type`（B 股为 `USD`/`HKD`） | — |
+| 期货的 `Market.Underlying` | `china` 大写（`RB`）、databento 大写，与 `Product` 可能不同 | 上市期货的 `Underlying` 与 `Product` 是同一个字符串（交易所写法，`rb`） | 按品种做键用 `Product`；按旧大写 `Underlying` 匹配的地方改写法 |
+| 股票的 `Precision.Amount` | longbridge、tiger、webull、kis、zerodha（现货）、tushare（主板/基金）为每手股数 | 股数步长 `1`；整手在 `StockSpec.LotSize`，买入最小量/递增量在 `Rules.MinBuyQty/BuyQtyStep`（未另有规则且 `LotSize>1` 时加载时自动填为整手），`Limits.Amount.Min` 不变。saxo 的 `OddLotsNotAllowed` 品种仍以整手为步长并标 `Rules.OddLot=none`，`BuyOnly` 标 `sell` | `PrecAmount` 不再把买入量取整到整手：买入量按 `Rules.MinBuyQty/BuyQtyStep` 规整（或 `market.CheckBoardLot`）；longbridge、webull、kis、zerodha 对非整手的常规委托报错而不取整 |
+| `binance.ParamSettledCash` | binance 包常量 | 根包 `banexg.ParamSettledCash`（键名不变，中性提示） | 改引用 |
+| 标记价推送频率 | 只有 `binance.ParamInterval: "1s"` | 另有中性提示 `banexg.ParamUpdateSpeed`（毫秒）；`binance.ParamInterval` 保留为场所私有参数 | 跨场所代码传 `ParamUpdateSpeed: 1000` |
+| 最优买卖价 tickers | `binance.ParamMethod: "bookTicker"` | 中性提示 `banexg.ParamQuoteOnly: true`（第 7 节已加）；`binance.ParamMethod` 保留为场所私有参数 | 跨场所代码改传 `ParamQuoteOnly` |
+
+其他：
+
+- 中性提示参数（`ParamQuoteOnly`、`ParamSettledCash`、`ParamUpdateSpeed`）由 REST 流水线在签名前删除，不认识它们的场所不会收到。
+- 按 symbol 加载（`OptSymbols`/`ParamSymbols`）与 `AddMarkets` 追加的品种现在也合并交易所公开规则（原来只有整表加载会合并）。
+- 新增：ctrader 的 `FeeSpec`（品种佣金设置）；tqsdk 在 `china` 规则没有手续费表的品种上用合约列表的每手手续费；`Market.BoardLot()`、`Market.CheckBoardLot()`。
+- 修复：macOS 上 `utils.GetSystemProxy` 的 AppleScript 无效导致恒报错，改读 `scutil --proxy`；`docs` 包的生成脚本测试在缺少（未入库的）`docs/okx.md` 时跳过。
+- 仍为未知：A 股 ETF 的 T+N 与涨跌幅（tushare `fund_basic` 无法可靠区分基金类别）；tushare `.CSI` 等指数公司指数的 `ExgReal`/`Calendar`。
+

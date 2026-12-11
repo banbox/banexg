@@ -74,11 +74,12 @@ func New(options map[string]interface{}) (*Massive, *errs.Error) {
 }
 
 var (
-	_ banexg.DataSource          = (*Massive)(nil)
-	_ banexg.OrderBookWatcher    = (*Massive)(nil)
-	_ banexg.OHLCVWatcher        = (*Massive)(nil)
-	_ banexg.TradeWatcher        = (*Massive)(nil)
-	_ banexg.CalendarProvider    = (*Massive)(nil)
-	_ banexg.CorpActionFetcher   = (*Massive)(nil)
-	_ banexg.FundamentalsFetcher = (*Massive)(nil)
+	_ banexg.DataSource           = (*Massive)(nil)
+	_ banexg.OrderBookWatcher     = (*Massive)(nil)
+	_ banexg.OHLCVWatcher         = (*Massive)(nil)
+	_ banexg.TradeWatcher         = (*Massive)(nil)
+	_ banexg.CalendarProvider     = (*Massive)(nil)
+	_ banexg.CalendarSpanProvider = (*Massive)(nil)
+	_ banexg.CorpActionFetcher    = (*Massive)(nil)
+	_ banexg.FundamentalsFetcher  = (*Massive)(nil)
 )

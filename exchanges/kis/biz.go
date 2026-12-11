@@ -157,7 +157,7 @@ func buildMarket(code, isin, board, name, group string, lot, basePx float64, sta
 		Active: status != banexg.StatusSuspended, Status: status, FeeSide: "quote",
 		Info: banexg.InfoOf(map[string]interface{}{"name": name, "board": board, "group": group, "basePrice": basePx}),
 		Precision: &banexg.Precision{
-			Price: 1, ModePrice: banexg.PrecModeTickSize, Amount: lot, ModeAmount: banexg.PrecModeTickSize,
+			Price: 1, ModePrice: banexg.PrecModeTickSize, Amount: 1, ModeAmount: banexg.PrecModeTickSize, // shares; the trading unit of the master file is Stock.LotSize
 		},
 		Limits: banexg.MarketLimits{
 			Amount: banexg.LimitRange{Min: lot},
@@ -165,8 +165,12 @@ func buildMarket(code, isin, board, name, group string, lot, basePx float64, sta
 		},
 	}
 	banexg.SetMic(m, "XKRX")
+	if board == boardKOSDQ { // the KOSDAQ market is the segment XKOS of the Korea Exchange and keeps its calendar
+		m.ExgReal, m.Calendar = "XKOS", "XKRX"
+	}
 	m.Sessions = krxSessions // with the auctions, as in the calendar, not the MIC table's single regular session
 	m.Ticks = ticksOf(board, asset == banexg.AssetETF)
 	m.Stock = &banexg.StockSpec{LotSize: lot, ISIN: isin}
+	m.Rules = &banexg.TradeRules{PriceLimit: banexg.TriYes} // KIS quotes the day's upper and lower limit of every issue (Ticker.UpperLimit/LowerLimit)
 	return m
 }

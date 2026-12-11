@@ -84,6 +84,8 @@ func TestMarkets(t *testing.T) {
 	if eur.ID != "EUR_USD" || eur.Asset != banexg.AssetForex || eur.Type != banexg.MarketSpot ||
 		eur.Precision.Price != 5 || eur.Precision.Amount != 0 || eur.Limits.Amount.Min != 1 ||
 		eur.Limits.Amount.Max != 1e8 || eur.Limits.Leverage.Max != 50 ||
+		eur.Settle != "USD" || eur.MarginSpec == nil || eur.MarginSpec.InitLong != 0.02 || eur.MarginSpec.InitShort != 0.02 ||
+		eur.MarginSpec.Source != banexg.MarginSourceAccount || eur.Rules.ShortSell != banexg.TriYes ||
 		eur.MarginRate != 0.02 || eur.Forex == nil || eur.Forex.PipSize != 0.0001 {
 		t.Fatalf("eur %+v %+v %+v", eur, *eur.Precision, eur.Limits.Amount)
 	}

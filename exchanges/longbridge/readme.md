@@ -30,7 +30,7 @@ check which account the token belongs to before trading.
 
 ## Symbols
 Standard `0700.HK` <-> Longbridge `700.HK` (HK codes padded to 4 digits); `AAPL.US`, `600519.SH`, `000001.SZ`
-unchanged. `BRK.B.US` splits at the last dot. `ExgReal` is the MIC (XHKG, XNAS, XNYS, XSHG, XSHE).
+unchanged. `BRK.B.US` splits at the last dot. `ExgReal` is the MIC (XHKG, XNAS, XNYS, XSHG, XSHE); indexes have none and carry the market's MIC in `Market.Calendar`.
 Longbridge has no list-all endpoint: other symbols load on first use.
 
 ## Orders
@@ -52,7 +52,7 @@ Longbridge has no list-all endpoint: other symbols load on first use.
 - Depth push: HK LV1 has one level unless the account has LV2.
 
 ## Data notes
-- Lot size is `Market.Stock.LotSize`. `Ticker.Status` reports halted / suspended.
+- Amounts are shares (`Precision.Amount` 1). The board lot is `Market.Stock.LotSize`, also `Limits.Amount.Min` and, unless the exchange rules say otherwise (STAR), `Rules.MinBuyQty/BuyQtyStep`. `Ticker.Status` reports halted / suspended.
 - Balance: `Equity` = net assets and `BuyingPower` are account level, on the account currency's entry.
 - Position `Frozen` = quantity - available quantity.
 - A full stream channel drops the oldest item.
@@ -60,3 +60,12 @@ Longbridge has no list-all endpoint: other symbols load on first use.
 ## Verification
 No credentials were available: no private endpoint or websocket flow has been run live, only offline tests (signature
 vector, response samples, local fake gateway).
+
+## Calendar
+
+`FetchCalendar(market, ...)`: `market` is a symbol, a MIC or `HK`/`US`/`CN`/`SG`; unknown values are
+`CodeUnsupportMarket`. Bounds are inclusive dates of the market's zone; days are ascending and unique. Sessions are
+the daily template (pre-market, regular, after-hours). The US overnight session is not listed: the source does not
+say on which nights it opens. Half days (`HalfDay`) drop the HK afternoon session; the early close time of other
+markets is not in the source. `FetchCalendarSpan`: the most recent year of past days (older dates are left out), no
+documented limit ahead. `Stock.Board` is set for A-shares.

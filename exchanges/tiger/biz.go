@@ -172,6 +172,9 @@ func newMarket(mkt, id, name string) *banexg.Market {
 	}
 	banexg.SetMic(m, info.mic)
 	m.ExgReal = mic
+	if asset == banexg.AssetIndex { // an index is not listed anywhere; it follows the calendar of the market it is quoted in
+		m.ExgReal, m.Calendar = "", info.mic
+	}
 	return m
 }
 
@@ -190,14 +193,27 @@ func parseContract(c *Contract) *banexg.Market {
 	if c.Tradeable != nil {
 		m.Active = *c.Tradeable
 	}
-	if lot := float64(c.LotSize); lot > 0 {
-		m.Precision.Amount, m.Limits.Amount.Min = lot, lot
-	}
+	lot := max(float64(c.LotSize), 1) // the board lot; amounts stay shares (Precision.Amount 1)
+	m.Limits.Amount.Min = lot
 	if tick := minTick(c.TickSizes); tick > 0 {
 		m.Precision.Price = tick
 	}
 	m.Ticks = tickBands(c.TickSizes)
-	m.Stock = &banexg.StockSpec{LotSize: m.Precision.Amount, Fractional: c.Fractional}
+	m.Stock = &banexg.StockSpec{LotSize: lot, Fractional: c.Fractional}
+	if m.Asset == banexg.AssetStock {
+		m.Stock.Board = banexg.CNBoardOf(m.ExgReal, m.Base)
+	}
+	switch v := c.Shortable.(type) { // what the broker reports for this account; absent = unknown
+	case bool:
+		m.Rules = &banexg.TradeRules{ShortSell: banexg.TriOf(v)}
+	case float64:
+		m.Rules = &banexg.TradeRules{ShortSell: banexg.TriOf(v > 0)}
+	}
+	if li, lm, si, sm := float64(c.LongInitialMargin), float64(c.LongMaintenanceMargin), float64(c.ShortInitialMargin),
+		float64(c.ShortMaintenanceMargin); li > 0 || lm > 0 || si > 0 || sm > 0 {
+		m.MarginSpec = &banexg.MarginSpec{InitLong: li, InitShort: si, MaintLong: lm, MaintShort: sm, Source: banexg.MarginSourceAccount}
+		m.MarginRate = li
+	}
 	info := map[string]interface{}{"fractional": c.Fractional, "primaryExchange": c.PrimaryExchange}
 	for k, v := range m.Info.Map() {
 		info[k] = v

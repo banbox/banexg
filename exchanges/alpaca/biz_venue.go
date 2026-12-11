@@ -22,8 +22,11 @@ const (
 )
 
 // FetchCalendar returns the trading days of a market from GET /v3/calendar/{market} with the pre-market,
-// regular, after-hours and overnight sessions. market is a symbol (its exchange MIC is used) or a MIC such as XNYS;
-// empty means XNYS. Alpaca documents the calendars of many exchanges, but only US stocks are traded here.
+// regular, after-hours and overnight sessions (the overnight session is listed under the date Alpaca gives it: the
+// trade date it leads into). market is a symbol of a loaded market (its exchange MIC is used) or an ISO 10383 MIC
+// such as XNYS; empty means XNYS; anything else is CodeUnsupportMarket (a MIC Alpaca has no calendar for fails at
+// Alpaca). Alpaca documents the calendars of many exchanges, but only US stocks are traded here. The days are those
+// with a date in [date(startMS), date(endMS)] in the market's zone; a bound <= 0 is left to Alpaca's default.
 func (e *Alpaca) FetchCalendar(market string, startMS, endMS int64, params map[string]interface{}) ([]*banexg.TradingDay, *errs.Error) {
 	args := utils.SafeParams(params)
 	mic := strings.ToUpper(market)
@@ -33,13 +36,19 @@ func (e *Alpaca) FetchCalendar(market string, startMS, endMS int64, params map[s
 		mic = m.ExgReal
 	} else if strings.Contains(market, ".") { // an unknown symbol, not a MIC
 		return nil, err
+	} else if banexg.ExchangeMIC(mic) != mic {
+		return nil, errs.NewMsg(errs.CodeUnsupportMarket, "alpaca calendar needs a symbol or a MIC, got %q", market)
+	}
+	loc := banexg.NYLoc
+	if info := banexg.MicOf(mic); info != nil {
+		loc = info.Loc()
 	}
 	args["market"] = mic
 	if startMS > 0 {
-		args["start"] = banexg.DateStr(startMS, banexg.NYLoc)
+		args["start"] = banexg.DateStr(startMS, loc)
 	}
 	if endMS > 0 {
-		args["end"] = banexg.DateStr(endMS, banexg.NYLoc)
+		args["end"] = banexg.DateStr(endMS, loc)
 	}
 	raw, err := e.RequestData("FetchCalendar", MethodGetCalendar, args)
 	if err != nil {
@@ -47,15 +56,24 @@ func (e *Alpaca) FetchCalendar(market string, startMS, endMS int64, params map[s
 	}
 	var rsp struct {
 		Calendar []CalendarDay `json:"calendar"`
+		Market   struct {
+			Timezone string `json:"timezone"`
+		} `json:"market"`
 	}
 	if err_ := json.Unmarshal(raw, &rsp); err_ != nil {
 		return nil, errs.New(errs.CodeUnmarshalFail, err_)
+	}
+	if tz, err_ := time.LoadLocation(rsp.Market.Timezone); err_ == nil && rsp.Market.Timezone != "" {
+		loc = tz
 	}
 	res := make([]*banexg.TradingDay, len(rsp.Calendar))
 	for i := range rsp.Calendar {
 		res[i] = parseCalendarDay(&rsp.Calendar[i])
 	}
-	return res, nil
+	if res, err = banexg.NormCalendar(res, loc); err != nil {
+		return nil, err
+	}
+	return banexg.DateSpanOf(startMS, endMS, loc).Clip(res), nil
 }
 
 func parseCalendarDay(d *CalendarDay) *banexg.TradingDay {

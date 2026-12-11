@@ -15,7 +15,7 @@ import (
 func verifyTestExchange(t *testing.T, target string, hedge, disabled bool) *Binance {
 	accountCalls := 0
 	e := fundingTestExchange(t, func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != http.MethodGet || r.URL.Query().Has(banexg.ParamContext) || r.URL.Query().Has(banexg.ParamFullSnapshot) || r.URL.Query().Has(ParamSettledCash) || r.URL.Query().Has(banexg.ParamAccount) {
+		if r.Method != http.MethodGet || r.URL.Query().Has(banexg.ParamContext) || r.URL.Query().Has(banexg.ParamFullSnapshot) || r.URL.Query().Has(banexg.ParamSettledCash) || r.URL.Query().Has(banexg.ParamAccount) {
 			t.Errorf("internal controls leaked: %s %s", r.Method, r.URL)
 		}
 		if r.Header.Get("X-MBX-APIKEY") != "shared-key" {
@@ -108,13 +108,13 @@ func TestExecutionVerifySettledCashSnapshot(t *testing.T) {
 	for _, wallet := range []string{"0", "10", "bad"} {
 		t.Run(wallet, func(t *testing.T) {
 			e := fundingTestExchange(t, func(w http.ResponseWriter, r *http.Request) {
-				if r.Method != http.MethodGet || r.URL.Query().Has(ParamSettledCash) || r.URL.Query().Has(banexg.ParamFullSnapshot) || r.URL.Query().Has(banexg.ParamContext) {
+				if r.Method != http.MethodGet || r.URL.Query().Has(banexg.ParamSettledCash) || r.URL.Query().Has(banexg.ParamFullSnapshot) || r.URL.Query().Has(banexg.ParamContext) {
 					t.Errorf("invalid settled cash request: %s %s", r.Method, r.URL)
 				}
 				fmt.Fprintf(w, `{"assets":[{"asset":"USDT","walletBalance":%q,"marginBalance":"11","unrealizedProfit":"1","maintMargin":"0"}]}`, wallet)
 			})
 			e.Hosts.Prod[HostFApiPrivateV2] = e.Hosts.Prod[HostFApiPrivate]
-			balance, err := e.FetchBalance(map[string]interface{}{banexg.ParamAccount: "shared", banexg.ParamFullSnapshot: true, ParamSettledCash: true})
+			balance, err := e.FetchBalance(map[string]interface{}{banexg.ParamAccount: "shared", banexg.ParamFullSnapshot: true, banexg.ParamSettledCash: true})
 			if wallet == "bad" {
 				if err == nil || balance != nil {
 					t.Fatalf("invalid wallet accepted: %+v %v", balance, err)

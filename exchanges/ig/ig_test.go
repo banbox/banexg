@@ -309,6 +309,9 @@ func TestMarkets_SymbolMapping(t *testing.T) {
 	if eur.Limits.Amount.Min != 0.5 || eur.Limits.Leverage.Max != 30.03 || markets["US500/USD"].Limits.Leverage.Max != 200 {
 		t.Fatalf("limits %+v %+v", eur.Limits.Amount, eur.Limits.Leverage)
 	}
+	if ms := eur.MarginSpec; ms == nil || ms.InitLong != 0.0333 || ms.InitShort != 0.0333 || ms.Source != banexg.MarginSourceVenue {
+		t.Fatalf("margin spec %+v", ms)
+	}
 	if eur.MarginRate != 0.0333 || eur.Forex == nil || eur.Forex.PipSize != 0.0001 || markets["USD/JPY"].Forex != nil ||
 		markets["US500/USD"].Status != banexg.StatusCloseOnly || !markets["US500/USD"].Active || markets["US500/USD"].MarginRate != 0.005 {
 		t.Fatalf("spec %v %+v %+v", eur.MarginRate, eur.Forex, markets["US500/USD"])

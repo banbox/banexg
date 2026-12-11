@@ -257,7 +257,11 @@ func parseMarket(symbol string, year int, isRaw bool) (*banexg.Market, *errs.Err
 		LowercaseID: strings.ToLower(exgSID),
 		Symbol:      stdSymbol,
 		Base:        rawMar.Code,
-		ExgReal:     rawMar.Exchange,
+		Quote:       currency,
+		Settle:      currency,
+		QuoteID:     currency,
+		SettleID:    currency,
+		ExgReal:     exchangeMIC(rawMar.Exchange),
 		Type:        market,
 		Spot:        market == banexg.MarketSpot,
 		Future:      isFuture,
@@ -294,11 +298,15 @@ func parseMarket(symbol string, year int, isRaw bool) (*banexg.Market, *errs.Err
 		mar.Asset, mar.ContractSize = banexg.AssetFuture, rawMar.Multiplier
 		mar.Precision.Amount, mar.Precision.Base, mar.Limits.Amount.Min = 1, 1, 1
 		if !isOption {
-			mar.Underlying, mar.MarginRate = rawMar.Code, rawMar.MarginPct/100
+			mar.MarginRate = rawMar.MarginPct / 100
 			if deliveryMonth > 0 {
 				mar.Futures = &banexg.FutureSpec{DeliveryMonth: deliveryMonth}
 			}
 		}
+	}
+	fillRules(mar, rawMar, isFuture && !isOption)
+	if isFuture && !isOption {
+		mar.Underlying = mar.Product // futures: the product root in the exchange's spelling
 	}
 	var info map[string]interface{}
 	err_ := utils.DecodeStructMap(rawMar, &info, "yaml")
@@ -311,6 +319,50 @@ func parseMarket(symbol string, year int, isRaw bool) (*banexg.Market, *errs.Err
 		return nil, err
 	}
 	return mar, nil
+}
+
+// currency every contract of the mainland futures exchanges is quoted, margined and settled in (fees included).
+const currency = "CNY"
+
+// exchangeMIC is the ISO 10383 MIC of an exchange code of the yml (SHFE -> XSGE); the code itself when it has none.
+func exchangeMIC(code string) string {
+	if x := banexg.FutureExchangeOf(code); x.MIC != "" {
+		return x.MIC
+	}
+	return code
+}
+
+// fillRules sets the neutral metadata the yml knows: the product root in the exchange's spelling, the fee table, the
+// margin rate and the daily price limit band, then the published rules of the exchange (banexg.ApplyExchangeRules).
+// The yml is a broker-notice snapshot, so fees and margin are FeeSourceVenue / MarginSourceVenue, not an account's.
+func fillRules(mar *banexg.Market, raw *ItemMarket, isFuture bool) {
+	mar.Product = raw.Code
+	if exg := ctExgs[raw.Exchange]; exg != nil && exg.CaseLower {
+		mar.Product = strings.ToLower(raw.Code)
+	}
+	if f := raw.Fee; f != nil && f.Val >= 0 && (f.Unit == "wan" || f.Unit == "lot") {
+		item := banexg.FeeItem{Type: banexg.FeeCommission, Basis: banexg.FeeBasisContract, Rate: f.Val}
+		scale := 1.0
+		if f.Unit == "wan" {
+			item.Basis, scale = banexg.FeeBasisNotional, 1e-4
+			item.Rate = f.Val * scale
+		}
+		if f.ValCT >= 0 {
+			ct := f.ValCT * scale
+			item.CloseToday = &ct
+		}
+		mar.FeeSpec = &banexg.FeeSpec{Currency: currency, Source: banexg.FeeSourceVenue, Items: []banexg.FeeItem{item}}
+	}
+	if !isFuture {
+		return
+	}
+	if rate := raw.MarginPct / 100; rate > 0 {
+		mar.MarginSpec = &banexg.MarginSpec{InitLong: rate, InitShort: rate, Currency: currency, Source: banexg.MarginSourceVenue}
+	}
+	if pct := raw.LimitChgPct / 100; pct > 0 {
+		mar.Rules = &banexg.TradeRules{PriceLimit: banexg.TriYes, LimitUpPct: pct, LimitDownPct: pct}
+	}
+	banexg.ApplyExchangeRules(mar)
 }
 
 // The yml writes session times as UTC clock (01:00-02:15 is 09:00-10:15 CST); Market.Sessions are local minutes.
@@ -385,8 +437,7 @@ func makeCalcFee(e *China) banexg.FuncCalcFee {
 		}
 		unit := rawFee.Unit
 		feeVal := rawFee.Val
-		if closeToday {
-			// 平今手续费
+		if closeToday && rawFee.ValCT >= 0 { // 平今手续费；未单列（ParseStd 后为 -1）时与平仓相同
 			feeVal = rawFee.ValCT
 		}
 		feeValDc := decimal.NewFromFloat(feeVal)

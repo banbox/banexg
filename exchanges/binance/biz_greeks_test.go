@@ -165,4 +165,10 @@ func TestMapOptionMarketWithoutBaseAsset(t *testing.T) {
 	if m.Type != banexg.MarketOption || m.Base != "BTC" || m.Quote != "USDT" || m.Settle != "USDT" || !m.Option || !m.Active || m.Symbol != "BTC/USDT:USDT-261225-85000-C" || m.Underlying != "BTCUSDT" || m.OptionType != "call" {
 		t.Errorf("bad option market: %+v", m)
 	}
+	if m.Exercise != banexg.ExerciseEuropean || m.Rules == nil || m.Rules.Delivery != banexg.DeliveryCash {
+		t.Errorf("exercise style and delivery are data: %+v %+v", m.Exercise, m.Rules)
+	}
+	if spot := e.mapMarket(&BnbMarket{Symbol: "BTCUSDT", BaseAsset: "BTC", QuoteAsset: "USDT", Status: "TRADING"}, nil); spot.Exercise != "" || spot.Rules != nil {
+		t.Errorf("only options carry an exercise style: %+v", spot)
+	}
 }

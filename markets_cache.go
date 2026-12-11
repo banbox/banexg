@@ -133,6 +133,9 @@ func (e *Exchange) fetchMarketsCurrs(cares []string, params map[string]interface
 	if err != nil {
 		return nil, nil, err
 	}
+	for _, mar := range markets { // every load path, symbol-scoped ones included
+		finishMarket(mar)
+	}
 	return markets, currencies, nil
 }
 
@@ -220,6 +223,9 @@ func (e *Exchange) AddMarkets(items ...*Market) {
 	maps.Copy(byId, e.MarketsById)
 	symbols, ids := slices.Clone(e.Symbols), slices.Clone(e.IDs)
 	for _, m := range items {
+		if markets[m.Symbol] != m { // a market already published is read concurrently: it was finished when it came in
+			finishMarket(m)
+		}
 		if _, ok := markets[m.Symbol]; !ok {
 			symbols = append(symbols, m.Symbol)
 		}
@@ -270,3 +276,29 @@ var (
 	marketsLock         sync.RWMutex                 // guards marketsCache
 	LocUTC, _           = time.LoadLocation("UTC")
 )
+
+// finishMarket completes the venue-neutral metadata of a freshly fetched market with what follows from fields the
+// adapter set: the product root of crypto contracts (their base asset), the rules every crypto market shares, and the
+// published rules of the listing exchange (ApplyExchangeRules). Whatever the adapter set is kept.
+func finishMarket(m *Market) {
+	if m == nil {
+		return
+	}
+	if m.Asset == "" || m.Asset == AssetCrypto {
+		if m.Contract && m.Product == "" {
+			m.Product = m.Base
+		}
+		// crypto trades around the clock without daily limits; a buy is sellable at once and settles at once
+		def := &TradeRules{SellLockDays: Days(0), SettleDays: Days(0), PriceLimit: TriNo}
+		if m.Contract {
+			def.ShortSell = TriYes
+		}
+		m.Rules = m.Rules.Merge(def)
+		return
+	}
+	ApplyExchangeRules(m)
+	// a board lot without more specific buy rules: buys are whole lots (StockSpec quantity convention)
+	if lot := m.BoardLot(); lot > 1 && (m.Rules == nil || (m.Rules.MinBuyQty == 0 && m.Rules.BuyQtyStep == 0 && m.Rules.OddLot != OddLotAny)) {
+		m.Rules = m.Rules.Merge(&TradeRules{MinBuyQty: lot, BuyQtyStep: lot})
+	}
+}

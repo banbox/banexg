@@ -273,20 +273,33 @@ func TestOrderBook(t *testing.T) {
 }
 
 func TestCalendar(t *testing.T) {
-	exg, _ := stubServer(t, stub{"/v1/marketstatus/upcoming": testdata(t, "holidays.json")})
-	days, err := exg.FetchCalendar("XNYS", banexg.DateMS("2020-11-25", banexg.NYLoc), banexg.DateMS("2020-12-01", banexg.NYLoc), nil)
+	exg, _ := stubServer(t, stub{"/v1/marketstatus/upcoming": testdata(t, "holidays.json"),
+		"/v3/reference/tickers": testdata(t, "tickers_p1.json"), "/v3/reference/tickers?cursor": testdata(t, "tickers_p2.json")})
+	at := func(date string) int64 { return banexg.ClockMS(date, banexg.NYLoc, 600) }
+	exg.clock = func() int64 { return at("2020-11-24") }
+	days, err := exg.FetchCalendar("XNYS", banexg.DateMS("2020-11-20", banexg.NYLoc), banexg.DateMS("2020-12-01", banexg.NYLoc), nil)
 	if err != nil {
+		t.Fatal(err)
+	}
+	if err := banexg.CheckCalendar(days, banexg.NYLoc); err != nil {
 		t.Fatal(err)
 	}
 	var dates []string
 	for _, d := range days {
 		dates = append(dates, d.Date)
 	}
-	// 11-26 is closed, 11-28/29 a weekend
-	if strings.Join(dates, ",") != "2020-11-25,2020-11-27,2020-11-30,2020-12-01" {
+	// known from today (11-24) to the last listed holiday (11-27): 11-26 is closed; 11-20/23 are past and 11-30 on
+	// is beyond the published horizon, neither is answered as a plain weekday
+	if strings.Join(dates, ",") != "2020-11-24,2020-11-25,2020-11-27" {
 		t.Fatalf("dates: %v", dates)
 	}
-	full, half := days[0], days[1]
+	if span, err := exg.FetchCalendarSpan("XNYS", nil); err != nil || span.From != "2020-11-24" || span.To != "2020-11-27" {
+		t.Fatalf("span: %v %+v", err, span)
+	}
+	if span, err := exg.FetchCalendarSpan("OTCM", nil); err != nil || span.To != "2020-11-26" {
+		t.Fatalf("otc span ends at its own last holiday: %v %+v", err, span)
+	}
+	full, half := days[1], days[2]
 	if full.HalfDay || len(full.Sessions) != 3 || full.Sessions[1].Kind != banexg.SessionRegular ||
 		full.Sessions[1].Start != banexg.ClockMS("2020-11-25", banexg.NYLoc, 570) || full.Sessions[1].End != banexg.ClockMS("2020-11-25", banexg.NYLoc, 960) ||
 		full.Sessions[0].Kind != banexg.SessionPre || full.Sessions[0].Start != banexg.ClockMS("2020-11-25", banexg.NYLoc, 240) ||
@@ -297,18 +310,78 @@ func TestCalendar(t *testing.T) {
 		half.Sessions[2].Start != half.Sessions[1].End || half.Sessions[2].End != banexg.ClockMS("2020-11-27", banexg.NYLoc, 1020) {
 		t.Fatalf("half day: %+v", half)
 	}
-	// a trade date of the 24/5 calendar starts with the overnight session of the evening before (Sunday for Monday)
-	days, err = exg.FetchCalendar("AAPL.US", banexg.DateMS("2026-12-04", banexg.NYLoc), banexg.DateMS("2026-12-07", banexg.NYLoc), nil)
-	if err != nil || len(days) != 2 || days[0].Date != "2026-12-04" || days[1].Date != "2026-12-07" {
-		t.Fatalf("cutover days: %v %+v", err, days)
+	// open bounds: today to the horizon
+	if def, err := exg.FetchCalendar("", 0, 0, nil); err != nil || len(def) != 3 {
+		t.Fatalf("default range: %v %d", err, len(def))
 	}
-	if mon := days[1]; len(mon.Sessions) != 4 || mon.Sessions[0].Kind != banexg.SessionNight || mon.Sessions[0].Start != banexg.ClockMS("2026-12-06", banexg.NYLoc, 1260) ||
-		mon.Sessions[0].End != mon.Sessions[1].Start || days[0].Sessions[0].Kind != banexg.SessionNight && len(days[0].Sessions) != 3 {
-		t.Fatalf("monday: %+v", mon)
+	// once every listed holiday is in the past nothing is known
+	exg.clock = func() int64 { return at("2026-12-01") }
+	if none, err := exg.FetchCalendar("XNYS", 0, 0, nil); err != nil || len(none) != 0 {
+		t.Fatalf("nothing known: %v %v", err, none)
 	}
-	// NASDAQ and OTC use their own holiday lists
+	if span, err := exg.FetchCalendarSpan("XNYS", nil); err != nil || span.From != "" || span.To != "" {
+		t.Fatalf("empty span: %v %+v", err, span)
+	}
+	// NASDAQ and OTC use their own holiday lists; an unknown market is an error, not the NYSE calendar
+	exg.clock = func() int64 { return at("2020-11-24") }
 	if nd, err := exg.FetchCalendar("XNAS", banexg.DateMS("2020-11-26", banexg.NYLoc), banexg.DateMS("2020-11-26", banexg.NYLoc), nil); err != nil || len(nd) != 0 {
 		t.Fatalf("nasdaq thanksgiving: %v %v", err, nd)
+	}
+	if _, err := exg.FetchCalendar("XLON", 0, 0, nil); err == nil || err.Code != errs.CodeUnsupportMarket {
+		t.Fatalf("unknown market: %v", err)
+	}
+	if _, err := exg.FetchCalendar("NOPE.US", 0, 0, nil); err == nil {
+		t.Fatal("an unknown symbol must fail")
+	}
+	if sym, err := exg.FetchCalendar("SPY.US", 0, 0, nil); err != nil || len(sym) != 3 {
+		t.Fatalf("symbol resolves to its exchange list: %v %d", err, len(sym))
+	}
+}
+
+// A trade date of the 24/5 calendar starts with the overnight session of the evening before (Sunday for Monday); the
+// evening of a closed holiday is not listed.
+func TestCalendarOvernight(t *testing.T) {
+	exg, _ := stubServer(t, stub{"/v1/marketstatus/upcoming": `[{"date":"2026-12-25","exchange":"NYSE","name":"Christmas","status":"closed"},
+		{"date":"2027-01-01","exchange":"NYSE","name":"New Year","status":"closed"}]`})
+	exg.clock = func() int64 { return banexg.ClockMS("2026-12-11", banexg.NYLoc, 600) }
+	days, err := exg.FetchCalendar("XNYS", banexg.DateMS("2026-12-11", banexg.NYLoc), banexg.DateMS("2026-12-28", banexg.NYLoc), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := banexg.CheckCalendar(days, banexg.NYLoc); err != nil {
+		t.Fatal(err)
+	}
+	by := map[string]*banexg.TradingDay{}
+	for _, d := range days {
+		by[d.Date] = d
+	}
+	mon := by["2026-12-14"]
+	if len(days) != 11 || mon == nil || len(mon.Sessions) != 4 || mon.Sessions[0].Kind != banexg.SessionNight ||
+		mon.Sessions[0].Start != banexg.ClockMS("2026-12-13", banexg.NYLoc, 1260) || mon.Sessions[0].End != mon.Sessions[1].Start {
+		t.Fatalf("monday: %d %+v", len(days), mon)
+	}
+	if fri := by["2026-12-11"]; len(fri.Sessions) != 4 || fri.Sessions[0].Kind != banexg.SessionNight {
+		t.Fatalf("friday: %+v", fri)
+	}
+	if after := by["2026-12-28"]; len(after.Sessions) != 4 { // Sunday evening after the Friday holiday
+		t.Fatalf("monday after christmas: %+v", after)
+	}
+	if by["2026-12-25"] != nil || len(by["2026-12-24"].Sessions) != 4 {
+		t.Fatalf("christmas: %+v", by["2026-12-24"])
+	}
+	// the evening of a closed weekday holiday: the overnight session of the next trade date is not listed
+	exg2, _ := stubServer(t, stub{"/v1/marketstatus/upcoming": `[{"date":"2027-11-25","exchange":"NYSE","name":"Thanksgiving","status":"closed"},
+		{"date":"2027-11-26","exchange":"NYSE","name":"Thanksgiving","status":"early-close","open":"2027-11-26T14:30:00.000Z","close":"2027-11-26T18:00:00.000Z"}]`})
+	exg2.clock = func() int64 { return banexg.ClockMS("2027-11-23", banexg.NYLoc, 600) }
+	days, err = exg2.FetchCalendar("XNYS", 0, 0, nil)
+	if err != nil || len(days) != 3 || days[2].Date != "2027-11-26" || len(days[1].Sessions) != 4 {
+		t.Fatalf("known up to the last holiday only: %v %+v", err, days)
+	}
+	if fri := days[2]; len(fri.Sessions) != 3 || fri.Sessions[0].Kind != banexg.SessionPre || !fri.HalfDay {
+		t.Fatalf("no overnight session after a closed holiday: %+v", fri)
+	}
+	if err := banexg.CheckCalendar(days, banexg.NYLoc); err != nil {
+		t.Fatal(err)
 	}
 }
 
@@ -351,7 +424,8 @@ func TestFinReports(t *testing.T) {
 	}
 	r := rs[1]
 	if len(rs) != 2 || r.Symbol != "AAPL.US" || r.Statement != banexg.FinIncome || r.Period != "quarter" || r.EndTime != banexg.DateMS("2025-09-27", banexg.NYLoc) ||
-		r.PubTime != banexg.DateMS("2025-10-31", banexg.NYLoc) || r.Items["revenue"] != 102466000000 || r.Items["basic_earnings_per_share"] != 1.58 {
+		r.PubTime != banexg.DateMS("2025-10-31", banexg.NYLoc) || r.Items["revenue"] != 102466000000 || r.Items[banexg.FinEPSBasic] != 1.58 ||
+		r.Items[banexg.FinNetIncome] != 27466000000 || len(r.Items) != 3 {
 		t.Fatalf("report: %+v", r)
 	}
 	if _, ok := r.Items["fiscal_year"]; ok {
@@ -362,7 +436,8 @@ func TestFinReports(t *testing.T) {
 		t.Fatalf("latest: %v %s", err, lastReq(reqs).Query)
 	}
 	val, err := exg.FetchFinReports("AAPL.US", banexg.FinValuation, "", 0, 0, nil)
-	if err != nil || len(val) != 1 || val[0].Items["price_to_earnings"] != 34.84 || val[0].EndTime != banexg.DateMS("2024-09-19", banexg.NYLoc) ||
+	if err != nil || len(val) != 1 || val[0].Items[banexg.FinPETTM] != 34.84 || val[0].Items[banexg.FinPB] != 52.16 ||
+		val[0].Items[banexg.FinDividendYield] != 0.0044 || val[0].Items["cash_ratio"] != 0.19 || val[0].Items[banexg.FinCash] != 0 || val[0].Items[banexg.FinROE] != 1.5284 || val[0].EndTime != banexg.DateMS("2024-09-19", banexg.NYLoc) ||
 		!strings.Contains(lastReq(reqs).Query, "ticker=AAPL") {
 		t.Fatalf("ratios: %v %+v", err, val)
 	}

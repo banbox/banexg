@@ -175,6 +175,23 @@ Always use unified symbols; `LoadMarkets` lists them and `GetMarket(symbol)` ret
 
 `take_profit_*` is always a take-profit trigger and `stop_*` a stop trigger.
 
+### Trading rules, fees, margin and calendars
+What differs between markets is per-instrument metadata, so callers never branch on venue names. The zero value always means "unknown", never "no restriction".
+
+| Field / interface | Meaning |
+| --- | --- |
+| `Market.Rules` (`*TradeRules`) | `SellLockDays` (T+N), `ShortSell`, `PriceLimit` with `LimitUpPct/LimitDownPct`, `OddLot`, `MinBuyQty/BuyQtyStep`, `CloseMode` (today/yesterday closing), `SettleDays`, `Delivery`, `StampDuty/TransferFee` |
+| `Market.FeeSpec` (`*FeeSpec`) | Structured fees: by notional / per unit / per contract / per order, open, close and close-today rates, minimum, currency; `Market.MakerTaker()` tells zero from unknown |
+| `Market.MarginSpec` (`*MarginSpec`) | Long/short initial and maintenance margin rates, margin amount per contract |
+| `Market.ExgReal` / `ListingMIC()`, `Market.Product`, `Market.Calendar` | ISO 10383 MIC of the listing exchange on every adapter (empty: OTC, crypto, vendor indexes), product root of derivatives in the exchange's spelling (`Underlying` of a listed future is the same string), exchange calendar followed |
+| `StockSpec.LotSize`, `Precision.Amount` | Stock amounts are shares: `Precision.Amount` is the share step (not the board lot), `LotSize` the board lot, `Rules.MinBuyQty/BuyQtyStep` the minimum and increment of buys, `Rules.OddLot` what may be done with odd quantities; `Market.CheckBoardLot` |
+| `ParamQuoteOnly`, `ParamSettledCash`, `ParamUpdateSpeed` | Neutral hints a caller may pass to every venue: applied where the venue has the behaviour, never sent elsewhere |
+| `CalendarProvider`, `CalendarSpanProvider` | Trading calendar (contract in `asset_session.go`: sessions under the day they settle in, ascending, unique) and the date range the source really knows |
+| `PriceLimitFetcher`, `Ticker.UpperLimit/LowerLimit` | Daily limit-up / limit-down prices |
+| `FundamentalsFetcher` | Statements and valuation; `FinReport.Items` uses the standard names of `fin_dict.go` (`banexg.Fin*`) |
+
+Published exchange rules (China A-share boards, China futures exchanges, Hong Kong, US) live in `exchange_rules.go` and are merged in when markets load; each adapter's readme lists what it fills.
+
 ### Errors
 Calls return `*errs.Error` (nil on success); branch on `err.Code`. Keep it typed: assigning a nil `*errs.Error` to an `error` variable makes that variable non-nil.
 

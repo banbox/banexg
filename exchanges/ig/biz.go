@@ -300,7 +300,12 @@ func parseMarket(d *MarketDetail) *banexg.Market {
 	if cs <= 0 {
 		cs = 1
 	}
+	var margin *banexg.MarginSpec
+	if marginRate > 0 { // marginFactor in percent; other units (points) are not converted
+		margin = &banexg.MarginSpec{InitLong: marginRate, InitShort: marginRate, Source: banexg.MarginSourceVenue}
+	}
 	return &banexg.Market{
+		MarginSpec:   margin,
 		ID:           in.Epic,
 		Symbol:       symbol,
 		Base:         base,
