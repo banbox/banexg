@@ -62,6 +62,9 @@ func main() {
 }
 ```
 
+### 能力接口
+所有场所都是 `banexg.Venue`（身份、市场与币种目录 `AllMarkets`/`CurrencyByCode`、精度与手续费、录制回放）；其余都是适配器真正支持才实现的小接口（`OrderTrader`、`PositionFetcher`、`FundingFetcher`、`OrderBookWatcher`、`AccountDownloadCapability`、`ArchiveURLCapability`、`MarketHistoryProvider` ……），没有全能接口。按需断言：`f, ok := v.(banexg.FundingFetcher)`、`banexg.As[T](v)` 或 `bex.NewAs[T](name, opts)`。`banexg.LastPrices(v, symbols, params)` 优先用场所的 `LastPriceFetcher`，没有则回退 tickers。
+
 ### 下单
 ```go
 exg, err := bex.NewAs[banexg.TradingVenue]("binance", map[string]interface{}{
