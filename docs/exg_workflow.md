@@ -58,6 +58,7 @@
 ## 非数字货币接入点的统一约定
 
 - **资产类别**：`Market.Asset` 填 `AssetStock/AssetETF/AssetIndex/AssetFuture/AssetForex/AssetCFD/AssetBond`；`Market.Type` 沿用现有取值（股票、外汇现货、债券为 `spot`，期货为 `linear` + `Future=true`）。
+- **显示名**：API 提供品种名称时填 `Market.Names`（语言标签 → 名称，`SetName`/`NamesOf`，标签用 `LangZh`/`LangEn`/`LangZhHK`/`LangKo`，一律按场所返回的语言原样写入，不翻译、不跨语言回退）；API 不提供时留空（数字货币以 Base 标识）。
 - **所属交易所**：`Market.ExgReal` 填 ISO 10383 MIC（`XNYS`、`XNAS`、`XHKG`、`XSHG`、`XSHE`、`XSHF` 等）；券商即适配器本身。
 - **标准 symbol**：
   - 股票/ETF/指数：`代码.市场`，市场为两位后缀：`AAPL.US`、`0700.HK`（港股保留前导零到 4 位）、`600519.SH`、`000001.SZ`、`7203.JP`。`Base`=代码，`Quote`=`Settle`=交易币种。

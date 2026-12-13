@@ -266,6 +266,7 @@ func buildMarket(l *LightSymbol, sym *Symbol, names map[int64]string, class stri
 		rules = &banexg.TradeRules{ShortSell: banexg.TriOf(*sym.EnableShortSelling)}
 	}
 	return &banexg.Market{
+		Names:        banexg.NamesOf(banexg.LangEn, l.Description),
 		Rules:        rules,
 		FeeSpec:      feeSpec(sym, quote),
 		Settle:       quote, // profit and loss accrue in the quote currency (the account converts them to its deposit currency)

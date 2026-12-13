@@ -121,6 +121,7 @@ func parseStatic(m pbMsg) *banexg.Market {
 		ID: lb, Symbol: std, Base: stdCode, BaseID: code, Quote: cur, QuoteID: cur, Settle: cur, SettleID: cur,
 		Type: banexg.MarketSpot, Asset: asset, Spot: true, Active: true, Created: created,
 		FeeSide: "quote", Info: banexg.InfoOf(info),
+		Names: banexg.NamesOf(banexg.LangZh, m.str(2), banexg.LangEn, m.str(3), banexg.LangZhHK, m.str(4)),
 		Precision: &banexg.Precision{
 			Price: marketTick[mkt], ModePrice: banexg.PrecModeTickSize,
 			Amount: 1, ModeAmount: banexg.PrecModeTickSize, // shares; the board lot is Stock.LotSize

@@ -95,6 +95,7 @@ func parseAsset(a *Asset) *banexg.Market {
 			Amount:     step,
 			ModeAmount: banexg.PrecModeTickSize,
 		},
+		Names:      banexg.NamesOf(banexg.LangEn, a.Name),
 		MarginRate: float64(a.MarginLong) / 100,
 		Stock:      &banexg.StockSpec{LotSize: 1, Fractional: a.Fractionable},
 		Limits: banexg.MarketLimits{

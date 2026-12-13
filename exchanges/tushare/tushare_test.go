@@ -108,6 +108,32 @@ func TestMarkets(t *testing.T) {
 	}
 }
 
+// TestMarketNames: the zh name comes from `name`, the en name from `enname` when the row has one.
+func TestMarketNames(t *testing.T) {
+	exg, reqs := stubServer(t, nil)
+	if r := (*reqs)[0]; !strings.Contains(r.Fields, "enname") {
+		t.Fatalf("stock_basic fields %q lack enname", r.Fields)
+	}
+	for sym, want := range map[string]map[string]string{
+		"000001.SZ": {banexg.LangZh: "平安银行", banexg.LangEn: "Ping An Bank Co., Ltd."},
+		"688981.SH": {banexg.LangZh: "中芯国际"}, // null enname: no en entry
+		"430047.BJ": {banexg.LangZh: "诺思兰德"}, // empty enname
+	} {
+		m, err := exg.GetMarket(sym)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(m.Names) != len(want) {
+			t.Fatalf("%s names = %v, want %v", sym, m.Names, want)
+		}
+		for lang, name := range want {
+			if m.NameIn(lang) != name {
+				t.Fatalf("%s %s = %q, want %q", sym, lang, m.NameIn(lang), name)
+			}
+		}
+	}
+}
+
 func TestOHLCV(t *testing.T) {
 	exg, reqs := stubServer(t, nil)
 	ks, err := exg.FetchOHLCV("000001.SZ", "1d", 0, 3, nil)

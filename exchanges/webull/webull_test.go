@@ -97,6 +97,9 @@ func TestMarketParsing(t *testing.T) {
 		tc.Limits.Amount.Min != 100 || tc.Stock.LotSize != 100 || tc.Rules == nil || tc.Rules.MinBuyQty != 100 || tc.Rules.BuyQtyStep != 100 || tc.Stock.Fractional || len(tc.Sessions) != 2 || tc.TimeZone != "Asia/Hong_Kong" {
 		t.Fatalf("0700.HK: %v %+v", err, tc)
 	}
+	if tc.NameIn(banexg.LangEn) != "TENCENT" {
+		t.Fatalf("0700.HK names: %v", tc.Names)
+	}
 	parts, err := exg.PriceSymbolParts("0700.HK")
 	if err != nil || parts != [4]string{"0700", "HKD", "HKD", ""} {
 		t.Fatalf("price symbol: %v %v", err, parts)

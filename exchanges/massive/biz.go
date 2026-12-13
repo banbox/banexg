@@ -183,6 +183,7 @@ func parseTicker(t *RefTicker) *banexg.Market {
 			Amount: banexg.LimitRange{Min: 1},
 		},
 	}
+	m.SetName(banexg.LangEn, t.Name)
 	banexg.SetMic(m, "XNYS") // zone of every US venue
 	m.Sessions = usSessions  // with the extended and overnight sessions
 	m.ExgReal = t.PrimaryExchange

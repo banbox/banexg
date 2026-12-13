@@ -219,6 +219,13 @@ func TestSeededMarkets(t *testing.T) {
 	}
 }
 
+func TestMarketNames(t *testing.T) {
+	m := buildMarket("005930", "KR7005930003", boardKOSPI, "삼성전자", "ST", 1, 70000, "")
+	if m.NameIn(banexg.LangKo) != "삼성전자" || len(m.Names) != 1 {
+		t.Fatalf("names: %v", m.Names)
+	}
+}
+
 func TestTickSize(t *testing.T) {
 	cases := []struct {
 		price float64

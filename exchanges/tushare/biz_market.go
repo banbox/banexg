@@ -82,7 +82,9 @@ func newMarket(r Row, asset string, lot, minAmount, priceTick float64) *banexg.M
 			Market: banexg.LimitRange{},
 		},
 	}
-	banexg.SetMic(m, "XSHG") // zone and sessions of every A-share exchange; index vendors (CSI, SI) have no MIC
+	m.SetName(banexg.LangZh, str(r, "name"))   // stock_basic/fund_basic/index_basic name: the Chinese short name
+	m.SetName(banexg.LangEn, str(r, "enname")) // stock_basic only
+	banexg.SetMic(m, "XSHG")                   // zone and sessions of every A-share exchange; index vendors (CSI, SI) have no MIC
 	m.ExgReal = micBySuffix[suffix]
 	if asset != banexg.AssetIndex {
 		// LotSize is the step of buy orders, a rule value and not a listing field: 100 on the main boards, ChiNext and

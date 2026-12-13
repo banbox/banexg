@@ -218,6 +218,7 @@ func parseInstrument(ins *Instrument, info *banexg.Info, reqCat string) *banexg.
 	default: // below $1 the tick is 0.0001 (handled when ordering)
 		cur = defStr(cur, "USD")
 	}
+	m.SetName(banexg.LangEn, ins.Name)
 	m.Stock = &banexg.StockSpec{LotSize: lot, Fractional: ins.Fractionable}
 	banexg.SetMic(m, defStr(defMic, "XNYS")) // zone and regular session of the market
 	m.ExgReal = defStr(mic, defMic)
