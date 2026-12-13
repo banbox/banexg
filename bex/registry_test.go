@@ -17,7 +17,7 @@ func TestRegistryCapabilities(t *testing.T) {
 	if all := Find[banexg.Venue](); len(all) != len(newExgs) || !slices.IsSorted(names(all)) {
 		t.Fatalf("all venues: %v", names(all))
 	}
-	if !Supports[banexg.BanExchange]("binance") || !Supports[banexg.OHLCVFetcher]("tushare") ||
+	if !Supports[banexg.SpotExchange]("binance") || !Supports[banexg.OHLCVFetcher]("tushare") ||
 		Supports[banexg.OrderTrader]("tushare") || Supports[banexg.Venue]("nope") {
 		t.Fatal("capability checks are wrong")
 	}
@@ -44,7 +44,7 @@ func TestHasApiDerived(t *testing.T) {
 		if err != nil {
 			t.Fatalf("%s: %v", e.Name, err)
 		}
-		if v.GetExg().Self == nil {
+		if v.(interface{ GetExg() *banexg.Exchange }).GetExg().Self == nil {
 			t.Fatalf("%s: constructor does not set Self", e.Name)
 		}
 		if v.HasApi(banexg.ApiFetchOHLCV, "") != Supports[banexg.OHLCVFetcher](e.Name) ||

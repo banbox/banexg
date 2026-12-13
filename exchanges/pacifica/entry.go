@@ -112,7 +112,14 @@ func New(options map[string]interface{}) (*Pacifica, *errs.Error) {
 // Pacifica has a perpetual market per symbol plus a spot book (SOL-USDC); the full derivatives bundle is
 // implemented, so is every optional capability that has an endpoint.
 var (
-	_ banexg.BanExchange           = (*Pacifica)(nil)
+	_ banexg.SpotExchange          = (*Pacifica)(nil)
+	_ banexg.OrderEditor           = (*Pacifica)(nil)
+	_ banexg.PositionFetcher       = (*Pacifica)(nil)
+	_ banexg.IncomeFetcher         = (*Pacifica)(nil)
+	_ banexg.PositionWatcher       = (*Pacifica)(nil)
+	_ banexg.LeverageManager       = (*Pacifica)(nil)
+	_ banexg.FundingFetcher        = (*Pacifica)(nil)
+	_ banexg.MarkPriceWatcher      = (*Pacifica)(nil)
 	_ banexg.MyTradesFetcher       = (*Pacifica)(nil)
 	_ banexg.MarginModeSetter      = (*Pacifica)(nil)
 	_ banexg.ClientOrderCapability = (*Pacifica)(nil)

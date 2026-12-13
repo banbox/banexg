@@ -60,7 +60,7 @@ func Find[T any](assets ...string) []*Entry {
 }
 
 // NewAs creates a venue and asserts it has capability (or bundle) T, e.g.
-// bex.NewAs[banexg.BanExchange]("binance", nil).
+// bex.NewAs[banexg.TradingVenue]("binance", nil).
 func NewAs[T any](name string, options map[string]interface{}) (T, *errs.Error) {
 	v, err := New(name, options)
 	if err != nil {

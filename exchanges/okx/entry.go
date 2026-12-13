@@ -109,7 +109,16 @@ func New(options map[string]interface{}) (*OKX, *errs.Error) {
 	return exg, err
 }
 
-var _ banexg.BanExchange = (*OKX)(nil)
+var (
+	_ banexg.SpotExchange     = (*OKX)(nil)
+	_ banexg.OrderEditor      = (*OKX)(nil)
+	_ banexg.PositionFetcher  = (*OKX)(nil)
+	_ banexg.IncomeFetcher    = (*OKX)(nil)
+	_ banexg.PositionWatcher  = (*OKX)(nil)
+	_ banexg.LeverageManager  = (*OKX)(nil)
+	_ banexg.FundingFetcher   = (*OKX)(nil)
+	_ banexg.MarkPriceWatcher = (*OKX)(nil)
+)
 var _ banexg.GreeksFetcher = (*OKX)(nil)
 
 var (

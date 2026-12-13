@@ -444,7 +444,16 @@ func New(Options map[string]interface{}) (*Bybit, *errs.Error) {
 	return exg, err
 }
 
-var _ banexg.BanExchange = (*Bybit)(nil)
+var (
+	_ banexg.SpotExchange     = (*Bybit)(nil)
+	_ banexg.OrderEditor      = (*Bybit)(nil)
+	_ banexg.PositionFetcher  = (*Bybit)(nil)
+	_ banexg.IncomeFetcher    = (*Bybit)(nil)
+	_ banexg.PositionWatcher  = (*Bybit)(nil)
+	_ banexg.LeverageManager  = (*Bybit)(nil)
+	_ banexg.FundingFetcher   = (*Bybit)(nil)
+	_ banexg.MarkPriceWatcher = (*Bybit)(nil)
+)
 var _ banexg.GreeksFetcher = (*Bybit)(nil)
 
 var (

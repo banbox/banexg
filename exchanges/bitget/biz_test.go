@@ -122,7 +122,9 @@ func TestHasCapabilities(t *testing.T) {
 			t.Fatalf("capability %s missing", key)
 		}
 	}
-	var _ banexg.BanExchange = exg
+	var _ banexg.SpotExchange = exg
+	var _ banexg.PositionFetcher = exg
+	var _ banexg.FundingFetcher = exg
 	var _ banexg.MarginModeSetter = exg
 }
 

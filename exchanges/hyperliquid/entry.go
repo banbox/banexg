@@ -55,7 +55,16 @@ func New(options map[string]interface{}) (*Hyperliquid, *errs.Error) {
 	return exg, err
 }
 
-var _ banexg.BanExchange = (*Hyperliquid)(nil)
+var (
+	_ banexg.SpotExchange     = (*Hyperliquid)(nil)
+	_ banexg.OrderEditor      = (*Hyperliquid)(nil)
+	_ banexg.PositionFetcher  = (*Hyperliquid)(nil)
+	_ banexg.IncomeFetcher    = (*Hyperliquid)(nil)
+	_ banexg.PositionWatcher  = (*Hyperliquid)(nil)
+	_ banexg.LeverageManager  = (*Hyperliquid)(nil)
+	_ banexg.FundingFetcher   = (*Hyperliquid)(nil)
+	_ banexg.MarkPriceWatcher = (*Hyperliquid)(nil)
+)
 
 var (
 	_ banexg.AccountConfigWatcher = (*Hyperliquid)(nil)

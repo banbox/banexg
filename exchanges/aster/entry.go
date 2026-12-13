@@ -99,7 +99,16 @@ func (*Aster) FetchFundingRateArchive()        {}
 func (*Aster) FetchDerivativesMetricsArchive() {}
 func (*Aster) FetchDerivativesMetrics()        {}
 
-var _ banexg.BanExchange = (*Aster)(nil)
+var (
+	_ banexg.SpotExchange     = (*Aster)(nil)
+	_ banexg.OrderEditor      = (*Aster)(nil)
+	_ banexg.PositionFetcher  = (*Aster)(nil)
+	_ banexg.IncomeFetcher    = (*Aster)(nil)
+	_ banexg.PositionWatcher  = (*Aster)(nil)
+	_ banexg.LeverageManager  = (*Aster)(nil)
+	_ banexg.FundingFetcher   = (*Aster)(nil)
+	_ banexg.MarkPriceWatcher = (*Aster)(nil)
+)
 
 var (
 	_ banexg.AccountConfigWatcher  = (*Aster)(nil)

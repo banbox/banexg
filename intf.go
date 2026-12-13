@@ -56,7 +56,7 @@ implements it, so a type assertion is a truthful capability check:
 
 	exg, _ := bex.New("binance", nil)            // Venue
 	if f, ok := exg.(banexg.FundingFetcher); ok { ... }
-	ex, err := banexg.As[banexg.BanExchange](exg) // or assert a whole bundle at once
+	tr, err := banexg.As[banexg.TradingVenue](exg) // or assert a whole bundle at once
 
 Capabilities (leaves):
 
@@ -74,7 +74,6 @@ Bundles (compositions for common caller needs):
 	DataSource    = Venue + OHLCVFetcher
 	TradingVenue  = DataSource + TickerFetcher + OrderBookFetcher + BalanceFetcher + OrderFetcher + OrderTrader
 	SpotExchange  = TradingVenue + market data watchers + MyTradeWatcher + BalanceWatcher
-	BanExchange   = SpotExchange + positions + LeverageManager (setter + brackets) + funding  (full crypto derivatives exchange)
 
 Per-market support inside a capability (e.g. funding only on swap markets) is reported
 at runtime by Venue.HasApi.
@@ -83,7 +82,6 @@ at runtime by Venue.HasApi.
 // Venue is what every access point provides; *Exchange implements all of it.
 type Venue interface {
 	Info() *ExgInfo
-	GetExg() *Exchange
 	HasApi(key, market string) bool
 	Call(method string, params map[string]interface{}) (*HttpRes, *errs.Error)
 	SetOnHost(cb func(n string) string)
@@ -101,6 +99,10 @@ type Venue interface {
 type MarketCatalog interface {
 	LoadMarkets(reload bool, params map[string]interface{}) (MarketMap, *errs.Error)
 	GetCurMarkets() MarketMap
+	// AllMarkets returns the loaded markets of every market type. The map belongs to the venue: read-only.
+	AllMarkets() MarketMap
+	// CurrencyByCode returns the loaded currency of a unified code, nil when unknown.
+	CurrencyByCode(code string) *Currency
 	GetMarket(symbol string) (*Market, *errs.Error)
 	/*
 		Map the original variety ID of the exchange to a standard symbol, where year is the year where the K-line data is located
@@ -300,18 +302,6 @@ type SpotExchange interface {
 	BalanceWatcher
 }
 
-// BanExchange is a full crypto derivatives exchange.
-type BanExchange interface {
-	SpotExchange
-	OrderEditor
-	PositionFetcher
-	IncomeFetcher
-	PositionWatcher
-	LeverageManager
-	FundingFetcher
-	MarkPriceWatcher
-}
-
 // As asserts that a venue has capability (or bundle) T, with a descriptive error otherwise.
 func As[T any](v Venue) (T, *errs.Error) {
 	res, ok := v.(T)
@@ -334,6 +324,37 @@ type WsConn interface {
 	IsOK() bool
 	GetID() int
 	SetID(id int)
+}
+
+// AccountDownloadCapability keeps asynchronous account export (statement/ledger files) in the adapter that owns the
+// endpoint. source is a normalized export name interpreted by the adapter; callers must type-assert.
+type AccountDownloadCapability interface {
+	StartAccountDownload(source, account string, startMS, endMS, timestamp int64) (*HttpRes, *errs.Error)
+	GetAccountDownload(source, account, downloadID string, timestamp int64) (*HttpRes, *errs.Error)
+}
+
+// ArchiveURLCapability keeps the construction of public archive file URLs (bulk historical data) in the adapter that
+// owns the archive format. market is a market type, dataType the archive data kind, rawSymbol the venue's own
+// instrument id and date the archive period.
+type ArchiveURLCapability interface {
+	BuildArchiveURL(market, dataType, rawSymbol, date string) (string, *errs.Error)
+}
+
+// MarketVersion is the market info (tick, lot, minimum order, fees, leverage, ...) a venue published for a symbol,
+// effective from FromMS on.
+type MarketVersion struct {
+	FromMS int64
+	Market *Market
+}
+
+// MarketHistoryProvider is the optional capability of a venue that can tell what its market info looked like in the
+// past, the dated rule history a backtest needs (the minimum order value of 2022, the tick of 2020, ...). Exchange
+// APIs mostly publish the present table only; an adapter backed by a source with history (a vendor's reference
+// data, a changelog feed) implements it.
+type MarketHistoryProvider interface {
+	// FetchMarketHistory returns, per symbol (nil symbols = every symbol of the venue), the market info versions
+	// effective at or after sinceMS (0 = all of them), ascending by FromMS. A symbol without history is absent.
+	FetchMarketHistory(symbols []string, sinceMS int64, params map[string]interface{}) (map[string][]MarketVersion, *errs.Error)
 }
 
 // MyTradesFetcher is an optional adapter capability: query the account's historical
@@ -369,7 +390,7 @@ type MarginModeSetter interface {
 // Callers must type-assert; centralized exchanges do not implement it.
 // Credentials map to a wallet: ApiKey = account (master) wallet address, Secret = the
 // private key that signs requests (usually an approved API/agent wallet). Trading and
-// market data go through the regular BanExchange methods; this interface only covers the
+// market data go through the regular capability methods (OrderTrader, OHLCVFetcher ...); this interface only covers the
 // operations that exist because funds are custodied by a smart contract or L1.
 type OnchainExchange interface {
 	// WalletAddress returns the signer wallet address derived from the secret key.

@@ -8,7 +8,10 @@
 |---|---|
 | `github.com/banbox/banexg/{binance,okx,bybit,bitget,gate,hyperliquid,china}` | `github.com/banbox/banexg/exchanges/{name}` |
 | 包内 `NewExchange(opts)` | `New(opts)`（返回具体类型） |
-| `bex.New` 返回 `BanExchange` | 返回 `banexg.Venue`；用 `bex.NewAs[banexg.BanExchange](name, opts)`、`banexg.As[T](v)` 或类型断言 |
+| `bex.New` 返回 `BanExchange` | 返回 `banexg.Venue`；用 `bex.NewAs[banexg.TradingVenue](name, opts)`、`banexg.As[T](v)` 或类型断言 |
+| `banexg.BanExchange` 全接口 | 删除；按需断言叶子能力（`OrderTrader`、`PositionFetcher`、`FundingFetcher`、`LeverageManager` ...）或 `SpotExchange` 组合 |
+| `Venue.GetExg()` | 从 `Venue` 删除（`*Exchange` 基类仍有此方法，仅供适配器与本模块使用）；市场与币种目录用 `Venue.AllMarkets()`、`Venue.CurrencyByCode(code)` |
+| banbot 内的 `AccountDownloadCapability`、`ArchiveURLCapability`、`MarketHistoryProvider`/`MarketVersion` | 迁入 `intf.go`，属于 banexg 的可选能力 |
 | `bex.WrapNew` | 删除；查询用 `bex.Supports[T](name)`、`bex.Find[T](assets...)` |
 | `banexg/adapter` 目录（只有测试） | 删除 |
 

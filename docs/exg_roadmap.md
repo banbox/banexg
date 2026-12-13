@@ -27,9 +27,9 @@ binance、okx、bybit、bitget、gate、hyperliquid、china（国内期货本地
 | 2 | backpack | DEX/CEX | done | 现货+USDC 永续；无改单、无逐品种杠杆（交易所没有）；私有接口未对真实账户验证 |
 | 3 | paradex | DEX | done | 永续；Stark 签名在共享包 `onchain/stark/`（与 paradex-py/starknet-py 向量逐字节一致）；公共 WS 为 SBE 二进制帧，实盘解码通过；无杠杆/保证金设置；测试网实测（2026-12-08）：onboarding、JWT 鉴权与续期、私有 WS 鉴权/订阅、错误映射、测试网 SBE 行情通过；下单/撤单/成交/持仓推送未验证——新账户要首笔入金才部署合约（NOT_ONBOARDED），测试网自动发币未到账，需人工（见 `exchanges/paradex/readme.md`） |
 | 3 | extended | DEX | done | 永续；复用 `onchain/stark/`（新增 Poseidon）；订单请求体与官方 SDK 生成的逐字节一致；费率与随机数范围已于 2026-12-08 对照官方文档：永续 taker 基础档 0.035%（原 0.025% 已修正）、maker 0，下单的最高可接受费率 0.0005 与 nonce 范围 [1, 2^31] 取文档值（SDK 为 0.00055 与 [0, 2^32)）；无杠杆设置/资金流水/K线推送；私有接口未验证 |
-| 3 | grvt | DEX | done | 永续；订单签名与官方 pysdk 向量一致；无改单/触发单/杠杆/资金流水，不满足 BanExchange；测试网公共端点与公共 WS 已实测；私有端点未验证：所给密钥测试网登录返回 401 Invalid Credentials（待所有者核对密钥环境）；默认费率为估计值 |
+| 3 | grvt | DEX | done | 永续；订单签名与官方 pysdk 向量一致；无改单/触发单/杠杆/资金流水，不具备完整衍生品能力集；测试网公共端点与公共 WS 已实测；私有端点未验证：所给密钥测试网登录返回 401 Invalid Credentials（待所有者核对密钥环境）；默认费率为估计值 |
 | 3 | edgex | DEX | done | 永续（V2：HMAC + EIP-712，非 Stark）；签名与官方 Go/Python SDK 向量一致；无触发单/杠杆设置/余额推送；真实下单与私有流未验证；限速为保守估计 |
-| 3 | pacifica | DEX | done | 永续，BanExchange 全能力；签名与官方 SDK 生成的 10 组向量一致；私有/交易端点与私有 WS 未实盘验证 |
+| 3 | pacifica | DEX | done | 永续，衍生品全能力；签名与官方 SDK 生成的 10 组向量一致；私有/交易端点与私有 WS 未实盘验证 |
 | 3 | dydx | DEX | done | v4：Indexer 行情/账户 + 手写 protobuf 的 Cosmos 下单撤单（无 cosmos-sdk）；交易字节与官方 v4-client-py-v2 向量一致；测试网已真实广播：签名/序列号/CheckTx 错误码（下单、撤单、短期单、长期单）验证通过；**有资金的路径（余额、成交、持仓、私有 WS 推送、真实撮合）未验证**：测试网水龙头 USDC 请求返回 202 但 35 分钟未到账，每地址/IP 每日仅 2 次，需次日重跑 `DYDX_TEST_MNEMONIC=... go test ./exchanges/dydx -run TestLivePrivate -v`；无条件单/改单/杠杆 |
 | 4 | upbit、bitfinex、whitebit、bitunix、deepcoin、phemex、woox、bitstamp | CEX | todo | 开工前逐个复核存续与 API 状态 |
 
