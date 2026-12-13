@@ -349,6 +349,7 @@ func (e *Saxo) parseDetails(d *Details, ex *ExchangeInfo, taken banexg.MarketMap
 		return nil
 	}
 	m.BaseID = m.Base
+	m.SetName(banexg.LangEn, d.Description)
 	m.Precision, m.Limits = precisionOf(d, e.fractional())
 	m.Ticks = ticksOf(d.TickSizeScheme)
 	return m

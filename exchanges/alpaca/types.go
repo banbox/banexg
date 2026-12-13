@@ -17,6 +17,7 @@ type Alpaca struct {
 // Asset is an item of GET /v2/assets.
 type Asset struct {
 	Symbol       string    `json:"symbol"`
+	Name         string    `json:"name"`
 	Exchange     string    `json:"exchange"`
 	Status       string    `json:"status"`
 	Tradable     bool      `json:"tradable"`

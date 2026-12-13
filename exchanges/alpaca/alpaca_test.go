@@ -40,6 +40,9 @@ var ok = banexgtest.OK
 
 func TestMarketParsing(t *testing.T) {
 	exg, reqs := stubServer(t, nil)
+	if m, err := exg.GetMarket("AAPL.US"); err != nil || m.NameIn(banexg.LangEn) != "Apple Inc. Common Stock" {
+		t.Fatalf("AAPL.US name: %v %v", err, m)
+	}
 	if q := (*reqs)[0].Query; !strings.Contains(q, "asset_class=us_equity") || !strings.Contains(q, "status=active") {
 		t.Fatalf("assets query: %s", q)
 	}

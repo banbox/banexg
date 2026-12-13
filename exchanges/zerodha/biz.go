@@ -153,6 +153,7 @@ func buildMarket(it *instrument) *banexg.Market {
 		m.Type, m.Spot, m.Asset = banexg.MarketSpot, true, banexg.AssetStock
 		m.Limits.Amount.Min = lot // some series (SME, bonds) trade in lots of more than one share; amounts stay shares
 		m.Stock = &banexg.StockSpec{LotSize: lot}
+		m.SetName(banexg.LangEn, it.Name)
 		if it.Segment == "INDICES" {
 			m.Asset, m.Active = banexg.AssetIndex, false // quotes and candles only
 		}

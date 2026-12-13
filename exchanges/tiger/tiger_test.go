@@ -136,6 +136,9 @@ func TestMarketParsing(t *testing.T) {
 		!aapl.Active || aapl.TimeZone != "America/New_York" || aapl.Sessions[0].Start != 570 || aapl.Sessions[0].End != 960 {
 		t.Fatalf("aapl: %+v", aapl)
 	}
+	if aapl.NameIn(banexg.LangEn) != "Apple Inc." || len(aapl.Names) != 1 {
+		t.Fatalf("aapl names: %v", aapl.Names)
+	}
 	dji, err := exg.GetMarket(".DJI.US")
 	if err != nil || dji.Asset != banexg.AssetIndex || dji.Active || dji.ExgReal != "" || dji.CalendarMIC() != "XNYS" {
 		t.Fatalf("index: %v %+v", err, dji)

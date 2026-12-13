@@ -155,7 +155,8 @@ func buildMarket(code, isin, board, name, group string, lot, basePx float64, sta
 		ID: code, Symbol: stdSymbol(code, board), Base: code, Quote: krwCode, Settle: krwCode, BaseID: code,
 		QuoteID: krwCode, SettleID: krwCode, Type: banexg.MarketSpot, Asset: asset, Spot: true,
 		Active: status != banexg.StatusSuspended, Status: status, FeeSide: "quote",
-		Info: banexg.InfoOf(map[string]interface{}{"name": name, "board": board, "group": group, "basePrice": basePx}),
+		Names: banexg.NamesOf(banexg.LangKo, name),
+		Info:  banexg.InfoOf(map[string]interface{}{"name": name, "board": board, "group": group, "basePrice": basePx}),
 		Precision: &banexg.Precision{
 			Price: 1, ModePrice: banexg.PrecModeTickSize, Amount: 1, ModeAmount: banexg.PrecModeTickSize, // shares; the trading unit of the master file is Stock.LotSize
 		},

@@ -81,6 +81,7 @@ func parseListing(l *listing, code string, sessions []banexg.SessionSpec) *banex
 		Limits: banexg.MarketLimits{Amount: banexg.LimitRange{Min: 1},
 			Market: banexg.LimitRange{}},
 	}
+	m.SetName(banexg.LangEn, l.Name)
 	if ex, ok := byCode[code]; ok {
 		m.ExgReal, m.TimeZone = ex.MIC, ex.TimeZone
 		if code == "US" { // one suffix, many MICs: unknown venues stay empty

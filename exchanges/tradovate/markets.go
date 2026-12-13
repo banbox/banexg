@@ -142,6 +142,7 @@ func buildMarket(c *Contract, mat *Maturity, p *Product, x Exchange, ccy string)
 		Active:       active,
 		ContractSize: p.ValuePerPoint,
 		Underlying:   p.Name,
+		Names:        banexg.NamesOf(banexg.LangEn, p.Description),
 		Product:      p.Name, // the exchange's product code
 		Expiry:       expiry,
 		TimeZone:     banexg.FutureExchangeOf(mic).TimeZone,

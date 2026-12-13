@@ -87,17 +87,61 @@ type Market struct {
 	Product string `json:"product,omitempty"`
 	// Calendar names the exchange calendar (holidays) the instrument follows when that is not its listing exchange:
 	// an ISO 10383 MIC (a CSI index follows XSHG). Empty: the listing exchange (ListingMIC), or unknown when that is empty too.
-	Calendar   string       `json:"calendar,omitempty"`
-	Rules      *TradeRules  `json:"rules,omitempty"`      // trading rules, nil = the adapter reports none (see market_rules.go)
-	FeeSpec    *FeeSpec     `json:"feeSpec,omitempty"`    // structured fee schedule, nil = only Maker/Taker (zero = unknown)
-	MarginSpec *MarginSpec  `json:"marginSpec,omitempty"` // margin requirement detail, nil = only MarginRate/Limits.Leverage
-	Precision  *Precision   `json:"precision"`
-	Limits     MarketLimits `json:"limits"`
-	Created    int64        `json:"created"`
-	FeeSide    string       `json:"feeSide"` // get/give/base/quote/other
-	Info       *Info        `json:"info"`
-	Ext        any          `json:"-"` // adapter private typed data (shared with the market cache, not serialized)
+	Calendar string `json:"calendar,omitempty"`
+	// Names are the display names of the instrument by language tag (LangZh, LangEn, LangZhHK, ...): the name the
+	// venue's own API reports, in the language it reports it. Empty (nil): the venue reports none (crypto markets are
+	// identified by Base). Fill it with SetName, read it with NameIn.
+	Names      map[string]string `json:"names,omitempty"`
+	Rules      *TradeRules       `json:"rules,omitempty"`      // trading rules, nil = the adapter reports none (see market_rules.go)
+	FeeSpec    *FeeSpec          `json:"feeSpec,omitempty"`    // structured fee schedule, nil = only Maker/Taker (zero = unknown)
+	MarginSpec *MarginSpec       `json:"marginSpec,omitempty"` // margin requirement detail, nil = only MarginRate/Limits.Leverage
+	Precision  *Precision        `json:"precision"`
+	Limits     MarketLimits      `json:"limits"`
+	Created    int64             `json:"created"`
+	FeeSide    string            `json:"feeSide"` // get/give/base/quote/other
+	Info       *Info             `json:"info"`
+	Ext        any               `json:"-"` // adapter private typed data (shared with the market cache, not serialized)
 	Fee        interface{}
+}
+
+// Language tags of Market.Names.
+const (
+	LangZh   = "zh"    // Simplified Chinese
+	LangEn   = "en"    // English
+	LangZhHK = "zh-HK" // Traditional Chinese (Hong Kong)
+	LangKo   = "ko"    // Korean
+)
+
+// NamesOf builds Market.Names from (lang, name) pairs for struct literals; pairs with a blank part are dropped and
+// nil is returned when nothing is left.
+func NamesOf(pairs ...string) map[string]string {
+	var m Market
+	for i := 0; i+1 < len(pairs); i += 2 {
+		m.SetName(pairs[i], pairs[i+1])
+	}
+	return m.Names
+}
+
+// SetName records the display name of m in lang. A blank name or language is ignored, so adapters can pass optional
+// API fields unchecked.
+func (m *Market) SetName(lang, name string) {
+	lang, name = strings.TrimSpace(lang), strings.TrimSpace(name)
+	if m == nil || lang == "" || name == "" {
+		return
+	}
+	if m.Names == nil {
+		m.Names = make(map[string]string, 2)
+	}
+	m.Names[lang] = name
+}
+
+// NameIn is the display name of m in lang, "" when the venue reports none in that language (there is no fallback to
+// another language).
+func (m *Market) NameIn(lang string) string {
+	if m == nil {
+		return ""
+	}
+	return m.Names[lang]
 }
 
 // SymbolOrEmpty is the symbol of m, "" for nil (e.g. an unknown id of MarketByID).

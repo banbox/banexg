@@ -175,6 +175,7 @@ func overlay(m *banexg.Market, c *contract) *banexg.Market {
 		}
 		x.tqID = c.InstrumentID
 		info["name"], info["product_id"] = c.InsName, c.ProductID
+		mk.SetName(banexg.LangZh, c.InsName)
 		info["margin"], info["commission"], info["position_limit"] = c.Margin, c.Commission, c.PositionLimit
 		if c.UnderlyingSym != "" {
 			info["underlying_symbol"] = c.UnderlyingSym

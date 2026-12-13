@@ -68,6 +68,7 @@ func makeFetchMarkets(e *Tiger) banexg.FuncFetchMarkets {
 			for _, r := range *rows {
 				if r.Symbol != "" {
 					m := newMarket(mkt, r.Symbol, r.Name)
+					m.SetName(e.nameLang(), r.Name)
 					result[m.Symbol] = m
 				}
 			}
@@ -107,6 +108,7 @@ func (e *Tiger) loadContracts(symbols []string, result banexg.MarketMap) *errs.E
 					c.Market = mkt
 				}
 				m := parseContract(c)
+				m.SetName(e.nameLang(), c.Name)
 				result[m.Symbol] = m
 			}
 		}
@@ -141,6 +143,18 @@ func decodeContracts(raw json.RawMessage) ([]Contract, *errs.Error) {
 			return []Contract{one}, nil
 		}
 		return nil, nil
+	}
+}
+
+// nameLang is the language tag of the names the venue returns: the lang option of requests (en_US, zh_CN, zh_TW).
+func (e *Tiger) nameLang() string {
+	switch lang := utils.GetMapVal(e.Options, OptLang, defLang); strings.ToLower(lang) {
+	case "en_us":
+		return banexg.LangEn
+	case "zh_cn":
+		return banexg.LangZh
+	default:
+		return strings.ReplaceAll(lang, "_", "-")
 	}
 }
 

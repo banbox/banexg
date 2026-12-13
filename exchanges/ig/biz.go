@@ -306,6 +306,7 @@ func parseMarket(d *MarketDetail) *banexg.Market {
 	}
 	return &banexg.Market{
 		MarginSpec:   margin,
+		Names:        banexg.NamesOf(banexg.LangEn, in.Name),
 		ID:           in.Epic,
 		Symbol:       symbol,
 		Base:         base,

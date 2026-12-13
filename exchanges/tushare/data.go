@@ -93,7 +93,7 @@ const (
 	divFields       = "ts_code,end_date,ann_date,div_proc,stk_div,stk_bo_rate,stk_co_rate,cash_div,cash_div_tax,record_date,ex_date,pay_date,imp_ann_date"
 	basicField      = "ts_code,trade_date,close,turnover_rate,turnover_rate_f,volume_ratio,pe,pe_ttm,pb,ps,ps_ttm,dv_ratio,dv_ttm," +
 		"total_share,float_share,free_share,total_mv,circ_mv,limit_status"
-	stockFields = "ts_code,symbol,name,area,industry,market,exchange,curr_type,list_status,list_date,delist_date,is_hs"
+	stockFields = "ts_code,symbol,name,enname,area,industry,market,exchange,curr_type,list_status,list_date,delist_date,is_hs"
 	fundFields  = "ts_code,name,management,fund_type,found_date,list_date,delist_date,status,type,market,benchmark,invest_type"
 	indexFields = "ts_code,name,fullname,market,publisher,category,base_date,base_point,list_date,exp_date"
 
