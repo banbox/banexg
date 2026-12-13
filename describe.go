@@ -40,7 +40,7 @@ var capabilityTypes = []reflect.Type{
 	capType[SwapRateFetcher](), capType[BondInfoFetcher](), capType[YieldCurveFetcher](), capType[OHLCVArchiveFetcher](),
 	capType[PriceOHLCVArchiveFetcher](), capType[FundingRateArchiveFetcher](), capType[DerivativesMetricsFetcher](),
 	capType[DerivativesMetricsArchiveFetcher](), capType[ClientOrderCapability](), capType[OnchainExchange](), capType[AccountDownloadCapability](),
-	capType[ArchiveURLCapability](), capType[MarketHistoryProvider](),
+	capType[ArchiveURLCapability](), capType[MarketHistoryProvider](), capType[MarketSetter](),
 }
 
 func capType[T any]() reflect.Type { return reflect.TypeFor[T]() }

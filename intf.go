@@ -326,6 +326,12 @@ type WsConn interface {
 	SetID(id int)
 }
 
+// MarketSetter is an optional capability of venues whose loaded market table can be replaced by a caller (the
+// historical snapshot of a backtest). markets is adopted and indexed by the venue; every *Exchange has it.
+type MarketSetter interface {
+	SetMarkets(markets MarketMap)
+}
+
 // AccountDownloadCapability keeps asynchronous account export (statement/ledger files) in the adapter that owns the
 // endpoint. source is a normalized export name interpreted by the adapter; callers must type-assert.
 type AccountDownloadCapability interface {

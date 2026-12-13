@@ -112,3 +112,20 @@ func TestLoadMarketsSkipsCurrenciesWithoutCreds(t *testing.T) {
 		t.Fatalf("other currency errors must surface: %v", err)
 	}
 }
+
+func TestCatalogueAccessors(t *testing.T) {
+	exg := &Exchange{ExgInfo: &ExgInfo{ID: "x"}, MarketStore: MarketStore{CurrenciesByCode: CurrencyMap{"USDT": {Code: "USDT"}}}}
+	var v Venue = exg
+	if v.CurrencyByCode("USDT") == nil || v.CurrencyByCode("BTC") != nil || len(v.AllMarkets()) != 0 {
+		t.Fatal("catalogue accessors disagree with the store")
+	}
+	m := &Market{ID: "BTCUSDT", Symbol: "BTC/USDT", Spot: true}
+	ms, ok := v.(MarketSetter)
+	if !ok {
+		t.Fatal("Exchange must be a MarketSetter")
+	}
+	ms.SetMarkets(MarketMap{m.Symbol: m})
+	if v.AllMarkets()[m.Symbol] != m || len(exg.MarketsById["BTCUSDT"]) != 1 || len(exg.Symbols) != 1 {
+		t.Fatal("SetMarkets did not install and index the table")
+	}
+}
