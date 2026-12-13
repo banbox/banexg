@@ -62,6 +62,9 @@ func main() {
 }
 ```
 
+### Capabilities
+Every venue is a `banexg.Venue` (identity, market and currency catalogue `AllMarkets`/`CurrencyByCode`, precision and fees, record/replay). Everything else is a small optional interface that an adapter implements only when it really can (`OrderTrader`, `PositionFetcher`, `FundingFetcher`, `OrderBookWatcher`, `AccountDownloadCapability`, `ArchiveURLCapability`, `MarketHistoryProvider` ...); there is no all-in-one interface. Assert what you need: `f, ok := v.(banexg.FundingFetcher)`, `banexg.As[T](v)` or `bex.NewAs[T](name, opts)`. `banexg.LastPrices(v, symbols, params)` uses the venue's `LastPriceFetcher` and falls back to its tickers.
+
 ### Place an order
 ```go
 exg, err := bex.NewAs[banexg.TradingVenue]("binance", map[string]interface{}{

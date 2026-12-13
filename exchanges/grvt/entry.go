@@ -108,7 +108,7 @@ func (e *Grvt) chainID() int {
 func (e *Grvt) wallet(secret string) (*onchain.Wallet, *errs.Error) { return e.wallets.Of(secret) }
 
 // Capability assertions: GRVT has no balance stream, mark price stream or leverage query, so it is
-// not a banexg.BanExchange; every optional interface below is implemented.
+// not a full derivatives exchange; every optional interface below is implemented.
 var (
 	_ banexg.Venue            = (*Grvt)(nil)
 	_ banexg.TradingVenue     = (*Grvt)(nil)

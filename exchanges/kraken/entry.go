@@ -144,7 +144,7 @@ func New(options map[string]interface{}) (*Kraken, *errs.Error) {
 }
 
 // Kraken is a SpotExchange; with the futures market it also has these optional capabilities. It lacks
-// IncomeFetcher (the futures account log is not implemented) to be a banexg.BanExchange.
+// IncomeFetcher (the futures account log is not implemented) to be a full derivatives exchange.
 var (
 	_ banexg.SpotExchange     = (*Kraken)(nil)
 	_ banexg.OrderEditor      = (*Kraken)(nil)

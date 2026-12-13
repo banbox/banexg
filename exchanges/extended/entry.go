@@ -98,7 +98,7 @@ func (e *Extended) Init() *errs.Error {
 }
 
 // Capability assertions. Leverage management, the income ledger and candle streams are not implemented, so the
-// adapter is a TradingVenue with the optional interfaces below rather than a banexg.BanExchange.
+// adapter is a TradingVenue with the optional interfaces below rather than a full derivatives exchange.
 var (
 	_ banexg.Venue            = (*Extended)(nil)
 	_ banexg.TradingVenue     = (*Extended)(nil)

@@ -144,7 +144,7 @@ func New(options map[string]interface{}) (*MEXC, *errs.Error) {
 }
 
 // Spot plus the contract capabilities that are implemented (leverage brackets and income history are missing for
-// banexg.BanExchange).
+// full derivatives exchange).
 var (
 	_ banexg.SpotExchange     = (*MEXC)(nil)
 	_ banexg.OrderEditor      = (*MEXC)(nil)

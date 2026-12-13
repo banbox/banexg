@@ -97,7 +97,7 @@ func (e *Paradex) Init() *errs.Error {
 }
 
 // Capability assertions: no balance stream, mark price stream or leverage manager is implemented, so the
-// adapter is a TradingVenue with the optional interfaces below rather than a banexg.BanExchange.
+// adapter is a TradingVenue with the optional interfaces below rather than a full derivatives exchange.
 var (
 	_ banexg.Venue            = (*Paradex)(nil)
 	_ banexg.TradingVenue     = (*Paradex)(nil)

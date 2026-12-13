@@ -39,14 +39,15 @@ var capabilityTypes = []reflect.Type{
 	capType[FundamentalsFetcher](), capType[ConstituentFetcher](), capType[ContractChainFetcher](), capType[SettlementFetcher](),
 	capType[SwapRateFetcher](), capType[BondInfoFetcher](), capType[YieldCurveFetcher](), capType[OHLCVArchiveFetcher](),
 	capType[PriceOHLCVArchiveFetcher](), capType[FundingRateArchiveFetcher](), capType[DerivativesMetricsFetcher](),
-	capType[DerivativesMetricsArchiveFetcher](), capType[ClientOrderCapability](), capType[OnchainExchange](),
+	capType[DerivativesMetricsArchiveFetcher](), capType[ClientOrderCapability](), capType[OnchainExchange](), capType[AccountDownloadCapability](),
+	capType[ArchiveURLCapability](), capType[MarketHistoryProvider](), capType[MarketSetter](),
 }
 
 func capType[T any]() reflect.Type { return reflect.TypeFor[T]() }
 
 // Describe reports the capabilities, credentials and venue-specific controls of v.
 func Describe(v Venue) *Description {
-	e := v.GetExg()
+	e := v.(interface{ GetExg() *Exchange }).GetExg()
 	res := &Description{ID: e.ID, Name: e.Name, VenueSpec: e.Spec, TimeFrames: slices.Sorted(maps.Keys(e.TimeFrames))}
 	t := reflect.TypeOf(v)
 	for _, c := range capabilityTypes {

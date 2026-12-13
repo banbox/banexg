@@ -2,7 +2,7 @@
 
 BanExg 是一个用Go语言开发的多市场统一SDK类库，为加密货币、股票、外汇、期货、债券提供统一的API接口。已注册的场所见 `bex/entrys.go`，进度、各场所的验证状态与待办见 `docs/exg_roadmap.md`；新增场所必须按 `docs/exg_workflow.md` 的固定流程执行。项目描述见 `docs/contribute.md`，破坏性变更见 `docs/upgrading.md`。
 
-接口是一片"森林"（`intf.go`、`asset_*.go`）：根接口 `Venue` 所有场所都实现；能力拆成小接口（如 `OHLCVFetcher`、`OrderTrader`、`CalendarProvider`、`ContractChainFetcher`、`GreeksFetcher`），再组合成 `DataSource` ⊂ `TradingVenue` ⊂ `SpotExchange` ⊂ `BanExchange`。适配器只实现自己真正支持的方法，不写返回 NotSupport 的桩；调用方用类型断言、`banexg.As[T]` 或 `bex.NewAs[T]` 获取能力。
+接口是一片"森林"（`intf.go`、`asset_*.go`）：根接口 `Venue` 所有场所都实现；能力拆成小接口（如 `OHLCVFetcher`、`OrderTrader`、`CalendarProvider`、`ContractChainFetcher`、`GreeksFetcher`），再组合成 `DataSource` ⊂ `TradingVenue` ⊂ `SpotExchange`（没有更大的全能接口，衍生品能力 `PositionFetcher`、`OrderEditor`、`LeverageManager`、`FundingFetcher` 等各自断言）。市场与币种目录（`AllMarkets`、`CurrencyByCode`）属于 `Venue`。适配器只实现自己真正支持的方法，不写返回 NotSupport 的桩；调用方用类型断言、`banexg.As[T]` 或 `bex.NewAs[T]` 获取能力。
 
 ## 一、文件组织
 

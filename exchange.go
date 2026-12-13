@@ -179,8 +179,22 @@ func (e *Exchange) SetNetDisable(v bool) {
 	e.NetDisable = v
 }
 
+// GetExg returns the base struct itself; adapters embed it. It is not part of Venue: callers outside this module
+// use the catalogue and capability interfaces instead.
 func (e *Exchange) GetExg() *Exchange {
 	return e
+}
+
+func (e *Exchange) AllMarkets() MarketMap {
+	e.MarketsLock.Lock()
+	defer e.MarketsLock.Unlock()
+	return e.Markets
+}
+
+func (e *Exchange) CurrencyByCode(code string) *Currency {
+	e.CurrByCodeLock.Lock()
+	defer e.CurrByCodeLock.Unlock()
+	return e.CurrenciesByCode[code]
 }
 
 func (e *Exchange) Close() *errs.Error {

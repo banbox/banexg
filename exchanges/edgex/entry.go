@@ -129,7 +129,7 @@ func (e *Edgex) wallet(accName string) (*onchain.Wallet, *errs.Error) {
 }
 
 // Capability assertions: no balance stream, mark price stream or leverage manager is implemented, so the
-// adapter is a TradingVenue with the optional interfaces below rather than a banexg.BanExchange.
+// adapter is a TradingVenue with the optional interfaces below rather than a full derivatives exchange.
 var (
 	_ banexg.Venue            = (*Edgex)(nil)
 	_ banexg.TradingVenue     = (*Edgex)(nil)

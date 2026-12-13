@@ -202,6 +202,12 @@ func (e *Exchange) setMarkets(markets MarketMap) {
 	e.MarketsLock.Unlock()
 }
 
+// SetMarkets replaces the loaded market table and rebuilds its indexes (symbols, ids, by-id lookup): a frozen
+// snapshot installed by a caller, e.g. the historical market table of a backtest. markets is adopted, not copied.
+func (e *Exchange) SetMarkets(markets MarketMap) {
+	e.setMarkets(markets)
+}
+
 // GetMarkets returns the current market table. The returned map is an immutable snapshot: reloads and AddMarkets
 // swap in a new map instead of writing to this one, so it is safe to range over without locks. Do not write to it.
 func (e *Exchange) GetMarkets() MarketMap {

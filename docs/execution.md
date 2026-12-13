@@ -1,6 +1,6 @@
 # Optional live execution capabilities
 
-`ExecutionCapability` and `FundingCashCapability` are optional interfaces. They do not add methods to `BanExchange`; existing adapters continue to implement that interface unchanged. Consumers must check capability support before starting shared live execution.
+`ExecutionCapability` and `FundingCashCapability` are optional interfaces. They are not part of `Venue` or any bundle; adapters add them only when they really implement them. Consumers must check capability support before starting shared live execution.
 
 `VerifyExecution(ctx, account, currency)` performs read-only account checks and returns an `ExecutionProof`. The Binance implementation supports linear contracts in one-way position mode. It checks account access, settled currency cash, positions and open orders. Unsupported modes, absent snapshots or unproven completeness fail explicitly. It does not switch account modes or submit orders.
 

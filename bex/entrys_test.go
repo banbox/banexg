@@ -25,7 +25,7 @@ func getExchange(name string, param map[string]interface{}) map[string]interface
 func TestNewExg(t *testing.T) {
 	exgName := "binance"
 	args := getExchange(exgName, nil)
-	exg, err := NewAs[banexg.BanExchange](exgName, args)
+	exg, err := NewAs[banexg.TradingVenue](exgName, args)
 	if err != nil {
 		panic(err)
 	}

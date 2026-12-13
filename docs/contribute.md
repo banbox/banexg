@@ -29,7 +29,7 @@ banexg/
 ## 二、核心类型
 
 ### 2.1 Venue与能力接口
-所有场所实现 `Venue`（信息、市场目录与精度/手续费、原始 `Call`、录制回放、关闭）；其余能力是小接口，组合为 `DataSource` ⊂ `TradingVenue` ⊂ `SpotExchange` ⊂ `BanExchange`。适配器只实现真实支持的方法。调用方：类型断言、`banexg.As[T]`、`bex.NewAs[T]`；按市场类型的例外用 `HasApi`。`bex.Describe(name)` 返回资产类别、能力、凭证字段、周期和场所私有选项/参数。
+所有场所实现 `Venue`（信息、市场目录与精度/手续费、原始 `Call`、录制回放、关闭）；其余能力是小接口，组合为 `DataSource` ⊂ `TradingVenue` ⊂ `SpotExchange`，没有更大的全能接口；衍生品能力（`PositionFetcher`、`OrderEditor`、`LeverageManager`、`FundingFetcher` ...）各自断言。`Venue` 含市场/币种目录（`AllMarkets`、`CurrencyByCode`），不再暴露 `GetExg()`。适配器只实现真实支持的方法。调用方：类型断言、`banexg.As[T]`、`bex.NewAs[T]`；按市场类型的例外用 `HasApi`。`bex.Describe(name)` 返回资产类别、能力、凭证字段、周期和场所私有选项/参数。
 
 可选能力示例：`MyTradesFetcher`、`MarginModeSetter`、`LastPriceFetcher`、`AccountAccessFetcher`、`OnchainExchange`、`ClientOrderCapability`、各 `asset_*.go` 接口。
 
