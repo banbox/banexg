@@ -43,7 +43,7 @@ func (e *Grvt) parseMarket(it *Instrument, info *banexg.Info) *banexg.Market {
 		Symbol: it.Base + "/" + it.Quote + ":" + it.Quote,
 		Base:   it.Base, Quote: it.Quote, Settle: it.Quote, BaseID: it.Base, QuoteID: it.Quote, SettleID: it.Quote,
 		Type: banexg.MarketLinear, Swap: true, Contract: true, Linear: true, ContractSize: 1,
-		Active:  it.Status == "ACTIVE",
+		Active:  it.Status == "ACTIVE" || it.Status == "REDUCE_ONLY",
 		Created: nsMs(it.CreateTime),
 		Taker:   fee.Taker, Maker: fee.Maker, FeeSide: fee.FeeSide,
 		Precision: &banexg.Precision{
@@ -56,6 +56,9 @@ func (e *Grvt) parseMarket(it *Instrument, info *banexg.Info) *banexg.Market {
 			Market: banexg.LimitRange{},
 		},
 		Info: info,
+	}
+	if it.Status == "REDUCE_ONLY" { // positions can still be closed: Active stays true (banexg.StatusCloseOnly)
+		m.Status = banexg.StatusCloseOnly
 	}
 	switch it.AssetClass {
 	case "EQUITY":

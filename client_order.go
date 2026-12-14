@@ -70,3 +70,39 @@ func hashClientOrderNamespace(value string) string {
 	}
 	return string(result)
 }
+
+// ClientIDReuse says what a venue does when a create-order request repeats the client order id of an order it
+// already knows. It is what a caller may assume after CodeExecutionUnknown: the request is never blindly resent,
+// but a venue that rejects or answers idempotently makes a retry of the same id detectable, while a venue that
+// creates a duplicate makes a resend unsafe whatever the id.
+type ClientIDReuse string
+
+const (
+	// ClientIDReuseUnknown: not documented by the venue or not verified for the adapter; treat a resend as unsafe.
+	ClientIDReuseUnknown ClientIDReuse = ""
+	// ClientIDReuseRejected: the venue rejects the repeated id (CodeDuplicateRequest) and creates no second order.
+	ClientIDReuseRejected ClientIDReuse = "rejected"
+	// ClientIDReuseIdempotent: the venue answers with the original order and creates no second order.
+	ClientIDReuseIdempotent ClientIDReuse = "idempotent"
+	// ClientIDReuseDuplicate: the venue accepts the repeated id and creates a second order.
+	ClientIDReuseDuplicate ClientIDReuse = "duplicate"
+	// ClientIDReuseNone: the venue (or the adapter) has no client order id; the order can only be found by its
+	// venue order id, so an unknown outcome cannot be reconciled by id.
+	ClientIDReuseNone ClientIDReuse = "none"
+)
+
+// ClientOrderTraits are the static facts about client order ids that reconciliation after CodeExecutionUnknown
+// depends on.
+type ClientOrderTraits struct {
+	// Reuse is the venue's answer to a repeated client order id.
+	Reuse ClientIDReuse
+	// LookupByClientID reports that FetchOrder can find an order by ParamClientOrderId alone (without the venue id).
+	LookupByClientID bool
+}
+
+// ClientOrderTraitsCapability is the optional capability of adapters that declare ClientOrderTraits. It is a
+// property of the venue, not of an account, so it must not dereference the receiver (it is checked on a typed nil
+// pointer by bex.ClientOrderTraitsOf).
+type ClientOrderTraitsCapability interface {
+	ClientOrderTraits() ClientOrderTraits
+}

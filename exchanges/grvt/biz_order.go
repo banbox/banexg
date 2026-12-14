@@ -175,7 +175,7 @@ func (e *Grvt) CancelOrder(id string, symbol string, params map[string]interface
 	}
 	raw, err := e.request(true, MethodCancelOrder, req)
 	if err != nil {
-		return nil, err
+		return nil, banexg.OrderNotFoundErr(err)
 	}
 	if od, info, derr := utils.DecodeItem[Order](raw); derr == nil && len(od.Legs) > 0 {
 		return e.parseOrder(od, info), nil
@@ -274,7 +274,7 @@ func (e *Grvt) FetchOrder(symbol, id string, params map[string]interface{}) (*ba
 	}
 	raw, err := e.request(true, MethodGetOrder, req)
 	if err != nil {
-		return nil, err
+		return nil, banexg.OrderNotFoundErr(err)
 	}
 	od, info, err := utils.DecodeItem[Order](raw)
 	if err != nil {

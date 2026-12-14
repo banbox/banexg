@@ -1,0 +1,22 @@
+package oanda
+
+import (
+	"testing"
+
+	"github.com/banbox/banexg/banexgtest"
+)
+
+// The recorded instruments are all tradeable: every market is Active after LoadMarkets.
+func TestMarketsActiveStatus(t *testing.T) {
+	exg, _ := newStub(t, nil)
+	markets, err := exg.LoadMarkets(false, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	banexgtest.AssertMarketActive(t, markets)
+	for _, sym := range []string{"EUR/USD", "XAU/USD", "SPX500/USD"} {
+		if m, ok := markets[sym]; !ok || !m.Active {
+			t.Errorf("%s should be Active", sym)
+		}
+	}
+}

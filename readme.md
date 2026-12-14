@@ -200,7 +200,7 @@ Calls return `*errs.Error` (nil on success); branch on `err.Code`. Keep it typed
 
 | Code (`errs.Code...`) | Meaning |
 | --- | --- |
-| `ExecutionUnknown` | a trading request got no confirmation (timeout, network failure, 5xx). **Do not blindly resend**; query orders and positions first. The library does not retry it. |
+| `ExecutionUnknown` | a trading request got no confirmation (timeout, network failure, 5xx). **Do not blindly resend**; reconcile by client order id first (`docs/error_codes.md`). The library does not retry it. |
 | `NotSupport`, `ParamInvalid`, `ParamRequired` | the venue cannot do this, or a bad argument |
 | `CredsRequired`, `Unauthorized`, `NoTrade` | credentials missing or rejected, read-only account |
 | `RateLimit`, `TemporarilyBanned` | slow down |

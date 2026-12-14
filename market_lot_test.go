@@ -101,3 +101,19 @@ func TestHintParamsAreNotSent(t *testing.T) {
 		t.Fatalf("the caller's map must not be changed: %v", params)
 	}
 }
+
+// Active is derived from Status for every adapter: a suspended market is never Active.
+func TestFinishMarketDerivesActive(t *testing.T) {
+	for status, want := range map[string]bool{"": true, StatusCloseOnly: true, StatusRisk: true, StatusSuspended: false, StatusDelisting: true} {
+		m := &Market{Symbol: "X", Active: true, Status: status}
+		finishMarket(m)
+		if m.Active != want {
+			t.Errorf("status %q: Active=%v want %v", status, m.Active, want)
+		}
+	}
+	off := &Market{Symbol: "Y"}
+	finishMarket(off)
+	if off.Active {
+		t.Error("finishMarket must not activate a market")
+	}
+}

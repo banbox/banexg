@@ -51,8 +51,8 @@ func TestLoadMarkets(t *testing.T) {
 	if markets["AAPL/USDT:USDT"].Asset != banexg.AssetStock || markets["XAU/USDT:USDT"].Asset != banexg.AssetCFD || btc.Asset != "" {
 		t.Fatal("asset classes")
 	}
-	if markets["OLD/USDT:USDT"].Active {
-		t.Fatal("reduce only instrument must not be active")
+	if old := markets["OLD/USDT:USDT"]; !old.Active || old.Status != banexg.StatusCloseOnly {
+		t.Fatalf("reduce only instrument is Active with status close_only: %+v", old)
 	}
 	if p, err := exg.PrecPrice(btc, 47000.04); err != nil || p != 47000 {
 		t.Fatalf("PrecPrice %v %v", p, err)
@@ -470,5 +470,19 @@ func TestClientOrderCapability(t *testing.T) {
 	id, ok := banexg.BuildClientOrderID(exg, "ns", 12, "c", true)
 	if n, err := strconv.ParseUint(id, 10, 64); !ok || err != nil || n < 1<<63 {
 		t.Fatalf("client order id %q ok=%v", id, ok)
+	}
+}
+
+// GRVT answers HTTP 404 / code 1004 for an unknown order id: the order endpoints report CodeOrderNotFound.
+func TestMissingOrderIsOrderNotFound(t *testing.T) {
+	exg, s := newStub(t, false)
+	body := `{"code":1004,"message":"Data Not Found","status":404}`
+	s.respond("/full/v1/order", 404, body)
+	s.respond("/full/v1/cancel_order", 404, body)
+	if _, err := exg.FetchOrder("BTC/USDT:USDT", "0x0100000100fa5f6f5f2f8d3d84f4f7b1", nil); err == nil || err.Code != errs.CodeOrderNotFound {
+		t.Fatalf("fetch: %v", err)
+	}
+	if _, err := exg.CancelOrder("0x0100000100fa5f6f5f2f8d3d84f4f7b1", "BTC/USDT:USDT", nil); err == nil || err.Code != errs.CodeOrderNotFound {
+		t.Fatalf("cancel: %v", err)
 	}
 }

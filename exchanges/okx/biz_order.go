@@ -347,7 +347,7 @@ func (e *OKX) FetchOrder(symbol, id string, params map[string]interface{}) (*ban
 		return nil, res.Error
 	}
 	if len(res.Result) == 0 {
-		return nil, errs.NewMsg(errs.CodeDataNotFound, "empty order result")
+		return nil, errs.NewMsg(errs.CodeOrderNotFound, "empty order result")
 	}
 	arr, err := decodeResult[Order](res.Result)
 	if err != nil {
