@@ -28,10 +28,13 @@ func TestMarketsActiveStatus(t *testing.T) {
 	if old == nil || old.Active {
 		t.Errorf("expired option must not be Active: %+v", old)
 	}
-	now := time.Now().UnixMilli()
+	now := fixtureNowMS
 	for sym, m := range markets {
 		if m.Expiry > 0 && m.Active != (m.Expiry > now) {
 			t.Errorf("%s: Active=%v, expiry %s", sym, m.Active, m.ExpiryDatetime)
 		}
 	}
 }
+
+// fixtureNowMS pins "now" of the derivative expiry check to the date of the recorded instrument dump.
+var fixtureNowMS = time.Date(2026, 6, 1, 0, 0, 0, 0, time.UTC).UnixMilli()

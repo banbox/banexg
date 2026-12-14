@@ -86,7 +86,7 @@ func (e *Tradovate) fetchMarkets(marketTypes []string, params map[string]interfa
 				continue
 			}
 			p := byProd[mat.ProductID]
-			if m := buildMarket(c, mat, p, exgByID[p.ExchangeID], curOf[p.CurrencyID]); m != nil {
+			if m := buildMarket(c, mat, p, exgByID[p.ExchangeID], curOf[p.CurrencyID], e.MilliSeconds()); m != nil {
 				res[m.Symbol] = m
 			}
 		}
@@ -109,7 +109,7 @@ func futureSymbol(product string, month int, expiry int64) string {
 
 // buildMarket maps a contract. Amounts are whole contracts, ContractSize is the value of one price point in the
 // settlement currency (valuePerPoint), the price step is the product tick size.
-func buildMarket(c *Contract, mat *Maturity, p *Product, x Exchange, ccy string) *banexg.Market {
+func buildMarket(c *Contract, mat *Maturity, p *Product, x Exchange, ccy string, nowMS int64) *banexg.Market {
 	if p == nil || p.TickSize <= 0 {
 		return nil
 	}
@@ -122,7 +122,7 @@ func buildMarket(c *Contract, mat *Maturity, p *Product, x Exchange, ccy string)
 		mic = banexg.FutureExchangeOf(x.Name).MIC
 	}
 	sym := futureSymbol(p.Name, mat.ExpirationMonth, expiry)
-	active := (p.Status == "ReadyToTrade" || p.Status == "Verified") && (expiry == 0 || expiry > time.Now().UnixMilli())
+	active := (p.Status == "ReadyToTrade" || p.Status == "Verified") && (expiry == 0 || expiry > nowMS)
 	mk := &banexg.Market{
 		ID:           c.Name,
 		LowercaseID:  strings.ToLower(c.Name),

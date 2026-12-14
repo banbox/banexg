@@ -100,6 +100,7 @@ func TestErrorMapping(t *testing.T) {
 func TestMarkets(t *testing.T) {
 	f := newFake(t)
 	exg := newExg(t, f, nil)
+	exg.Clock = fixtureClock
 	mkts, err := exg.LoadMarkets(false, nil)
 	if err != nil {
 		t.Fatal(err)
