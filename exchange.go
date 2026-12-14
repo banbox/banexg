@@ -130,6 +130,9 @@ func (e *Exchange) SetOnWsChan(cb FuncOnWsChan) {
 }
 
 func (e *Exchange) MilliSeconds() int64 {
+	if e.Clock != nil {
+		return e.Clock()
+	}
 	if e.WsDecoder != nil {
 		return e.WsReplayTo
 	}

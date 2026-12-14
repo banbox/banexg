@@ -132,10 +132,11 @@ type WsHub struct {
 	WsChanRefs map[string]map[string]struct{} // accName@url+msgHash: symbols use this chan
 	WsChecking bool
 
-	WsCache      []*WsLog // websocket cache logs waiting for replay/dump
-	WsNextMS     int64    // timestamp of next replay log
-	WsReplayTo   int64    // timestamp of latest replay log
-	WsFile       *os.File // file to replay/dump
+	WsCache      []*WsLog     // websocket cache logs waiting for replay/dump
+	WsNextMS     int64        // timestamp of next replay log
+	WsReplayTo   int64        // timestamp of latest replay log
+	Clock        func() int64 // optional clock override (ms) of MilliSeconds: lets tests pin "now" for expiry/active derivations
+	WsFile       *os.File     // file to replay/dump
 	WsWriter     *gzip.Writer
 	WsEncoder    *gob.Encoder
 	WsReader     *gzip.Reader

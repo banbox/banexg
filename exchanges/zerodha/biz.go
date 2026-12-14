@@ -59,7 +59,7 @@ func makeFetchMarkets(e *Zerodha) banexg.FuncFetchMarkets {
 				return nil, err
 			}
 			for _, it := range items {
-				if m := buildMarket(it); m != nil && want[m.Type] {
+				if m := buildMarket(it, e.MilliSeconds()); m != nil && want[m.Type] {
 					result[m.Symbol] = m
 				}
 			}
@@ -119,7 +119,7 @@ func parseInstruments(text string) ([]*instrument, *errs.Error) {
 
 // buildMarket maps an instrument to a market; nil for instruments that are not modelled (other exchanges, indices
 // of other venues, unknown types).
-func buildMarket(it *instrument) *banexg.Market {
+func buildMarket(it *instrument, nowMS int64) *banexg.Market {
 	info, ok := exchanges[it.Exchange]
 	if !ok || it.TradingSymbol == "" {
 		return nil
@@ -168,7 +168,7 @@ func buildMarket(it *instrument) *banexg.Market {
 		m.Futures = &banexg.FutureSpec{DeliveryMonth: ym}
 		m.Expiry = expiry.Add(15*time.Hour + 30*time.Minute).UnixMilli() // expires at the 15:30 close
 		m.ExpiryDatetime = utils.ISO8601(m.Expiry)
-		m.Active = m.Expiry > time.Now().UnixMilli() // an expired contract no longer trades
+		m.Active = m.Expiry > nowMS // an expired contract no longer trades
 		m.Asset, m.Contract, m.Linear, m.ContractSize = banexg.AssetFuture, true, true, lot
 		m.Symbol = base + "/" + inrCode + ":" + inrCode + "-" + expiry.Format("060102")
 		m.Type, m.Future = banexg.MarketLinear, true
