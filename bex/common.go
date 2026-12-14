@@ -80,3 +80,17 @@ func ClientOrderOf(name string) banexg.ClientOrderCapability {
 	c, _ := e.zero.(banexg.ClientOrderCapability)
 	return c
 }
+
+// ClientOrderTraitsOf returns the client order id reuse facts of a registered venue without creating an instance;
+// ok is false when the venue is unknown or declares none.
+func ClientOrderTraitsOf(name string) (banexg.ClientOrderTraits, bool) {
+	e, ok := newExgs[name]
+	if !ok {
+		return banexg.ClientOrderTraits{}, false
+	}
+	c, ok := e.zero.(banexg.ClientOrderTraitsCapability)
+	if !ok {
+		return banexg.ClientOrderTraits{}, false
+	}
+	return c.ClientOrderTraits(), true
+}

@@ -51,8 +51,8 @@ func TestLoadMarkets(t *testing.T) {
 	if markets["AAPL/USDT:USDT"].Asset != banexg.AssetStock || markets["XAU/USDT:USDT"].Asset != banexg.AssetCFD || btc.Asset != "" {
 		t.Fatal("asset classes")
 	}
-	if markets["OLD/USDT:USDT"].Active {
-		t.Fatal("reduce only instrument must not be active")
+	if old := markets["OLD/USDT:USDT"]; !old.Active || old.Status != banexg.StatusCloseOnly {
+		t.Fatalf("reduce only instrument is Active with status close_only: %+v", old)
 	}
 	if p, err := exg.PrecPrice(btc, 47000.04); err != nil || p != 47000 {
 		t.Fatalf("PrecPrice %v %v", p, err)

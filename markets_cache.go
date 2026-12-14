@@ -286,13 +286,13 @@ var (
 // finishMarket completes the venue-neutral metadata of a freshly fetched market with what follows from fields the
 // adapter set: the product root of crypto contracts (their base asset), the rules every crypto market shares, and the
 // published rules of the listing exchange (ApplyExchangeRules). Whatever the adapter set is kept, except Active,
-// which is derived from Status here for every adapter: a suspended or delisting market is not Active, whatever the
-// adapter's own flag said (StatusCloseOnly and StatusRisk keep the adapter's Active).
+// which is derived from Status here for every adapter: a suspended market is not Active, whatever the adapter's own
+// flag said (StatusCloseOnly, StatusDelisting - the tradable consolidation period - and StatusRisk keep it).
 func finishMarket(m *Market) {
 	if m == nil {
 		return
 	}
-	if m.Status == StatusSuspended || m.Status == StatusDelisting {
+	if m.Status == StatusSuspended {
 		m.Active = false
 	}
 	if m.Asset == "" || m.Asset == AssetCrypto {

@@ -8,7 +8,7 @@ import (
 
 // AssertMarketActive checks the Market.Active / Market.Status contract of a catalog returned by LoadMarkets (the
 // path that derives Active from Status): the catalog is not empty, at least one market is Active, Status is empty or
-// one of the banexg.Status* values, and a suspended or delisting market is never Active. Call it on the result of
+// one of the banexg.Status* values, and a suspended market is never Active. Call it on the result of
 // LoadMarkets, not of FetchMarkets, which skips the common derivation.
 func AssertMarketActive(t testing.TB, markets banexg.MarketMap) {
 	t.Helper()
@@ -18,8 +18,8 @@ func AssertMarketActive(t testing.TB, markets banexg.MarketMap) {
 	active := 0
 	for sym, m := range markets {
 		switch m.Status {
-		case "", banexg.StatusCloseOnly, banexg.StatusRisk:
-		case banexg.StatusSuspended, banexg.StatusDelisting:
+		case "", banexg.StatusCloseOnly, banexg.StatusRisk, banexg.StatusDelisting:
+		case banexg.StatusSuspended:
 			if m.Active {
 				t.Errorf("%s: status %q but Active", sym, m.Status)
 			}

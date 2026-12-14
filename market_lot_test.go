@@ -102,9 +102,9 @@ func TestHintParamsAreNotSent(t *testing.T) {
 	}
 }
 
-// Active is derived from Status for every adapter: suspended and delisting markets are never Active.
+// Active is derived from Status for every adapter: a suspended market is never Active.
 func TestFinishMarketDerivesActive(t *testing.T) {
-	for status, want := range map[string]bool{"": true, StatusCloseOnly: true, StatusRisk: true, StatusSuspended: false, StatusDelisting: false} {
+	for status, want := range map[string]bool{"": true, StatusCloseOnly: true, StatusRisk: true, StatusSuspended: false, StatusDelisting: true} {
 		m := &Market{Symbol: "X", Active: true, Status: status}
 		finishMarket(m)
 		if m.Active != want {

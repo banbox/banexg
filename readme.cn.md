@@ -201,7 +201,7 @@ if s, ok := exg.(banexg.MarginModeSetter); ok { // alpaca 为 false
 
 | 错误码（`errs.Code...`） | 含义 |
 | --- | --- |
-| `ExecutionUnknown` | 交易请求没有得到确认（超时、网络故障、5xx）。**不要盲目重发**，先查询订单和持仓。库不会自动重试。 |
+| `ExecutionUnknown` | 交易请求没有得到确认（超时、网络故障、5xx）。**不要盲目重发**，先按客户端订单号对账（见 `docs/error_codes.md`）。库不会自动重试。 |
 | `NotSupport`、`ParamInvalid`、`ParamRequired` | 场所不支持，或参数错误 |
 | `CredsRequired`、`Unauthorized`、`NoTrade` | 缺少或被拒的凭证、只读账户 |
 | `RateLimit`、`TemporarilyBanned` | 降低请求频率 |

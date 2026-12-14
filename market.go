@@ -16,11 +16,12 @@ type LimitRange struct {
 **************************   Market   **************************
  */
 
-// Market.Status values. A suspended market is also not Active; the status is as of loading the catalog.
+// Market.Status values. A suspended market is not Active (derived for every adapter when the catalog loads); the
+// other statuses keep Active as the adapter set it; the status is as of loading the catalog.
 const (
 	StatusCloseOnly = "close_only" // 只允许平仓/撤改单，不能开新仓；Active 仍为 true
 	StatusSuspended = "suspended"  // 停牌、暂停上市
-	StatusDelisting = "delisting"  // 退市整理期
+	StatusDelisting = "delisting"  // 退市整理期：仍可交易，Active 为 true
 	StatusRisk      = "risk"       // 风险警示（A股ST/*ST、韩国管理종목）：涨跌幅限制等规则与普通股票不同
 )
 
@@ -52,7 +53,7 @@ type Market struct {
 	Swap           bool    `json:"swap"`         // 期货永续合约市场
 	Future         bool    `json:"future"`       // 期货市场
 	Option         bool    `json:"option"`       // 期权市场
-	Active         bool    `json:"active"`       // 是否可交易（停牌、退市时为false）
+	Active         bool    `json:"active"`       // 是否可交易（停牌、已退市、已到期时为false；只平、退市整理期仍为true）
 	Status         string  `json:"status"`       // 特殊状态，空为正常：StatusCloseOnly/StatusSuspended/StatusDelisting/StatusRisk，同时具备多个时取靠前者
 	Contract       bool    `json:"contract"`     // 是否是合约
 	Linear         bool    `json:"linear"`       // usd-based contract

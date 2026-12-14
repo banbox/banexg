@@ -168,6 +168,7 @@ func buildMarket(it *instrument) *banexg.Market {
 		m.Futures = &banexg.FutureSpec{DeliveryMonth: ym}
 		m.Expiry = expiry.Add(15*time.Hour + 30*time.Minute).UnixMilli() // expires at the 15:30 close
 		m.ExpiryDatetime = utils.ISO8601(m.Expiry)
+		m.Active = m.Expiry > time.Now().UnixMilli() // an expired contract no longer trades
 		m.Asset, m.Contract, m.Linear, m.ContractSize = banexg.AssetFuture, true, true, lot
 		m.Symbol = base + "/" + inrCode + ":" + inrCode + "-" + expiry.Format("060102")
 		m.Type, m.Future = banexg.MarketLinear, true
