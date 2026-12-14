@@ -72,10 +72,14 @@ type Exchange struct {
 	GetRetryWait        func(e *errs.Error) int                   // 根据错误信息计算重试间隔秒数，<0表示无需重试
 
 	/* ---- markets ---- */
-	CareMarkets []string          // markets to be fetch: spot/linear/inverse/option
-	MarketsKey  string            // set by adapters: extra discriminator of the markets cache when something besides name/hosts/fees changes the catalog
-	TimeFrames  map[string]string // map timeframe from common to specific
-	CurrCodeMap map[string]string // common code maps
+	CareMarkets []string // markets to be fetch: spot/linear/inverse/option
+	// AccountMarkets are the market types whose account state (balance, permissions, position mode) the adapter
+	// reads separately: a read-only account check covers the venue by probing a session of each. Empty = the
+	// default CareMarkets. Set by adapters; see Description.AccountMarkets.
+	AccountMarkets []string
+	MarketsKey     string            // set by adapters: extra discriminator of the markets cache when something besides name/hosts/fees changes the catalog
+	TimeFrames     map[string]string // map timeframe from common to specific
+	CurrCodeMap    map[string]string // common code maps
 
 	// for calling sub struct func in parent struct
 	Sign            FuncSign

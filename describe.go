@@ -26,8 +26,12 @@ type Description struct {
 	Creds        []string // required Credential fields, "A|B": one of them
 	TimeFrames   []string // empty: not declared
 	Markets      []string // market types the adapter loads by default (CareMarkets), not a support guarantee; empty: not declared
-	TestEnv      bool     // the constructor accepts OptEnv "test" (filled by bex.Describe, which can construct)
-	HostVariants []string // named host variants OptEnv/OptSite accept (e.g. "demo", "eea"), sorted
+	// AccountMarkets are the market types whose account state (balance, permissions, position mode) is read
+	// separately, each through a session of that type (OptMarketType): what a read-only account check probes to
+	// cover the venue. Declared by the adapter, else its default Markets; empty: not declared.
+	AccountMarkets []string
+	TestEnv        bool     // the constructor accepts OptEnv "test" (filled by bex.Describe, which can construct)
+	HostVariants   []string // named host variants OptEnv/OptSite accept (e.g. "demo", "eea"), sorted
 	// Verification is how far the adapter was checked against the real venue (the Verify* constants);
 	// VerificationScope says what was and was not covered. Filled by bex.Describe from the registry.
 	Verification, VerificationScope string
@@ -64,6 +68,9 @@ func Describe(v Venue) *Description {
 	e := v.(interface{ GetExg() *Exchange }).GetExg()
 	res := &Description{ID: e.ID, Name: e.Name, VenueSpec: e.Spec, TimeFrames: slices.Sorted(maps.Keys(e.TimeFrames))}
 	res.Markets = slices.Clone(e.CareMarkets)
+	if res.AccountMarkets = slices.Clone(e.AccountMarkets); len(res.AccountMarkets) == 0 {
+		res.AccountMarkets = slices.Clone(e.CareMarkets)
+	}
 	if e.Hosts != nil {
 		res.HostVariants = slices.Sorted(maps.Keys(e.Hosts.Variants))
 	}

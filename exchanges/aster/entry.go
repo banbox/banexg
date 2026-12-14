@@ -62,6 +62,7 @@ func New(options map[string]interface{}) (*Aster, *errs.Error) {
 	if _, ok := options[banexg.OptCareMarkets]; !ok {
 		bn.CareMarkets = []string{banexg.MarketSpot, banexg.MarketLinear}
 	}
+	bn.AccountMarkets = []string{banexg.MarketSpot, banexg.MarketLinear}
 	bn.Apis[binance.MethodFapiPrivateGetLeverageBracket].Path = "leverageBrackets"
 	bn.Apis[MethodRegisterAgent] = &banexg.Entry{Path: "registerAndApproveAgent", Host: binance.HostFApiPublic, Method: "POST", Cost: 50, Risky: true}
 	bn.Apis[MethodWalletTransfer] = &banexg.Entry{Path: "asset/wallet/transfer", Host: binance.HostFApiPrivate, Method: "POST", Cost: 50, Risky: true}

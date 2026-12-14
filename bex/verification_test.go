@@ -3,6 +3,7 @@ package bex
 import (
 	"os"
 	"regexp"
+	"slices"
 	"testing"
 
 	"github.com/banbox/banexg"
@@ -55,5 +56,19 @@ func TestDescribeFillsVenueFacts(t *testing.T) {
 	}
 	if d, _ = Describe("okx"); !d.TestEnv || d.Verification != banexg.VerifyTestnet {
 		t.Fatalf("okx: %+v", d)
+	}
+}
+
+// AccountMarkets is what an account check probes: the adapter's own declaration, else its default market types.
+func TestDescribeAccountMarkets(t *testing.T) {
+	d, err := Describe("binance")
+	if err != nil || !slices.Equal(d.AccountMarkets, []string{banexg.MarketSpot, banexg.MarketMargin, banexg.MarketLinear, banexg.MarketInverse}) {
+		t.Fatalf("binance: %+v %v", d, err)
+	}
+	if d, _ = Describe("aster"); !slices.Equal(d.AccountMarkets, []string{banexg.MarketSpot, banexg.MarketLinear}) {
+		t.Fatalf("aster: %+v", d.AccountMarkets)
+	}
+	if d, _ = Describe("kucoin"); len(d.AccountMarkets) == 0 || !slices.Equal(d.AccountMarkets, d.Markets) {
+		t.Fatalf("kucoin: %v vs %v", d.AccountMarkets, d.Markets)
 	}
 }
