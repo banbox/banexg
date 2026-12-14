@@ -175,3 +175,13 @@ func TifCode(tif string) int {
 	}
 	return errs.CodeParamInvalid
 }
+
+// OrderNotFoundErr reclassifies the "data not found" answer (HTTP 404 or a venue's generic not-found code) of an
+// order-scoped endpoint (fetch/cancel one order) as errs.CodeOrderNotFound, so every adapter reports a missing
+// order with the same code. Other errors pass through unchanged.
+func OrderNotFoundErr(err *errs.Error) *errs.Error {
+	if err != nil && err.Code == errs.CodeDataNotFound {
+		return errs.NewMsg(errs.CodeOrderNotFound, "%s", err.Message())
+	}
+	return err
+}

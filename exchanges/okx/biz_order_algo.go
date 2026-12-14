@@ -402,7 +402,7 @@ func (e *OKX) fetchAlgoOrder(id string, market *banexg.Market, args map[string]i
 		return nil, res.Error
 	}
 	if len(res.Result) == 0 {
-		return nil, errs.NewMsg(errs.CodeDataNotFound, "empty algo order result")
+		return nil, errs.NewMsg(errs.CodeOrderNotFound, "empty algo order result")
 	}
 	return parseAlgoOrder(e, res.Result[0], market.Type), nil
 }

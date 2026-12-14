@@ -297,7 +297,7 @@ func (e *Longbridge) CancelOrder(id string, symbol string, params map[string]int
 	args := utils.SafeParams(params)
 	args["order_id"] = id
 	if _, err := e.request(MethodTradeCancel, args); err != nil {
-		return nil, err
+		return nil, banexg.OrderNotFoundErr(err)
 	}
 	if symbol != "" {
 		symbol = toStd(symbol)
@@ -310,7 +310,7 @@ func (e *Longbridge) FetchOrder(symbol, id string, params map[string]interface{}
 	args["order_id"] = id
 	raw, err := e.request(MethodTradeOrder, args)
 	if err != nil {
-		return nil, err
+		return nil, banexg.OrderNotFoundErr(err)
 	}
 	return parseOrder(raw)
 }
