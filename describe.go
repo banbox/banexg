@@ -25,8 +25,22 @@ type Description struct {
 	Capabilities []string // names of the capability interfaces it implements
 	Creds        []string // required Credential fields, "A|B": one of them
 	TimeFrames   []string // empty: not declared
+	Markets      []string // market types the adapter loads by default (CareMarkets), not a support guarantee; empty: not declared
+	TestEnv      bool     // the constructor accepts OptEnv "test" (filled by bex.Describe, which can construct)
+	HostVariants []string // named host variants OptEnv/OptSite accept (e.g. "demo", "eea"), sorted
+	// Verification is how far the adapter was checked against the real venue (the Verify* constants);
+	// VerificationScope says what was and was not covered. Filled by bex.Describe from the registry.
+	Verification, VerificationScope string
 	VenueSpec
 }
+
+// Verification levels of an adapter, as recorded in docs/support.md.
+const (
+	VerifyTestnet       = "testnet_verified" // orders were placed on the venue's test environment, within the stated scope
+	VerifyPartly        = "partly_verified"  // some authenticated calls ran on a test environment; the order lifecycle did not
+	VerifyNone          = "not_verified"     // private and trading code is tested offline only
+	VerifyNotApplicable = "not_applicable"   // data-only source or local rules: nothing to verify against a trading venue
+)
 
 var capabilityTypes = []reflect.Type{
 	capType[OHLCVFetcher](), capType[TickerFetcher](), capType[LastPriceFetcher](), capType[OrderBookFetcher](),
@@ -49,6 +63,10 @@ func capType[T any]() reflect.Type { return reflect.TypeFor[T]() }
 func Describe(v Venue) *Description {
 	e := v.(interface{ GetExg() *Exchange }).GetExg()
 	res := &Description{ID: e.ID, Name: e.Name, VenueSpec: e.Spec, TimeFrames: slices.Sorted(maps.Keys(e.TimeFrames))}
+	res.Markets = slices.Clone(e.CareMarkets)
+	if e.Hosts != nil {
+		res.HostVariants = slices.Sorted(maps.Keys(e.Hosts.Variants))
+	}
 	t := reflect.TypeOf(v)
 	for _, c := range capabilityTypes {
 		if t.Implements(c) {
