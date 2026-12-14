@@ -106,6 +106,11 @@ func Describe(name string) (*banexg.Description, *errs.Error) {
 	defer v.Close()
 	res := banexg.Describe(v)
 	res.Assets = newExgs[name].Assets
+	if t, terr := New(name, map[string]interface{}{banexg.OptEnv: "test"}); terr == nil {
+		res.TestEnv = true
+		t.Close()
+	}
+	res.Verification, res.VerificationScope = VerificationOf(name)
 	return res, nil
 }
 
