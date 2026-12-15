@@ -38,7 +38,8 @@ func (e *Binance) FetchOrderBook(symbol string, limit int, params map[string]int
 	} else {
 		method = MethodPublicGetDepth
 	}
-	tryNum := e.GetRetryNum("FetchOrderBook", 1)
+	// the caller's retry count is a request control, never an API argument
+	tryNum := utils.PopMapVal(args, banexg.ParamRetry, e.GetRetryNum("FetchOrderBook", 1))
 	rsp := e.RequestApiRetry(context.Background(), method, args, tryNum)
 	if rsp.Error != nil {
 		return nil, rsp.Error
@@ -54,7 +55,9 @@ func (e *Binance) FetchOrderBook(symbol string, limit int, params map[string]int
 		book, err = parseOrderBook[SpotOrderBook](market, rsp)
 	}
 	if book != nil && book.TimeStamp == 0 {
+		// the spot answer carries no timestamp: the receive time on the host clock stands in for it
 		book.TimeStamp = e.MilliSeconds()
+		book.LocalStamp = true
 	}
 	return book, err
 }

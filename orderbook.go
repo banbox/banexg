@@ -12,13 +12,16 @@ import (
 )
 
 type OrderBook struct {
-	Symbol    string              `json:"symbol"`
-	TimeStamp int64               `json:"timestamp"`
-	Asks      *OdBookSide         `json:"asks"`
-	Bids      *OdBookSide         `json:"bids"`
-	Nonce     int64               `json:"nonce"` // latest update id
-	Limit     int                 `json:"limit"`
-	Cache     []map[string]string // only binance buffers diff events here until the snapshot arrives
+	Symbol    string `json:"symbol"`
+	TimeStamp int64  `json:"timestamp"`
+	// LocalStamp reports that TimeStamp is the SDK's receive time on the host clock because the venue's answer
+	// carries no timestamp; otherwise TimeStamp is the venue's own clock reading.
+	LocalStamp bool                `json:"local_stamp,omitempty"`
+	Asks       *OdBookSide         `json:"asks"`
+	Bids       *OdBookSide         `json:"bids"`
+	Nonce      int64               `json:"nonce"` // latest update id
+	Limit      int                 `json:"limit"`
+	Cache      []map[string]string // only binance buffers diff events here until the snapshot arrives
 }
 
 /*
