@@ -142,11 +142,66 @@ type ClientOrderTraits struct {
 	Charset string
 	// Note holds the caveats that do not fit the fields (market-specific differences, conflicting official pages).
 	Note string
-	// LookupByClientID reports that FetchOrder can find an order by ParamClientOrderId alone (without the venue id).
-	LookupByClientID bool
-	// LookupClosed reports that such a lookup is documented to also find filled/cancelled orders (within the venue's
-	// retention, which can be short); false when only open orders are searchable or it is not documented.
-	LookupClosed bool
+	// Lookup is what FetchOrder finds when it is given only ParamClientOrderId (see ClientLookup); LookupWindow is the
+	// shortest documented retention of closed orders that carry fills under ClientLookupAny: a positive duration, 0
+	// when the documentation states no retention (NOT "kept forever"), or LookupWindowUnlimited when the documentation
+	// explicitly says such orders are kept without limit.
+	// LookupEvidence, LookupSource and LookupRetrieved are the evidence level, official URL and read date (YYYY-MM-DD)
+	// of Lookup/LookupWindow, with the same rules as Evidence/Source/Retrieved; LookupNote holds the market-specific
+	// caveats (including earlier purging of closed orders without fills). A venue whose markets differ carries the
+	// weakest value of its markets.
+	Lookup          ClientLookup
+	LookupWindow    time.Duration
+	LookupEvidence  ClientIDEvidence
+	LookupSource    string
+	LookupRetrieved string
+	LookupNote      string
+}
+
+// ClientLookup says what a lookup of one order by client order id (FetchOrder with ParamClientOrderId and no venue id)
+// finds. It separates "the venue says it cannot" from "nobody established it", which a plain bool cannot.
+type ClientLookup string
+
+const (
+	// ClientLookupUnknown: not established. The adapter does not look orders up by client id, or the official
+	// documentation does not show it; nothing may be concluded. LookupNote says whether the adapter or the
+	// documentation is the gap. LookupEvidence is unknown.
+	ClientLookupUnknown ClientLookup = ""
+	// ClientLookupNone: the venue's official API has no query of one order by client id (documented absence).
+	ClientLookupNone ClientLookup = "none"
+	// ClientLookupOpen: the lookup finds open orders; the documentation says it excludes closed orders, or the
+	// adapter only searches open orders and a bounded part of the history. "Not found" does not prove that no order
+	// was ever created: it may have been filled or cancelled.
+	ClientLookupOpen ClientLookup = "open"
+	// ClientLookupUnspecified: the lookup exists and works, but which order states it returns is not documented (or
+	// the pages contradict each other). "Not found" proves nothing about closed orders.
+	ClientLookupUnspecified ClientLookup = "unspecified"
+	// ClientLookupAny: the lookup finds orders in every state (filled, cancelled, expired, rejected), within
+	// ClientOrderTraits.LookupWindow when that is set.
+	ClientLookupAny ClientLookup = "any"
+)
+
+// LookupWindowUnlimited is the LookupWindow of a venue whose official documentation explicitly states that closed
+// orders are queryable without a time limit. A LookupWindow of 0 only means that no retention is stated.
+const LookupWindowUnlimited time.Duration = -1
+
+// CanLookupByClientID reports that FetchOrder can find an order by ParamClientOrderId alone (open orders at least).
+func (t ClientOrderTraits) CanLookupByClientID() bool {
+	return t.Lookup == ClientLookupOpen || t.Lookup == ClientLookupUnspecified || t.Lookup == ClientLookupAny
+}
+
+// NotFoundProvesAbsent reports whether an order-not-found answer of FetchOrder by client id, for an order created
+// age ago, proves that the venue holds no live or executed order with that id: the lookup is documented to cover
+// every state AND the retention is documented (a positive LookupWindow with age within it, or LookupWindowUnlimited).
+// A venue that states no retention (LookupWindow 0) never qualifies. Closed orders that never had a fill may be
+// purged earlier (LookupNote); they carry no exposure, so a same-id resend cannot duplicate one. Anything weaker
+// (open-only, unspecified, inferred, unknown, retention not stated, or older than the window) leaves a filled
+// original possible, so a same-id resend may then create a second order wherever ResendDetectable is false.
+func (t ClientOrderTraits) NotFoundProvesAbsent(age time.Duration) bool {
+	if t.Lookup != ClientLookupAny || t.LookupEvidence != ClientIDEvidenceDocumented {
+		return false
+	}
+	return t.LookupWindow == LookupWindowUnlimited || t.LookupWindow > 0 && age <= t.LookupWindow
 }
 
 // ResendDetectable reports whether the venue is documented to refuse (or answer idempotently) a second create

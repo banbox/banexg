@@ -9,9 +9,10 @@ import (
 
 func TestClientOrderTraits(t *testing.T) {
 	banexgtest.AssertClientOrderTraits(t, (*Dydx)(nil).ClientOrderTraits(), banexg.ClientOrderTraits{
-		Reuse:            banexg.ClientIDReuseUnknown,
-		Scope:            banexg.ClientIDScopeUnknown,
-		Evidence:         banexg.ClientIDEvidenceUnknown,
-		LookupByClientID: false,
+		Reuse:          banexg.ClientIDReuseUnknown,
+		Scope:          banexg.ClientIDScopeUnknown,
+		Evidence:       banexg.ClientIDEvidenceUnknown,
+		Lookup:         banexg.ClientLookupNone,
+		LookupEvidence: banexg.ClientIDEvidenceDocumented,
 	})
 }
