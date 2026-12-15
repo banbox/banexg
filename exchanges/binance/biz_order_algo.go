@@ -83,6 +83,9 @@ func (e *Binance) fetchAlgoOrder(market *banexg.Market, id, clientOrderId string
 	if clientOrderId != "" {
 		args["clientAlgoId"] = clientOrderId
 	} else {
+		if id == "" {
+			return nil, errs.NewMsg(errs.CodeParamRequired, "FetchOrder needs an order id or %s", banexg.ParamClientOrderId)
+		}
 		if strings.HasPrefix(id, "algo:") {
 			id = id[5:]
 		}

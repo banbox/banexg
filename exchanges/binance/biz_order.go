@@ -30,7 +30,14 @@ func (e *Binance) FetchOrder(symbol, orderId string, params map[string]interface
 		return e.fetchAlgoOrder(market, orderId, clientOrderId, args)
 	}
 	args["symbol"] = market.ID
-	args["orderId"] = orderId
+	clientOrderId := utils.PopMapVal(args, banexg.ParamClientOrderId, "")
+	if orderId == "" && clientOrderId == "" {
+		return nil, errs.NewMsg(errs.CodeParamRequired, "FetchOrder needs an order id or %s", banexg.ParamClientOrderId)
+	}
+	if orderId != "" {
+		// An empty orderId is never sent: with only a client id the venue must see origClientOrderId alone.
+		args["orderId"] = orderId
+	}
 	marginMode := utils.PopMapVal(args, banexg.ParamMarginMode, "")
 	method := MethodPrivateGetOrder
 	if market.Option {
@@ -45,7 +52,6 @@ func (e *Binance) FetchOrder(symbol, orderId string, params map[string]interface
 			args["isIsolated"] = true
 		}
 	}
-	clientOrderId := utils.PopMapVal(args, banexg.ParamClientOrderId, "")
 	if clientOrderId != "" {
 		if market.Option {
 			args["clientOrderId"] = clientOrderId
