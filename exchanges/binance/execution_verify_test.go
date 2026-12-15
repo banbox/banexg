@@ -190,18 +190,22 @@ func TestExecutionVerifyRequiresTradingPermission(t *testing.T) {
 	}
 }
 
-func TestExecutionVerifyRejectsUnsafeModeAndPermissions(t *testing.T) {
-	for _, tc := range []struct {
-		name            string
-		hedge, disabled bool
-	}{{"hedge", true, false}, {"trading-disabled", false, true}} {
-		t.Run(tc.name, func(t *testing.T) {
-			e := verifyTestExchange(t, "", tc.hedge, tc.disabled)
-			proof, err := e.VerifyExecution(context.Background(), "shared", "USDT")
-			if err == nil || proof.CompleteAccountSnapshot || proof.ContextBound {
-				t.Fatalf("unsafe execution accepted: %+v %v", proof, err)
-			}
-		})
+func TestExecutionVerifyRejectsDisabledTrading(t *testing.T) {
+	e := verifyTestExchange(t, "", false, true)
+	proof, err := e.VerifyExecution(context.Background(), "shared", "USDT")
+	if err == nil || proof.CompleteAccountSnapshot || proof.ContextBound {
+		t.Fatalf("unsafe execution accepted: %+v %v", proof, err)
+	}
+}
+
+// Both position modes are proven; the proof says which one the account trades, the caller holds it to its policy.
+func TestExecutionVerifyReportsPositionMode(t *testing.T) {
+	for _, hedge := range []bool{false, true} {
+		e := verifyTestExchange(t, "", hedge, false)
+		proof, err := e.VerifyExecution(context.Background(), "shared", "USDT")
+		if err != nil || !proof.CompleteAccountSnapshot || !proof.NetLinearPositions || proof.TwoSidedPositions != hedge {
+			t.Fatalf("hedge=%v: %+v %v", hedge, proof, err)
+		}
 	}
 }
 

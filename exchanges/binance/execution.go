@@ -9,8 +9,10 @@ import (
 )
 
 // VerifyExecution performs the read-only checks required by the shared live
-// execution adapter. Binance linear execution is accepted only in one-way
-// mode; hedge mode cannot be represented by the net position contract.
+// execution adapter. Both position modes are accepted and reported: one-way
+// (net positions) and hedge (TwoSidedPositions: orders carry LONG/SHORT and the
+// account reports a position per side). Which one the caller wants is its own
+// policy; a caller that needs a mode compares it with the proof.
 func (e *Binance) VerifyExecution(ctx context.Context, account, currency string) (banexg.ExecutionProof, *errs.Error) {
 	proof := banexg.ExecutionProof{Account: account, Currency: currency, AuthoritativeNotFound: false}
 	if ctx == nil {
@@ -30,8 +32,8 @@ func (e *Binance) VerifyExecution(ctx context.Context, account, currency string)
 	if err != nil {
 		return proof, err
 	}
-	if access == nil || access.PosMode != banexg.PosModeOneWay {
-		return proof, errs.NewMsg(errs.CodeParamInvalid, "binance linear account must be in one-way position mode")
+	if access == nil || access.PosMode != banexg.PosModeOneWay && access.PosMode != banexg.PosModeHedge {
+		return proof, errs.NewMsg(errs.CodeParamInvalid, "binance linear account position mode is not reported")
 	}
 	if !access.TradeKnown || !access.TradeAllowed {
 		return proof, errs.NewMsg(errs.CodeParamInvalid, "binance account trading permission is absent or disabled")
@@ -62,6 +64,7 @@ func (e *Binance) VerifyExecution(ctx context.Context, account, currency string)
 	proof.CompleteAccountSnapshot = true
 	proof.SettledCash = true
 	proof.NetLinearPositions = true
+	proof.TwoSidedPositions = access.PosMode == banexg.PosModeHedge
 	proof.EvidenceID = fmt.Sprintf("binance-linear:%s:%s:%s", e.ID, account, currency)
 	return proof, nil
 }

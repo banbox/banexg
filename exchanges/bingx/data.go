@@ -31,6 +31,7 @@ const (
 	MethodLinGetBalance   = "linGetBalance"
 	MethodLinGetPositions = "linGetPositions"
 	MethodLinGetPosMode   = "linGetPositionMode"
+	MethodLinPostPosMode  = "linPostPositionMode"
 	MethodLinPostLeverage = "linPostLeverage"
 	MethodLinPostMargin   = "linPostMarginType"
 	MethodLinPostOrder    = "linPostOrder"

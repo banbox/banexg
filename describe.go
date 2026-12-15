@@ -52,7 +52,7 @@ var capabilityTypes = []reflect.Type{
 	capType[AccountAccessFetcher](), capType[OrderFetcher](), capType[MyTradesFetcher](), capType[PositionFetcher](),
 	capType[IncomeFetcher](), capType[MyTradeWatcher](), capType[BalanceWatcher](), capType[PositionWatcher](),
 	capType[AccountConfigWatcher](), capType[OrderTrader](), capType[OrderEditor](), capType[LeverageSetter](),
-	capType[LeverageBrackets](), capType[LeverageBracketsIniter](), capType[MarginModeSetter](), capType[FundingFetcher](), capType[MarkPriceWatcher](),
+	capType[LeverageBrackets](), capType[LeverageBracketsIniter](), capType[MarginModeSetter](), capType[PositionModeFetcher](), capType[PositionModeSetter](), capType[FundingFetcher](), capType[MarkPriceWatcher](),
 	capType[GreeksFetcher](), capType[CalendarProvider](), capType[CalendarSpanProvider](), capType[PriceLimitFetcher](), capType[CorpActionFetcher](), capType[AdjFactorFetcher](),
 	capType[FundamentalsFetcher](), capType[ConstituentFetcher](), capType[ContractChainFetcher](), capType[SettlementFetcher](),
 	capType[SwapRateFetcher](), capType[BondInfoFetcher](), capType[YieldCurveFetcher](), capType[OHLCVArchiveFetcher](),

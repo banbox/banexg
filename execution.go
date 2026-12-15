@@ -31,7 +31,10 @@ type ExecutionProof struct {
 	CompleteAccountSnapshot   bool
 	SettledCash               bool
 	NetLinearPositions        bool
-	PostOnly                  bool
+	// TwoSidedPositions: the account is in hedge (two-sided) position mode and the session trades it natively:
+	// every order names its position side and positions come back per side. False in one-way mode.
+	TwoSidedPositions bool
+	PostOnly          bool
 }
 
 // ExecutionCapability is an optional adapter-owned live execution contract.

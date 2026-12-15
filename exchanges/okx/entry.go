@@ -75,6 +75,7 @@ func New(options map[string]interface{}) (*OKX, *errs.Error) {
 				MethodAccountGetLeverageInfo:           {Path: "account/leverage-info", Host: HostPrivate, Method: "GET", Cost: 5},
 				MethodAccountGetPositionTiers:          {Path: "account/position-tiers", Host: HostPrivate, Method: "GET", Cost: 5},
 				MethodAccountSetLeverage:               {Path: "account/set-leverage", Host: HostPrivate, Method: "POST", Cost: 5},
+				MethodAccountSetPositionMode:           {Path: "account/set-position-mode", Host: HostPrivate, Method: "POST", Cost: 5},
 				MethodTradePostOrder:                   {Path: "trade/order", Host: HostPrivate, Method: "POST", Cost: 1},
 				MethodTradePostOrderAlgo:               {Path: "trade/order-algo", Host: HostPrivate, Method: "POST", Cost: 1},
 				MethodTradePostCancelOrder:             {Path: "trade/cancel-order", Host: HostPrivate, Method: "POST", Cost: 1},
@@ -104,6 +105,7 @@ func New(options map[string]interface{}) (*OKX, *errs.Error) {
 	exg.WsSubMsgs = wsSubMsgs
 	exg.WsAuth = &banexg.WsAuth{Login: exg.wsLogin, Ack: wsLoginAck}
 	exg.WsPing = &banexg.WsPing{Every: 20 * time.Second, Msg: func(*banexg.WsClient) interface{} { return []byte("ping") }} // OKX needs a ping within 30s
+	exg.PositionModes = positionModeCaps
 	exg.Self = exg
 	err := exg.Init()
 	return exg, err
@@ -124,6 +126,8 @@ var _ banexg.GreeksFetcher = (*OKX)(nil)
 var (
 	_ banexg.AccountConfigWatcher = (*OKX)(nil)
 	_ banexg.MarginModeSetter     = (*OKX)(nil)
+	_ banexg.PositionModeFetcher  = (*OKX)(nil)
+	_ banexg.PositionModeSetter   = (*OKX)(nil)
 )
 
 var _ banexg.AccountAccessFetcher = (*OKX)(nil)

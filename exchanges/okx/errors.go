@@ -57,6 +57,9 @@ func newOKXError(nativeCode, message string) *errs.Error {
 		code = errs.CodeRiskLimit
 	case base == 51117 || base == 51148 || base == 51205 || base == 51206 || base == 51328 || base == 51333 || base == 51521 || base == 51522:
 		code = errs.CodeReduceOnlyRejected
+	case base == 59000:
+		// settings (position mode) cannot change while positions or orders exist
+		code = errs.CodePositionModeConflict
 	case base == 51008:
 		if strings.Contains(msg, "margin") {
 			code = errs.CodeInsufficientMargin

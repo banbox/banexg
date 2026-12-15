@@ -161,6 +161,7 @@ const (
 	MethodAccountGetLeverageInfo           = "accountGetLeverageInfo"
 	MethodAccountGetPositionTiers          = "accountGetPositionTiers"
 	MethodAccountSetLeverage               = "accountSetLeverage"
+	MethodAccountSetPositionMode           = "accountSetPositionMode"
 	MethodTradePostOrder                   = "tradePostOrder"
 	MethodTradePostCancelOrder             = "tradePostCancelOrder"
 	MethodTradePostAmendOrder              = "tradePostAmendOrder"
