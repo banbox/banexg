@@ -31,6 +31,7 @@ type Description struct {
 	// cover the venue. Declared by the adapter, else its default Markets; empty: not declared.
 	AccountMarkets []string
 	TestEnv        bool     // the constructor accepts OptEnv "test" (filled by bex.Describe, which can construct)
+	TestKind       string   // how the test environment is separated: TestKindHosts, TestKindHeader or TestKindAccount; empty without one
 	HostVariants   []string // named host variants OptEnv/OptSite accept (e.g. "demo", "eea"), sorted
 	// Verification is how far the adapter was checked against the real venue (the Verify* constants);
 	// VerificationScope says what was and was not covered. Filled by bex.Describe from the registry.

@@ -31,8 +31,9 @@ func New(options map[string]interface{}) (*OKX, *errs.Error) {
 			Spec:       venueSpec,
 			Hosts: &banexg.ExgHosts{
 				// Env "test" is OKX Demo Trading: same REST host plus the x-simulated-trading header
-				Test: okxHosts("www.okx.com", "wspap.okx.com"),
-				Prod: okxHosts("www.okx.com", "ws.okx.com"),
+				Test:     okxHosts("www.okx.com", "wspap.okx.com"),
+				TestKind: banexg.TestKindHeader,
+				Prod:     okxHosts("www.okx.com", "ws.okx.com"),
 				// accounts registered on my.okx.com (EEA) or app.okx.com (US/AU) must use their own domain
 				Variants: map[string]map[string]string{
 					"eea":      okxHosts("eea.okx.com", "wseea.okx.com"),

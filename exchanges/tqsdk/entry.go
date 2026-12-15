@@ -74,10 +74,11 @@ func New(options map[string]interface{}) (*TqSdk, *errs.Error) {
 			RateLimit: 100,
 			Options:   opts,
 			Hosts: &banexg.ExgHosts{
-				Prod: hosts(),
-				Test: hosts(), // Env "test" selects the simulated trading account, not other hosts
-				Www:  "https://www.shinnytech.com",
-				Doc:  []string{"https://doc.shinnytech.com/diff/latest/", "https://doc.shinnytech.com/tqsdk/latest/"},
+				Prod:     hosts(),
+				Test:     hosts(), // Env "test" selects the simulated trading account, not other hosts
+				TestKind: banexg.TestKindAccount,
+				Www:      "https://www.shinnytech.com",
+				Doc:      []string{"https://doc.shinnytech.com/diff/latest/", "https://doc.shinnytech.com/tqsdk/latest/"},
 			},
 			Fees: &banexg.ExgFee{Linear: &banexg.TradeFee{FeeSide: "quote", Percentage: true}},
 			Apis: map[string]*banexg.Entry{

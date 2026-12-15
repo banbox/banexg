@@ -157,7 +157,7 @@ Always use unified symbols; `LoadMarkets` lists them and `GetMarket(symbol)` ret
 * Options: `OptApiKey`, `OptApiSecret`, `OptPassword` (passphrase), `OptUID` (account id), `OptToken` (access token). Which ones a venue needs: `bex.Describe(name).Creds` (there `Secret` is `OptApiSecret`) and [docs/support.md](docs/support.md). Wallet-signed DEXs take a private key as `OptApiSecret`.
 * Several accounts: `OptAccCreds: map[string]map[string]interface{}{"a1": {"ApiKey": "..", "ApiSecret": ".."}}`, default chosen by `OptAccName`, per call by `params[banexg.ParamAccount]`.
 * `OptNoTrade: true` blocks trading requests (read-only account).
-* `OptEnv: "test"` selects the venue's testnet / paper / demo. Not every venue has one, and those without reject it: see the table in [docs/support.md](docs/support.md).
+* `OptEnv: "test"` selects the venue's testnet / paper / demo. Not every venue has one, and those without reject it: see the table in [docs/support.md](docs/support.md). A venue declares how the test session is kept apart from production (`Description.TestKind`: `hosts`, `header` for demo trading on the production REST host, or `account` for a simulated account); one that declares nothing fails with `SandboxNotSupport` and never falls back to production hosts.
 * Other common options: `OptProxy`, `OptMarketType` (`MarketSpot/MarketMargin/MarketLinear/MarketInverse/MarketOption`), `OptContractType` (`MarketSwap/MarketFuture`), `OptTimeInForce`, `OptFees`, `OptHttpTimeout`.
 
 ### Orders
