@@ -436,7 +436,21 @@ func makeFetchMarkets(e *Binance) banexg.FuncFetchMarkets {
 				return
 			}
 			tryNum := e.GetRetryNum("FetchMarkets", 1)
-			ch <- e.RequestApiRetry(ctx, apiKey, params, tryNum)
+			rsp := e.RequestApiRetry(ctx, apiKey, params, tryNum)
+			if rsp.Error == nil && rsp.IsCache {
+				if _, err := marketPayloadRows(rsp.Content); err != nil {
+					// a stored response without markets (a stub's reply, a truncated write) must not outlive its cache
+					// ttl: fetch again and replace the stored file
+					log.Warn("stored exchange info has no markets, refetch", zap.String("api", apiKey), zap.String("err", err.Short()))
+					fresh := maps.Clone(params)
+					if fresh == nil {
+						fresh = map[string]interface{}{}
+					}
+					fresh[banexg.ParamNoCache] = true
+					rsp = e.RequestApiRetry(ctx, apiKey, fresh, tryNum)
+				}
+			}
+			ch <- rsp
 		}
 		watNum := 0
 		for _, marketType := range marketTypes {
@@ -458,29 +472,62 @@ func makeFetchMarkets(e *Binance) banexg.FuncFetchMarkets {
 				err2 = rsp.Error
 				continue
 			}
-			var res BnbMarketRsp
-			rawRsp, err := utils.UnmarshalStringMap(rsp.Content, &res)
+			rows, err := marketPayloadRows(rsp.Content)
 			if err != nil {
-				log.Error("Unmarshal bnb market fail", zap.String("text", rsp.Content))
+				log.Error("bad exchange info", zap.String("url", rsp.Url), zap.String("err", err.Short()))
+				err2 = err
 				continue
 			}
-			var rawList struct {
-				Symbols       []json.RawMessage `json:"symbols"`
-				OptionSymbols []json.RawMessage `json:"optionSymbols"`
-			}
-			_ = rawRsp.Decode(&rawList)
-			if res.OptionSymbols != nil { // options list under optionSymbols
-				res.Symbols, rawList.Symbols = res.OptionSymbols, rawList.OptionSymbols
-			}
-			if res.Symbols != nil {
-				for j, item := range res.Symbols {
-					market := e.mapMarket(item, banexg.NewInfo(rawList.Symbols[j]))
-					result[market.Symbol] = market
+			bad := 0
+			var firstBad error
+			for _, raw := range rows {
+				// one row the model cannot read must not drop the rest of the list
+				var item BnbMarket
+				if err := utils.Unmarshal(raw, &item, utils.JsonNumDefault); err != nil || item.Symbol == "" {
+					if err == nil {
+						err = fmt.Errorf("row without symbol")
+					}
+					if bad++; firstBad == nil {
+						firstBad = err
+					}
+					continue
 				}
+				market := e.mapMarket(&item, banexg.NewInfo(raw))
+				result[market.Symbol] = market
 			}
+			if bad > 0 {
+				log.Warn("skip unreadable exchange info rows", zap.String("url", rsp.Url), zap.Int("bad", bad),
+					zap.Int("total", len(rows)), zap.Error(firstBad))
+			}
+			if bad == len(rows) {
+				err2 = errs.NewFull(errs.CodeInvalidData, firstBad, "no readable market in %s (%d rows)", rsp.Url, len(rows))
+			}
+		}
+		if len(result) == 0 && err2 == nil && watNum > 0 {
+			err2 = errs.NewMsg(errs.CodeInvalidData, "exchange info returned no markets")
 		}
 		return result, err2
 	}
+}
+
+// marketPayloadRows lists the symbol rows of an exchangeInfo response (spot/futures: symbols, options:
+// optionSymbols). A payload that is not JSON or carries no rows is an error: it is never an empty market list.
+func marketPayloadRows(content string) ([]json.RawMessage, *errs.Error) {
+	var list struct {
+		Symbols       []json.RawMessage `json:"symbols"`
+		OptionSymbols []json.RawMessage `json:"optionSymbols"`
+	}
+	if err := utils.UnmarshalString(content, &list, utils.JsonNumDefault); err != nil {
+		return nil, errs.NewFull(errs.CodeUnmarshalFail, err, "decode exchange info fail")
+	}
+	rows := list.Symbols
+	if len(list.OptionSymbols) > 0 { // options list under optionSymbols
+		rows = list.OptionSymbols
+	}
+	if len(rows) == 0 {
+		return nil, errs.NewMsg(errs.CodeInvalidData, "exchange info has no symbols (%d bytes)", len(content))
+	}
+	return rows, nil
 }
 
 func parseOptionOHLCV(rsp *banexg.HttpRes) ([]*banexg.Kline, *errs.Error) {
