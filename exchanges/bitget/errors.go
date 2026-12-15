@@ -34,6 +34,7 @@ var errMap = banexg.ErrMap{
 		"43012": errs.CodeInsufficientFunds, "40762": errs.CodeInsufficientFunds, "40757": errs.CodeInsufficientFunds, "40711": errs.CodeInsufficientFunds,
 		"40712": errs.CodeInsufficientMargin,
 		"40786": errs.CodeDuplicateRequest,
+		"25212": errs.CodeDuplicateRequest, "43118": errs.CodeDuplicateRequest, "45034": errs.CodeDuplicateRequest, // official tables: UTA / classic duplicate clientOid
 		"40774": errs.CodePositionModeConflict, "40920": errs.CodePositionModeConflict,
 		"43011": errs.CodeOrderRejected, "45110": errs.CodeOrderRejected,
 	},

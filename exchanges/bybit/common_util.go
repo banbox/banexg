@@ -112,7 +112,7 @@ func mapBybitRetCode(retCode int, retMsg string) *errs.Error {
 		}
 	case 10029:
 		code = errs.CodeSymbolInvalid
-	case 110003, 110018, 110019, 110032, 110049, 110072, 110092, 110093, 110094, 110108, 110109, 110120, 110121:
+	case 110003, 110018, 110019, 110032, 110049, 110092, 110093, 110094, 110108, 110109, 110120, 110121:
 		code = errs.CodeParamInvalid
 	case 110017:
 		code = errs.CodePrecisionViolation
@@ -126,7 +126,7 @@ func mapBybitRetCode(retCode int, retMsg string) *errs.Error {
 		code = errs.CodeRateLimit
 	case 10008, 10009, 10010, 10024, 10028, 100028:
 		code = errs.CodeForbidden
-	case 10014, 20006:
+	case 10014, 20006, 110072, 170141: // 110072/170141: orderLinkId / clientOrderId is a duplicate (official error table)
 		code = errs.CodeDuplicateRequest
 	case 10017, 10404:
 		code = errs.CodeNotSupport
