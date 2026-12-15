@@ -5,6 +5,7 @@ import (
 	"math/rand"
 	"strconv"
 	"strings"
+	"time"
 )
 
 // ClientOrderCapability exposes the adapter-owned client order ID contract.
@@ -91,13 +92,76 @@ const (
 	ClientIDReuseNone ClientIDReuse = "none"
 )
 
+// ClientIDScope says for how long a venue remembers a client order id, i.e. over which orders a repeat is detected.
+type ClientIDScope string
+
+const (
+	// ClientIDScopeUnknown: the lifetime of the uniqueness check is not documented.
+	ClientIDScopeUnknown ClientIDScope = ""
+	// ClientIDScopeForever: an id is never reusable, whatever the state of the order that used it.
+	ClientIDScopeForever ClientIDScope = "forever"
+	// ClientIDScopeOpen: only open (resting, not yet filled or cancelled) orders are checked; once the first order
+	// is closed the same id is accepted again and a resend creates a second order.
+	ClientIDScopeOpen ClientIDScope = "open"
+	// ClientIDScopeWindow: ids are remembered for ClientOrderTraits.Window after use (or until the order closes,
+	// whichever the venue's rule states in Note).
+	ClientIDScopeWindow ClientIDScope = "window"
+)
+
+// ClientIDEvidence is how well ClientOrderTraits.Reuse is established. The traits drive the decision whether a
+// resend after CodeExecutionUnknown is safe, so only `documented` may be relied on.
+type ClientIDEvidence string
+
+const (
+	// ClientIDEvidenceDocumented: an official page states the rule; ClientOrderTraits.Source holds its URL.
+	ClientIDEvidenceDocumented ClientIDEvidence = "documented"
+	// ClientIDEvidenceInferred: an official error code/message implies the rule but no page states it (or states
+	// its scope); Source holds the error table.
+	ClientIDEvidenceInferred ClientIDEvidence = "inferred"
+	// ClientIDEvidenceUnknown: nothing reliable was found; Reuse is ClientIDReuseUnknown.
+	ClientIDEvidenceUnknown ClientIDEvidence = "unknown"
+)
+
 // ClientOrderTraits are the static facts about client order ids that reconciliation after CodeExecutionUnknown
-// depends on.
+// depends on. A venue that rejects a repeated id reports it as errs.CodeDuplicateRequest in every adapter.
 type ClientOrderTraits struct {
 	// Reuse is the venue's answer to a repeated client order id.
 	Reuse ClientIDReuse
+	// Scope is how long the venue remembers an id (see ClientIDScope); Window is the duration for ClientIDScopeWindow.
+	Scope  ClientIDScope
+	Window time.Duration
+	// Evidence is the evidence level of Reuse/Scope; Source is the official URL (or error table) and Retrieved the
+	// date (YYYY-MM-DD) it was read. Both are empty only for ClientIDEvidenceUnknown, and for ClientIDReuseNone
+	// when the adapter itself has no client id.
+	Evidence  ClientIDEvidence
+	Source    string
+	Retrieved string
+	// MaxLen is the maximum length of an id in characters (0: not documented); Charset describes the allowed
+	// characters or format ("" : not documented).
+	MaxLen  int
+	Charset string
+	// Note holds the caveats that do not fit the fields (market-specific differences, conflicting official pages).
+	Note string
 	// LookupByClientID reports that FetchOrder can find an order by ParamClientOrderId alone (without the venue id).
 	LookupByClientID bool
+	// LookupClosed reports that such a lookup is documented to also find filled/cancelled orders (within the venue's
+	// retention, which can be short); false when only open orders are searchable or it is not documented.
+	LookupClosed bool
+}
+
+// ResendDetectable reports whether the venue is documented to refuse (or answer idempotently) a second create
+// with the same client id for as long as the first order could still be unreconciled: Reuse rejected or idempotent,
+// documented evidence, and an uniqueness scope that is not limited to open orders. When false, a resend with the
+// same id must be treated as able to create a second order; only reconcile by lookup and, if the order is
+// confirmed absent, retry with a NEW client order id.
+func (t ClientOrderTraits) ResendDetectable() bool {
+	if t.Evidence != ClientIDEvidenceDocumented {
+		return false
+	}
+	if t.Reuse != ClientIDReuseRejected && t.Reuse != ClientIDReuseIdempotent {
+		return false
+	}
+	return t.Scope == ClientIDScopeForever || t.Scope == ClientIDScopeWindow
 }
 
 // ClientOrderTraitsCapability is the optional capability of adapters that declare ClientOrderTraits. It is a

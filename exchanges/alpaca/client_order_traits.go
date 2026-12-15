@@ -1,11 +1,23 @@
 package alpaca
 
-import "github.com/banbox/banexg"
+import (
+	"github.com/banbox/banexg"
+)
 
 var _ banexg.ClientOrderTraitsCapability = (*Alpaca)(nil)
 
-// Reuse: errors.go maps the 422 message "client_order_id must be unique" to CodeDuplicateRequest.
+// ClientOrderTraits declares the venue's client order id facts (it does not read the receiver); sources and
+// evidence level are in the fields, retrieved 2026-12-14.
 // Lookup: FetchOrder with an empty id reads ParamClientOrderId and calls MethodGetOrderByCid (biz_order.go FetchOrder).
 func (*Alpaca) ClientOrderTraits() banexg.ClientOrderTraits {
-	return banexg.ClientOrderTraits{Reuse: banexg.ClientIDReuseRejected, LookupByClientID: true}
+	return banexg.ClientOrderTraits{
+		Reuse:            banexg.ClientIDReuseRejected,
+		Scope:            banexg.ClientIDScopeOpen,
+		Evidence:         banexg.ClientIDEvidenceInferred,
+		Source:           `https://alpaca.markets/learn/how-to-fix-common-trading-api-errors-at-alpaca`,
+		Retrieved:        "2026-12-14",
+		MaxLen:           128,
+		Note:             `Alpaca error guide: HTTP 422 "client_order_id must be unique" when the id was used by another active order; the API reference only states "<= 128 characters".`,
+		LookupByClientID: true,
+	}
 }

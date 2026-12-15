@@ -1,12 +1,23 @@
 package dydx
 
-import "github.com/banbox/banexg"
+import (
+	"github.com/banbox/banexg"
+)
 
 var _ banexg.ClientOrderTraitsCapability = (*Dydx)(nil)
 
-// Reuse: the order id is (subaccount, clientId, flags, clobPair); long-term repeats are rejected (errors.go txMap) but
-// short-term repeats can act as replacements, so one value does not hold for both.
-// Lookup: FetchOrder reads an Indexer uuid only (biz_account.go FetchOrder).
+// ClientOrderTraits declares the venue's client order id facts (it does not read the receiver); sources and
+// evidence level are in the fields, retrieved 2026-12-14.
+// Lookup: FetchOrder reads an Indexer uuid only (biz_account.go FetchOrder); the Indexer has no query by client id.
 func (*Dydx) ClientOrderTraits() banexg.ClientOrderTraits {
-	return banexg.ClientOrderTraits{Reuse: banexg.ClientIDReuseUnknown, LookupByClientID: false}
+	return banexg.ClientOrderTraits{
+		Reuse:            banexg.ClientIDReuseUnknown,
+		Scope:            banexg.ClientIDScopeUnknown,
+		Evidence:         banexg.ClientIDEvidenceUnknown,
+		Source:           `https://raw.githubusercontent.com/dydxprotocol/v4-chain/main/proto/dydxprotocol/clob/order.proto`,
+		Retrieved:        "2026-12-14",
+		Charset:          `uint32 integer`,
+		Note:             `Proto comment: client_id is "unique with respect to the specific sub account", but the order id is (subaccount, clientId, flags, clobPair) and a short-term order repeating it is treated as a replacement (memclob.go), while stateful repeats are not documented; one value does not hold for both.`,
+		LookupByClientID: false,
+	}
 }

@@ -2,15 +2,18 @@ package longbridge
 
 import (
 	"testing"
+	"time"
 
 	"github.com/banbox/banexg"
+	"github.com/banbox/banexg/banexgtest"
 )
 
 func TestClientOrderTraits(t *testing.T) {
-	var e *Longbridge
-	got := e.ClientOrderTraits()
-	want := banexg.ClientOrderTraits{Reuse: banexg.ClientIDReuseIdempotent, LookupByClientID: false}
-	if got != want {
-		t.Fatalf("traits %+v, want %+v", got, want)
-	}
+	banexgtest.AssertClientOrderTraits(t, (*Longbridge)(nil).ClientOrderTraits(), banexg.ClientOrderTraits{
+		Reuse:            banexg.ClientIDReuseIdempotent,
+		Scope:            banexg.ClientIDScopeWindow,
+		Window:           10 * time.Minute,
+		Evidence:         banexg.ClientIDEvidenceDocumented,
+		LookupByClientID: false,
+	})
 }

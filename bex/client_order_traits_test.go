@@ -3,8 +3,10 @@ package bex
 import (
 	"fmt"
 	"os"
+	"regexp"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/banbox/banexg"
 )
@@ -19,7 +21,7 @@ const (
 func traitsTable(t *testing.T) string {
 	t.Helper()
 	var sb strings.Builder
-	sb.WriteString("| Venue | Repeated client order id | `FetchOrder` by client id |\n| --- | --- | --- |\n")
+	sb.WriteString("| Venue | Repeated client order id | Scope | Evidence | `FetchOrder` by client id | Max length |\n| --- | --- | --- | --- | --- | --- |\n")
 	for _, e := range Find[banexg.OrderTrader]() {
 		tr, ok := ClientOrderTraitsOf(e.Name)
 		if !ok {
@@ -30,7 +32,22 @@ func traitsTable(t *testing.T) string {
 		if reuse == "" {
 			reuse = "unknown"
 		}
-		fmt.Fprintf(&sb, "| %s | %s | %v |\n", e.Name, reuse, map[bool]string{true: "yes", false: "no"}[tr.LookupByClientID])
+		scope := string(tr.Scope)
+		if tr.Scope == banexg.ClientIDScopeWindow {
+			scope = "window " + tr.Window.String()
+		}
+		if scope == "" {
+			scope = "-"
+		}
+		lookup := map[bool]string{true: "yes", false: "no"}[tr.LookupByClientID]
+		if tr.LookupByClientID && tr.LookupClosed {
+			lookup += ", closed too"
+		}
+		maxLen := "-"
+		if tr.MaxLen > 0 {
+			maxLen = fmt.Sprint(tr.MaxLen)
+		}
+		fmt.Fprintf(&sb, "| %s | %s | %s | %s | %s | %s |\n", e.Name, reuse, scope, tr.Evidence, lookup, maxLen)
 	}
 	return sb.String()
 }
@@ -72,5 +89,69 @@ func TestClientOrderTraitsValuesAreKnown(t *testing.T) {
 	}
 	if _, ok := ClientOrderTraitsOf("no-such-venue"); ok {
 		t.Error("unknown venue must report no traits")
+	}
+}
+
+// Every trading venue states its evidence level; `documented` and `inferred` carry a source URL and retrieval date,
+// `unknown` goes with an unknown Reuse and nothing else, and Scope/Window are consistent.
+func TestClientOrderTraitsEvidence(t *testing.T) {
+	date := regexp.MustCompile(`^\d{4}-\d{2}-\d{2}$`)
+	for _, e := range Find[banexg.OrderTrader]() {
+		tr, ok := ClientOrderTraitsOf(e.Name)
+		if !ok {
+			continue
+		}
+		switch tr.Evidence {
+		case banexg.ClientIDEvidenceDocumented, banexg.ClientIDEvidenceInferred:
+			if tr.Reuse == banexg.ClientIDReuseUnknown {
+				t.Errorf("%s: %s evidence with unknown Reuse", e.Name, tr.Evidence)
+			}
+			if !strings.HasPrefix(tr.Source, "https://") {
+				t.Errorf("%s: %s evidence needs an https Source, got %q", e.Name, tr.Evidence, tr.Source)
+			}
+			if !date.MatchString(tr.Retrieved) {
+				t.Errorf("%s: Retrieved %q is not YYYY-MM-DD", e.Name, tr.Retrieved)
+			}
+		case banexg.ClientIDEvidenceUnknown:
+			if tr.Reuse != banexg.ClientIDReuseUnknown || tr.Scope != banexg.ClientIDScopeUnknown {
+				t.Errorf("%s: unknown evidence must come with unknown Reuse and Scope: %+v", e.Name, tr)
+			}
+		default:
+			t.Errorf("%s: missing or invalid Evidence %q", e.Name, tr.Evidence)
+		}
+		if tr.Reuse == banexg.ClientIDReuseNone && tr.Evidence == banexg.ClientIDEvidenceUnknown {
+			t.Errorf("%s: Reuse none must be documented or inferred", e.Name)
+		}
+		if (tr.Scope == banexg.ClientIDScopeWindow) != (tr.Window > 0) {
+			t.Errorf("%s: Window %v does not match Scope %q", e.Name, tr.Window, tr.Scope)
+		}
+		if tr.LookupClosed && !tr.LookupByClientID {
+			t.Errorf("%s: LookupClosed without LookupByClientID", e.Name)
+		}
+		if tr.Reuse != banexg.ClientIDReuseRejected && tr.Reuse != banexg.ClientIDReuseIdempotent && tr.ResendDetectable() {
+			t.Errorf("%s: ResendDetectable with Reuse %q", e.Name, tr.Reuse)
+		}
+	}
+}
+
+func TestResendDetectable(t *testing.T) {
+	doc := banexg.ClientIDEvidenceDocumented
+	cases := []struct {
+		name string
+		tr   banexg.ClientOrderTraits
+		want bool
+	}{
+		{"documented forever rejected", banexg.ClientOrderTraits{Reuse: banexg.ClientIDReuseRejected, Scope: banexg.ClientIDScopeForever, Evidence: doc}, true},
+		{"documented window idempotent", banexg.ClientOrderTraits{Reuse: banexg.ClientIDReuseIdempotent, Scope: banexg.ClientIDScopeWindow, Window: time.Hour, Evidence: doc}, true},
+		{"open orders only", banexg.ClientOrderTraits{Reuse: banexg.ClientIDReuseRejected, Scope: banexg.ClientIDScopeOpen, Evidence: doc}, false},
+		{"inferred", banexg.ClientOrderTraits{Reuse: banexg.ClientIDReuseRejected, Scope: banexg.ClientIDScopeForever, Evidence: banexg.ClientIDEvidenceInferred}, false},
+		{"duplicate", banexg.ClientOrderTraits{Reuse: banexg.ClientIDReuseDuplicate, Evidence: doc}, false},
+		{"unknown scope", banexg.ClientOrderTraits{Reuse: banexg.ClientIDReuseRejected, Evidence: doc}, false},
+		{"zero value", banexg.ClientOrderTraits{}, false},
+	}
+	for _, c := range cases {
+		if got := c.tr.ResendDetectable(); got != c.want {
+			t.Errorf("%s: got %v want %v", c.name, got, c.want)
+		}
 	}
 }

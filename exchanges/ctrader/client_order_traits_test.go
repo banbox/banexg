@@ -4,12 +4,15 @@ import (
 	"testing"
 
 	"github.com/banbox/banexg"
+	"github.com/banbox/banexg/banexgtest"
 )
 
 func TestClientOrderTraits(t *testing.T) {
-	got := (*CTrader)(nil).ClientOrderTraits()
-	want := banexg.ClientOrderTraits{Reuse: banexg.ClientIDReuseUnknown, LookupByClientID: false}
-	if got != want {
-		t.Fatalf("traits %+v, want %+v", got, want)
-	}
+	banexgtest.AssertClientOrderTraits(t, (*CTrader)(nil).ClientOrderTraits(), banexg.ClientOrderTraits{
+		Reuse:            banexg.ClientIDReuseUnknown,
+		Scope:            banexg.ClientIDScopeUnknown,
+		Evidence:         banexg.ClientIDEvidenceUnknown,
+		MaxLen:           50,
+		LookupByClientID: false,
+	})
 }
