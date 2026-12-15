@@ -143,7 +143,9 @@ type ClientOrderTraits struct {
 	// Note holds the caveats that do not fit the fields (market-specific differences, conflicting official pages).
 	Note string
 	// Lookup is what FetchOrder finds when it is given only ParamClientOrderId (see ClientLookup); LookupWindow is the
-	// shortest documented retention of closed orders that carry fills under ClientLookupAny (0: no limit documented).
+	// shortest documented retention of closed orders that carry fills under ClientLookupAny: a positive duration, 0
+	// when the documentation states no retention (NOT "kept forever"), or LookupWindowUnlimited when the documentation
+	// explicitly says such orders are kept without limit.
 	// LookupEvidence, LookupSource and LookupRetrieved are the evidence level, official URL and read date (YYYY-MM-DD)
 	// of Lookup/LookupWindow, with the same rules as Evidence/Source/Retrieved; LookupNote holds the market-specific
 	// caveats (including earlier purging of closed orders without fills). A venue whose markets differ carries the
@@ -179,6 +181,10 @@ const (
 	ClientLookupAny ClientLookup = "any"
 )
 
+// LookupWindowUnlimited is the LookupWindow of a venue whose official documentation explicitly states that closed
+// orders are queryable without a time limit. A LookupWindow of 0 only means that no retention is stated.
+const LookupWindowUnlimited time.Duration = -1
+
 // CanLookupByClientID reports that FetchOrder can find an order by ParamClientOrderId alone (open orders at least).
 func (t ClientOrderTraits) CanLookupByClientID() bool {
 	return t.Lookup == ClientLookupOpen || t.Lookup == ClientLookupUnspecified || t.Lookup == ClientLookupAny
@@ -186,15 +192,16 @@ func (t ClientOrderTraits) CanLookupByClientID() bool {
 
 // NotFoundProvesAbsent reports whether an order-not-found answer of FetchOrder by client id, for an order created
 // age ago, proves that the venue holds no live or executed order with that id: the lookup is documented to cover
-// every state and, when a retention window is documented, age lies within it. Closed orders that never had a fill may
-// be purged earlier (LookupNote); they carry no exposure, so a same-id resend cannot duplicate one. Anything weaker
-// (open-only, unspecified, inferred, unknown, or older than the window) leaves a filled original possible, so a
-// same-id resend may then create a second order wherever ResendDetectable is false.
+// every state AND the retention is documented (a positive LookupWindow with age within it, or LookupWindowUnlimited).
+// A venue that states no retention (LookupWindow 0) never qualifies. Closed orders that never had a fill may be
+// purged earlier (LookupNote); they carry no exposure, so a same-id resend cannot duplicate one. Anything weaker
+// (open-only, unspecified, inferred, unknown, retention not stated, or older than the window) leaves a filled
+// original possible, so a same-id resend may then create a second order wherever ResendDetectable is false.
 func (t ClientOrderTraits) NotFoundProvesAbsent(age time.Duration) bool {
 	if t.Lookup != ClientLookupAny || t.LookupEvidence != ClientIDEvidenceDocumented {
 		return false
 	}
-	return t.LookupWindow <= 0 || age <= t.LookupWindow
+	return t.LookupWindow == LookupWindowUnlimited || t.LookupWindow > 0 && age <= t.LookupWindow
 }
 
 // ResendDetectable reports whether the venue is documented to refuse (or answer idempotently) a second create

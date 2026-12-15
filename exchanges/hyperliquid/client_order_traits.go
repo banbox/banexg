@@ -22,6 +22,6 @@ func (*Hyperliquid) ClientOrderTraits() banexg.ClientOrderTraits {
 		LookupEvidence:  banexg.ClientIDEvidenceDocumented,
 		LookupSource:    `https://hyperliquid.gitbook.io/hyperliquid-docs/for-developers/api/info-endpoint`,
 		LookupRetrieved: "2026-12-15",
-		LookupNote:      `info orderStatus with oid = cloid: statuses include filled, canceled and rejected. No retention window is documented; an unknown id answers unknownOid.`,
+		LookupNote:      `Retention is not stated in the documentation (no explicit "kept without limit" sentence), so NotFoundProvesAbsent stays false. info orderStatus with oid = cloid: statuses include filled, canceled and rejected. No retention window is documented; an unknown id answers unknownOid.`,
 	}
 }

@@ -43,8 +43,8 @@ func traitsTable(t *testing.T) string {
 		if lookup == "" {
 			lookup = "unknown"
 		}
-		if tr.LookupWindow > 0 {
-			lookup += " " + fmtWindow(tr.LookupWindow)
+		if tr.Lookup == banexg.ClientLookupAny {
+			lookup += ", retention " + fmtWindow(tr.LookupWindow)
 		}
 		if tr.Lookup != banexg.ClientLookupUnknown {
 			lookup += " (" + string(tr.LookupEvidence) + ")"
@@ -61,6 +61,12 @@ func traitsTable(t *testing.T) string {
 
 // fmtWindow renders a retention window in whole days when it is one ("7d"), else as a Go duration.
 func fmtWindow(d time.Duration) string {
+	switch {
+	case d == banexg.LookupWindowUnlimited:
+		return "unlimited"
+	case d == 0:
+		return "not stated"
+	}
 	if d%(24*time.Hour) == 0 {
 		return fmt.Sprintf("%dd", d/(24*time.Hour))
 	}
@@ -218,7 +224,13 @@ func checkLookupTraits(t *testing.T, name string, tr banexg.ClientOrderTraits) {
 	if !strings.HasPrefix(tr.LookupSource, "https://") || !date.MatchString(tr.LookupRetrieved) {
 		t.Errorf("%s: lookup evidence needs an https LookupSource and a YYYY-MM-DD LookupRetrieved: %q %q", name, tr.LookupSource, tr.LookupRetrieved)
 	}
-	if tr.LookupWindow > 0 && tr.Lookup != banexg.ClientLookupAny {
+	if tr.LookupWindow < 0 && tr.LookupWindow != banexg.LookupWindowUnlimited {
+		t.Errorf("%s: invalid LookupWindow %v", name, tr.LookupWindow)
+	}
+	if tr.LookupWindow == banexg.LookupWindowUnlimited && tr.LookupEvidence != banexg.ClientIDEvidenceDocumented {
+		t.Errorf("%s: unlimited retention must be documented, got %q", name, tr.LookupEvidence)
+	}
+	if tr.LookupWindow != 0 && tr.Lookup != banexg.ClientLookupAny {
 		t.Errorf("%s: LookupWindow %v with Lookup %q", name, tr.LookupWindow, tr.Lookup)
 	}
 	if tr.CanLookupByClientID() != (tr.Lookup != banexg.ClientLookupNone) {
@@ -234,7 +246,9 @@ func TestNotFoundProvesAbsent(t *testing.T) {
 		age  time.Duration
 		want bool
 	}{
-		{"documented any, no window", banexg.ClientOrderTraits{Lookup: banexg.ClientLookupAny, LookupEvidence: doc}, 30 * time.Hour, true},
+		{"documented any, retention not stated", banexg.ClientOrderTraits{Lookup: banexg.ClientLookupAny, LookupEvidence: doc}, time.Minute, false},
+		{"documented any, unlimited", banexg.ClientOrderTraits{Lookup: banexg.ClientLookupAny, LookupWindow: banexg.LookupWindowUnlimited, LookupEvidence: doc}, 900 * 24 * time.Hour, true},
+		{"inferred any, unlimited", banexg.ClientOrderTraits{Lookup: banexg.ClientLookupAny, LookupWindow: banexg.LookupWindowUnlimited, LookupEvidence: inf}, time.Minute, false},
 		{"documented any, inside window", banexg.ClientOrderTraits{Lookup: banexg.ClientLookupAny, LookupWindow: 8 * time.Hour, LookupEvidence: doc}, 8 * time.Hour, true},
 		{"documented any, beyond window", banexg.ClientOrderTraits{Lookup: banexg.ClientLookupAny, LookupWindow: 8 * time.Hour, LookupEvidence: doc}, 26 * time.Hour, false},
 		{"inferred any", banexg.ClientOrderTraits{Lookup: banexg.ClientLookupAny, LookupEvidence: inf}, time.Minute, false},

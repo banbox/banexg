@@ -23,6 +23,6 @@ func (*Aster) ClientOrderTraits() banexg.ClientOrderTraits {
 		LookupEvidence:  banexg.ClientIDEvidenceDocumented,
 		LookupSource:    `https://github.com/asterdex/api-docs/blob/master/V3(Recommended)/EN/aster-finance-futures-api-v3.md`,
 		LookupRetrieved: "2026-12-15",
-		LookupNote:      `Futures GET /fapi/v3/order and spot GET /api/v3/order with origClientOrderId alone (orderId is optional; unknown order: -2013 NO_SUCH_ORDER). Only CANCELED or EXPIRED orders without any fill older than 7 days are not returned; FILLED orders have no stated limit.`,
+		LookupNote:      `Retention is not stated in the documentation (no explicit "kept without limit" sentence), so NotFoundProvesAbsent stays false. Futures GET /fapi/v3/order and spot GET /api/v3/order with origClientOrderId alone (orderId is optional; unknown order: -2013 NO_SUCH_ORDER). Only CANCELED or EXPIRED orders without any fill older than 7 days are not returned; FILLED orders have no stated limit.`,
 	}
 }

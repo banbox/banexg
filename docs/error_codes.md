@@ -115,7 +115,8 @@ The adapters declare the facts as `banexg.ClientOrderTraits` through the optiona
   differences, conflicting pages). A venue whose markets differ carries the weakest value of its markets.
 - `MaxLen`, `Charset`: the documented id constraints (0 / empty: not documented).
 - `Lookup`: what `FetchOrder` finds when given `ParamClientOrderId` and no venue order id. `any` (orders in every state;
-  `LookupWindow` is the shortest documented retention of closed orders with fills, 0: no limit documented), `open`
+  `LookupWindow` is the shortest documented retention of closed orders with fills; 0 means no retention is stated, which is
+  not "kept forever", and `banexg.LookupWindowUnlimited` means the documentation explicitly says there is no limit), `open`
   (open orders; the documentation excludes closed orders, or the adapter only scans open orders and a bounded part of
   the history), `unspecified` (the lookup works but the documentation does not say which states it returns), `none`
   (the venue's API has no such query: documented absence) and empty (**unknown**: not established, either because the
@@ -125,7 +126,8 @@ The adapters declare the facts as `banexg.ClientOrderTraits` through the optiona
   orders that never had a fill may be purged earlier than `LookupWindow` (noted in `LookupNote`); they carry no exposure.
   `CanLookupByClientID()` is true for `any`/`open`/`unspecified`.
 - `NotFoundProvesAbsent(age)` answers whether an order-not-found from the lookup proves the venue holds no live or
-  executed order with that id: only `any` with `documented` lookup evidence and `age` within `LookupWindow` (when set).
+  executed order with that id: only `any` with `documented` lookup evidence and a documented retention (a positive `LookupWindow` with `age` within it,
+  or `LookupWindowUnlimited`); a venue that states no retention never qualifies.
   Every other lookup state leaves a filled original possible.
 - `ResendDetectable()` is true only for documented `rejected`/`idempotent` with scope `forever` or `window`. In every other
   case (including all `unknown`, `inferred`, `open`-scope and `duplicate` venues) a resend with the same id must be
@@ -143,39 +145,39 @@ venues with a rejection error.
 | Venue | Repeated client order id | Scope | Evidence | `FetchOrder` by client id (finds) | Max length |
 | --- | --- | --- | --- | --- | --- |
 | alpaca | rejected | open | inferred | unspecified (documented) | 128 |
-| aster | rejected | open | inferred | any (documented) | 36 |
+| aster | rejected | open | inferred | any, retention not stated (documented) | 36 |
 | backpack | rejected | - | documented | open (documented) | - |
-| binance | rejected | open | inferred | any 90d (inferred) | 36 |
+| binance | rejected | open | inferred | any, retention 90d (inferred) | 36 |
 | bingx | rejected | - | inferred | unspecified (documented) | 40 |
-| bitget | rejected | open | inferred | any (inferred) | 32 |
-| bybit | rejected | - | inferred | any 7d (documented) | 36 |
+| bitget | rejected | open | inferred | any, retention not stated (inferred) | 32 |
+| bybit | rejected | - | inferred | any, retention 7d (documented) | 36 |
 | coinbase | idempotent | - | documented | unknown | - |
-| cryptocom | rejected | - | inferred | any (inferred) | 36 |
+| cryptocom | rejected | - | inferred | any, retention not stated (inferred) | 36 |
 | ctrader | unknown | - | unknown | none (documented) | 50 |
 | deribit | unknown | - | unknown | unknown | 64 |
 | dydx | unknown | - | unknown | none (documented) | - |
 | edgex | unknown | - | unknown | unspecified (documented) | - |
-| extended | unknown | - | unknown | any (inferred) | - |
+| extended | unknown | - | unknown | any, retention not stated (inferred) | - |
 | gate | unknown | - | unknown | open (documented) | 28 |
 | grvt | rejected | open | documented | unspecified (documented) | - |
-| htx | unknown | - | unknown | any 2h0m0s (inferred) | 64 |
-| hyperliquid | unknown | - | unknown | any (documented) | - |
+| htx | unknown | - | unknown | any, retention 2h0m0s (inferred) | 64 |
+| hyperliquid | unknown | - | unknown | any, retention not stated (documented) | - |
 | ig | unknown | - | unknown | unknown | 30 |
 | kis | none | - | inferred | unknown | - |
 | kraken | rejected | open | inferred | unknown | - |
-| kucoin | rejected | - | inferred | any 7d (inferred) | 40 |
+| kucoin | rejected | - | inferred | any, retention 7d (inferred) | 40 |
 | lighter | rejected | - | inferred | open (documented) | - |
 | longbridge | idempotent | window 10m0s | documented | none (documented) | - |
-| mexc | unknown | - | unknown | any 7d (inferred) | 32 |
-| oanda | rejected | open | documented | any (inferred) | - |
-| okx | rejected | open | documented | any (inferred) | 32 |
+| mexc | unknown | - | unknown | any, retention 7d (inferred) | 32 |
+| oanda | rejected | open | documented | any, retention not stated (inferred) | - |
+| okx | rejected | open | documented | any, retention not stated (inferred) | 32 |
 | pacifica | rejected | - | inferred | open (documented) | - |
 | paradex | rejected | - | inferred | open (documented) | 64 |
 | saxo | duplicate | - | documented | none (documented) | 50 |
 | tiger | unknown | - | unknown | none (documented) | - |
 | tqsdk | unknown | - | unknown | unknown | 128 |
 | tradovate | unknown | - | unknown | unknown | 64 |
-| webull | rejected | - | inferred | any (inferred) | 32 |
+| webull | rejected | - | inferred | any, retention not stated (inferred) | 32 |
 | zerodha | unknown | - | unknown | none (inferred) | 20 |
 
 Evidence of the repeated-id rule: documented 7, inferred 14, unknown 14. Lookup by client id: any 13, unspecified 4, open 5, none 6, unknown 7; evidence of the lookup: documented 17, inferred 11, unknown 7.
