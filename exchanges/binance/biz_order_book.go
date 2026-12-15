@@ -55,7 +55,9 @@ func (e *Binance) FetchOrderBook(symbol string, limit int, params map[string]int
 		book, err = parseOrderBook[SpotOrderBook](market, rsp)
 	}
 	if book != nil && book.TimeStamp == 0 {
+		// the spot answer carries no timestamp: the receive time on the host clock stands in for it
 		book.TimeStamp = e.MilliSeconds()
+		book.LocalStamp = true
 	}
 	return book, err
 }

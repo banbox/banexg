@@ -48,7 +48,7 @@ const (
 )
 
 var capabilityTypes = []reflect.Type{
-	capType[OHLCVFetcher](), capType[TickerFetcher](), capType[LastPriceFetcher](), capType[OrderBookFetcher](),
+	capType[OHLCVFetcher](), capType[TickerFetcher](), capType[LastPriceFetcher](), capType[OrderBookFetcher](), capType[ServerClockFetcher](),
 	capType[OrderBookWatcher](), capType[OHLCVWatcher](), capType[TradeWatcher](), capType[BalanceFetcher](),
 	capType[AccountAccessFetcher](), capType[OrderFetcher](), capType[MyTradesFetcher](), capType[PositionFetcher](),
 	capType[IncomeFetcher](), capType[MyTradeWatcher](), capType[BalanceWatcher](), capType[PositionWatcher](),

@@ -60,7 +60,7 @@ implements it, so a type assertion is a truthful capability check:
 
 Capabilities (leaves):
 
-	market data   OHLCVFetcher  TickerFetcher  OrderBookFetcher
+	market data   OHLCVFetcher  TickerFetcher  OrderBookFetcher  ServerClockFetcher
 	              OrderBookWatcher  OHLCVWatcher  TradeWatcher
 	account       BalanceFetcher  AccountAccessFetcher  OrderFetcher  PositionFetcher  IncomeFetcher
 	              MyTradeWatcher  BalanceWatcher  PositionWatcher  AccountConfigWatcher
@@ -158,6 +158,14 @@ type LastPriceFetcher interface {
 
 type OrderBookFetcher interface {
 	FetchOrderBook(symbol string, limit int, params map[string]interface{}) (*OrderBook, *errs.Error)
+}
+
+// ServerClockFetcher reads the venue's own clock (milliseconds since the epoch). Callers compare it with the
+// local clock around the request to get the host/venue offset, so that venue timestamps (an order book's
+// TimeStamp when OrderBook.LocalStamp is false) can be judged in venue time, not in a drifting host clock.
+// Venues that offer no time endpoint do not implement it and callers fall back to the local clock.
+type ServerClockFetcher interface {
+	FetchServerTime(params map[string]interface{}) (int64, *errs.Error)
 }
 
 type OrderBookWatcher interface {
