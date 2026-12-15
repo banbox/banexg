@@ -35,7 +35,7 @@ var errCodes = map[int]int{
 	10096: errs.CodePrecisionViolation,
 	30027: errs.CodeRiskLimit, 30028: errs.CodeRiskLimit, 10098: errs.CodeRiskLimit,
 	60005: errs.CodeAccountRestricted, 70011: errs.CodeAccountRestricted, 730100: errs.CodeAccountRestricted,
-	603: errs.CodeDuplicateRequest,
+	603: errs.CodeDuplicateRequest, 2042: errs.CodeDuplicateRequest, // 2042: futures "Duplicate order ID" (externalOid)
 	500: errs.CodeServerError, 20002: errs.CodeServerError,
 	501: errs.CodeSystemBusy, 503: errs.CodeSystemBusy, 604: errs.CodeSystemBusy, 801: errs.CodeSystemBusy,
 	11444: errs.CodeSystemBusy,

@@ -1,13 +1,22 @@
 package extended
 
-import "github.com/banbox/banexg"
+import (
+	"github.com/banbox/banexg"
+)
 
 var _ banexg.ClientOrderTraitsCapability = (*Extended)(nil)
 
-// ClientOrderTraits declares the venue's client order id facts.
-// Reuse: errors.go maps code 1134 "Duplicate Order" to CodeDuplicateRequest, but the Extended API docs (api.docs.extended.exchange error table)
-// do not say it is triggered by a repeated externalId, so unknown.
+// ClientOrderTraits declares the venue's client order id facts (it does not read the receiver); sources and
+// evidence level are in the fields, retrieved 2026-12-14.
 // Lookup: FetchOrder reads ParamClientOrderId and queries MethodOrderByExt (externalId), extended/biz_order.go FetchOrder.
 func (*Extended) ClientOrderTraits() banexg.ClientOrderTraits {
-	return banexg.ClientOrderTraits{Reuse: banexg.ClientIDReuseUnknown, LookupByClientID: true}
+	return banexg.ClientOrderTraits{
+		Reuse:            banexg.ClientIDReuseUnknown,
+		Scope:            banexg.ClientIDScopeUnknown,
+		Evidence:         banexg.ClientIDEvidenceUnknown,
+		Source:           `https://api.docs.extended.exchange/`,
+		Retrieved:        "2026-12-14",
+		Note:             `Error table lists 1134 "Duplicate Order" without tying it to a repeated externalId (it may be content-based); the adapter maps it to CodeDuplicateRequest.`,
+		LookupByClientID: true,
+	}
 }

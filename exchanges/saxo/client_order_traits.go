@@ -1,12 +1,24 @@
 package saxo
 
-import "github.com/banbox/banexg"
+import (
+	"github.com/banbox/banexg"
+)
 
 var _ banexg.ClientOrderTraitsCapability = (*Saxo)(nil)
 
-// ClientOrderTraits declares the client order id behaviour of the venue; it does not read the receiver.
-// Reuse: ExternalReference uniqueness is not documented or verified; the CodeDuplicateRequest in errors.go is for x-request-id, not the client id.
-// Lookup: FetchOrder matches Order.ID only (biz_order.go:412).
+// ClientOrderTraits declares the venue's client order id facts (it does not read the receiver); sources and
+// evidence level are in the fields, retrieved 2026-12-14.
+// Lookup: FetchOrder matches Order.ID only (biz_order.go:412); the Saxo API has no query by ExternalReference.
 func (*Saxo) ClientOrderTraits() banexg.ClientOrderTraits {
-	return banexg.ClientOrderTraits{Reuse: banexg.ClientIDReuseUnknown, LookupByClientID: false}
+	return banexg.ClientOrderTraits{
+		Reuse:            banexg.ClientIDReuseDuplicate,
+		Scope:            banexg.ClientIDScopeUnknown,
+		Evidence:         banexg.ClientIDEvidenceDocumented,
+		Source:           `https://openapi.help.saxo/hc/en-us/articles/4418504615057-How-do-I-label-orders-with-a-client-defined-order-ID`,
+		Retrieved:        "2026-12-14",
+		MaxLen:           50,
+		Charset:          `free text`,
+		Note:             `"The submitted value is not checked for uniqueness, and orders will not be rejected if a repeated ExternalReference is submitted." The CodeDuplicateRequest of errors.go is the separate 15 second x-request-id rule (https://www.developer.saxo/openapi/learn/rate-limiting).`,
+		LookupByClientID: false,
+	}
 }

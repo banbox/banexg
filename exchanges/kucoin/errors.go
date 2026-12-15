@@ -30,6 +30,8 @@ var errCodes = map[string]int{
 	"200004": errs.CodeInsufficientFunds, "230003": errs.CodeInsufficientFunds, "260100": errs.CodeInsufficientFunds,
 	"300003": errs.CodeInsufficientMargin, "330005": errs.CodeInsufficientMargin,
 	"100001": errs.CodeOrderRejected, "100000": errs.CodeExchangeError,
+	// duplicate clientOid: spot 102426, futures 300018, margin 400754 (legacy) / 126044 (official error tables)
+	"102426": errs.CodeDuplicateRequest, "300018": errs.CodeDuplicateRequest, "400754": errs.CodeDuplicateRequest, "126044": errs.CodeDuplicateRequest,
 }
 
 var errMap = banexg.ErrMap{Codes: errCodes, Words: []banexg.ErrWords{

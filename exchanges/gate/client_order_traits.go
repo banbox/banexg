@@ -1,13 +1,24 @@
 package gate
 
-import "github.com/banbox/banexg"
+import (
+	"github.com/banbox/banexg"
+)
 
 var _ banexg.ClientOrderTraitsCapability = (*Gate)(nil)
 
-// ClientOrderTraits declares the venue's client order id facts.
-// Reuse: gate/readme.md says futures accepts duplicate text ids while errors.go maps REPEATED_CREATION; spot behaviour is not
-// verified, so one value cannot be stated: unknown.
+// ClientOrderTraits declares the venue's client order id facts (it does not read the receiver); sources and
+// evidence level are in the fields, retrieved 2026-12-14.
 // Lookup: orderIDArg turns ParamClientOrderId into the t- prefixed text used as the order id path, gate/biz_order.go.
 func (*Gate) ClientOrderTraits() banexg.ClientOrderTraits {
-	return banexg.ClientOrderTraits{Reuse: banexg.ClientIDReuseUnknown, LookupByClientID: true}
+	return banexg.ClientOrderTraits{
+		Reuse:            banexg.ClientIDReuseUnknown,
+		Scope:            banexg.ClientIDScopeUnknown,
+		Evidence:         banexg.ClientIDEvidenceUnknown,
+		Source:           `https://github.com/gateio/gateapi-python/blob/master/docs/Order.md`,
+		Retrieved:        "2026-12-14",
+		MaxLen:           28,
+		Charset:          `"t-" prefix + 0-9A-Za-z_-. (28 bytes without prefix)`,
+		Note:             `Label REPEATED_CREATION ("Repeated creation") is listed for spot/margin but its trigger is not stated. Lookup by custom id works only for pending orders (futures: 60 seconds after the end).`,
+		LookupByClientID: true,
+	}
 }
