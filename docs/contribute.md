@@ -61,7 +61,7 @@ EUR/USD                         # 外汇
 - **请求**：`banexg.RequestItem[T]/RequestList[T](e.Exchange, caller, method, params)`。
 - **错误**：`*errs.Error`，错误码见 `docs/error_codes.md`。
 - **重试**：读请求默认1次，下单类默认0次且结果不明时不重发；按方法用 `OptRetries` 配置。
-- **环境**：`OptEnv`（空=生产，`test`或场所自有环境名）、`OptSite`（区域站）、`OptHosts`（覆盖地址）。新增环境只需改 `entry.go` 的 `Hosts.Variants`。
+- **环境**：`OptEnv`（空=生产，`test`或场所自有环境名）、`OptSite`（区域站）、`OptHosts`（覆盖地址）。新增环境只需改 `entry.go` 的 `Hosts.Variants`。`OptEnv: test` 的前提是场所声明了测试环境：`Hosts.Test` 至少有一个与 `Hosts.Prod` 不同的地址（`TestKindHosts`），或显式声明 `Hosts.TestKind`（`TestKindHeader`：REST 与生产同址、由请求头切换，如 okx、bitget；`TestKindAccount`：同址、由模拟账户区分，如 tqsdk）。没有则 `Hosts.Select` 返回 `CodeSandboxNotSupport`，绝不回退生产地址；`Description.TestEnv`/`TestKind` 由此得出，`bex/test_env_test.go` 的 `testEnvKinds` 表登记每个场所的取值，新增场所必须补一行。
 - **凭证**：`ApiKey`/`ApiSecret`/`Password`/`UID`/`Token`；多账户用 `OptAccCreds`，调用时 `ParamAccount` 选择。
 - **链上场所**：通常 `ApiKey`=账户地址、`Secret`=签名私钥（以各场所 `Describe` 为准），签名原语复用 `onchain`。
 

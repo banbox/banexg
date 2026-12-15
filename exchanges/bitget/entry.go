@@ -33,11 +33,12 @@ func New(options map[string]interface{}) (*Bitget, *errs.Error) {
 			TimeFrames: timeFrameMap,
 			Hosts: &banexg.ExgHosts{
 				// Env "test" is Bitget demo trading: same REST host plus the paptrading header, demo ws hosts
-				Test: bitgetHosts("api.bitget.com", "wspap.bitget.com"),
-				Prod: bitgetHosts("api.bitget.com", "ws.bitget.com"),
-				Www:  "https://www.bitget.com",
-				Doc:  []string{"https://www.bitget.com/api-doc/common/intro"},
-				Fees: "https://www.bitget.com/fee",
+				Test:     bitgetHosts("api.bitget.com", "wspap.bitget.com"),
+				TestKind: banexg.TestKindHeader,
+				Prod:     bitgetHosts("api.bitget.com", "ws.bitget.com"),
+				Www:      "https://www.bitget.com",
+				Doc:      []string{"https://www.bitget.com/api-doc/common/intro"},
+				Fees:     "https://www.bitget.com/fee",
 			},
 			Apis: map[string]*banexg.Entry{
 				MethodSpotGetSymbols:          entry("spot/public/symbols", HostPublic, "GET", 1),

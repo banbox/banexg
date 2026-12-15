@@ -181,6 +181,13 @@ type ExgInfo struct {
 	TimeInForce  string // GTC/IOC/FOK
 }
 
+// Kinds of test environment (ExgHosts.TestEnvKind).
+const (
+	TestKindHosts   = "hosts"   // the Test hosts differ from the production hosts (testnet, sandbox, demo hosts)
+	TestKindHeader  = "header"  // the REST host is shared with production and a request header selects demo trading
+	TestKindAccount = "account" // the hosts are shared and the venue serves a simulated account
+)
+
 type ExgHosts struct {
 	TestNet bool
 	Logo    string
@@ -190,6 +197,9 @@ type ExgHosts struct {
 	// Keys: an environment name such as "demo", a regional site such as "eea", or
 	// "<site>-<env>" for a site inside a non-production environment such as "eea-test".
 	Variants map[string]map[string]string
+	// TestKind declares how OptEnv "test" separates the session from production when it is not by distinct hosts
+	// alone (TestKindHeader, TestKindAccount). Empty: the Test hosts must differ from Prod in at least one entry.
+	TestKind string
 	Www      string
 	Doc      []string
 	Fees     string
