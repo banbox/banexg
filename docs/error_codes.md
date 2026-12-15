@@ -113,9 +113,20 @@ The adapters declare the facts as `banexg.ClientOrderTraits` through the optiona
   code/message implies the rule; the rule or its scope is not stated) or `unknown` (nothing reliable; `Reuse` and `Scope`
   are empty). `Source` is the official URL, `Retrieved` the date it was read, `Note` the caveats (market-specific
   differences, conflicting pages). A venue whose markets differ carries the weakest value of its markets.
-- `MaxLen`, `Charset`: the documented id constraints (0 / empty: not documented). `LookupByClientID`: `FetchOrder` finds an
-  order by `ParamClientOrderId` alone; `LookupClosed`: that lookup is documented to also find filled/cancelled orders
-  (within the venue's retention).
+- `MaxLen`, `Charset`: the documented id constraints (0 / empty: not documented).
+- `Lookup`: what `FetchOrder` finds when given `ParamClientOrderId` and no venue order id. `any` (orders in every state;
+  `LookupWindow` is the shortest documented retention of closed orders with fills, 0: no limit documented), `open`
+  (open orders; the documentation excludes closed orders, or the adapter only scans open orders and a bounded part of
+  the history), `unspecified` (the lookup works but the documentation does not say which states it returns), `none`
+  (the venue's API has no such query: documented absence) and empty (**unknown**: not established, either because the
+  adapter does not look up by client id or because the documentation is silent; `LookupNote` says which). It has its own
+  `LookupEvidence` (`documented`/`inferred`/`unknown`, unknown only with an empty `Lookup`), `LookupSource`,
+  `LookupRetrieved` and `LookupNote`; a venue whose markets differ carries the weakest value of its markets. Closed
+  orders that never had a fill may be purged earlier than `LookupWindow` (noted in `LookupNote`); they carry no exposure.
+  `CanLookupByClientID()` is true for `any`/`open`/`unspecified`.
+- `NotFoundProvesAbsent(age)` answers whether an order-not-found from the lookup proves the venue holds no live or
+  executed order with that id: only `any` with `documented` lookup evidence and `age` within `LookupWindow` (when set).
+  Every other lookup state leaves a filled original possible.
 - `ResendDetectable()` is true only for documented `rejected`/`idempotent` with scope `forever` or `window`. In every other
   case (including all `unknown`, `inferred`, `open`-scope and `duplicate` venues) a resend with the same id must be
   treated as able to create a second order: reconcile by lookup, and retry only with a **new** client order id once the
@@ -123,46 +134,49 @@ The adapters declare the facts as `banexg.ClientOrderTraits` through the optiona
 
 The table is generated from the declarations and checked by `bex.TestClientOrderTraitsDoc`
 (`UPDATE_DOCS=1 go test ./bex -run TestClientOrderTraitsDoc` rewrites it); `bex.TestClientOrderTraitsEvidence` requires an
-evidence level for every trading venue and a source URL plus date for `documented`/`inferred`. Each adapter's
+evidence level for every trading venue and a source URL plus date for `documented`/`inferred` (for the repeated-id rule and
+for the lookup separately). Each adapter's
 `client_order_traits.go` carries the evidence, and `client_order_dup_test.go` the official duplicate payload of the
 venues with a rejection error.
 
 <!-- client-order-traits:begin -->
-| Venue | Repeated client order id | Scope | Evidence | `FetchOrder` by client id | Max length |
+| Venue | Repeated client order id | Scope | Evidence | `FetchOrder` by client id (finds) | Max length |
 | --- | --- | --- | --- | --- | --- |
-| alpaca | rejected | open | inferred | yes | 128 |
-| aster | rejected | open | inferred | no | 36 |
-| backpack | rejected | - | documented | yes | - |
-| binance | rejected | open | inferred | no | 36 |
-| bingx | rejected | - | inferred | yes | 40 |
-| bitget | rejected | open | inferred | yes | 32 |
-| bybit | rejected | - | inferred | yes, closed too | 36 |
-| coinbase | idempotent | - | documented | no | - |
-| cryptocom | rejected | - | inferred | yes | 36 |
-| ctrader | unknown | - | unknown | no | 50 |
-| deribit | unknown | - | unknown | no | 64 |
-| dydx | unknown | - | unknown | no | - |
-| edgex | unknown | - | unknown | yes | - |
-| extended | unknown | - | unknown | yes | - |
-| gate | unknown | - | unknown | yes | 28 |
-| grvt | rejected | open | documented | yes | - |
-| htx | unknown | - | unknown | yes, closed too | 64 |
-| hyperliquid | unknown | - | unknown | yes | - |
-| ig | unknown | - | unknown | no | 30 |
-| kis | none | - | inferred | no | - |
-| kraken | rejected | open | inferred | no | - |
-| kucoin | rejected | - | inferred | yes | 40 |
-| lighter | rejected | - | inferred | yes | - |
-| longbridge | idempotent | window 10m0s | documented | no | - |
-| mexc | unknown | - | unknown | yes | 32 |
-| oanda | rejected | open | documented | yes | - |
-| okx | rejected | open | documented | yes | 32 |
-| pacifica | rejected | - | inferred | yes | - |
-| paradex | rejected | - | inferred | yes | 64 |
-| saxo | duplicate | - | documented | no | 50 |
-| tiger | unknown | - | unknown | no | - |
-| tqsdk | unknown | - | unknown | no | 128 |
-| tradovate | unknown | - | unknown | no | 64 |
-| webull | rejected | - | inferred | yes | 32 |
-| zerodha | unknown | - | unknown | no | 20 |
+| alpaca | rejected | open | inferred | unspecified (documented) | 128 |
+| aster | rejected | open | inferred | any (documented) | 36 |
+| backpack | rejected | - | documented | open (documented) | - |
+| binance | rejected | open | inferred | any 90d (inferred) | 36 |
+| bingx | rejected | - | inferred | unspecified (documented) | 40 |
+| bitget | rejected | open | inferred | any (inferred) | 32 |
+| bybit | rejected | - | inferred | any 7d (documented) | 36 |
+| coinbase | idempotent | - | documented | unknown | - |
+| cryptocom | rejected | - | inferred | any (inferred) | 36 |
+| ctrader | unknown | - | unknown | none (documented) | 50 |
+| deribit | unknown | - | unknown | unknown | 64 |
+| dydx | unknown | - | unknown | none (documented) | - |
+| edgex | unknown | - | unknown | unspecified (documented) | - |
+| extended | unknown | - | unknown | any (inferred) | - |
+| gate | unknown | - | unknown | open (documented) | 28 |
+| grvt | rejected | open | documented | unspecified (documented) | - |
+| htx | unknown | - | unknown | any 2h0m0s (inferred) | 64 |
+| hyperliquid | unknown | - | unknown | any (documented) | - |
+| ig | unknown | - | unknown | unknown | 30 |
+| kis | none | - | inferred | unknown | - |
+| kraken | rejected | open | inferred | unknown | - |
+| kucoin | rejected | - | inferred | any 7d (inferred) | 40 |
+| lighter | rejected | - | inferred | open (documented) | - |
+| longbridge | idempotent | window 10m0s | documented | none (documented) | - |
+| mexc | unknown | - | unknown | any 7d (inferred) | 32 |
+| oanda | rejected | open | documented | any (inferred) | - |
+| okx | rejected | open | documented | any (inferred) | 32 |
+| pacifica | rejected | - | inferred | open (documented) | - |
+| paradex | rejected | - | inferred | open (documented) | 64 |
+| saxo | duplicate | - | documented | none (documented) | 50 |
+| tiger | unknown | - | unknown | none (documented) | - |
+| tqsdk | unknown | - | unknown | unknown | 128 |
+| tradovate | unknown | - | unknown | unknown | 64 |
+| webull | rejected | - | inferred | any (inferred) | 32 |
+| zerodha | unknown | - | unknown | none (inferred) | 20 |
+
+Evidence of the repeated-id rule: documented 7, inferred 14, unknown 14. Lookup by client id: any 13, unspecified 4, open 5, none 6, unknown 7; evidence of the lookup: documented 17, inferred 11, unknown 7.
 <!-- client-order-traits:end -->

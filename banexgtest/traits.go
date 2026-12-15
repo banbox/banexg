@@ -14,13 +14,16 @@ func AssertClientOrderTraits(t testing.TB, got, want banexg.ClientOrderTraits) {
 	t.Helper()
 	pin := func(tr banexg.ClientOrderTraits) banexg.ClientOrderTraits {
 		return banexg.ClientOrderTraits{Reuse: tr.Reuse, Scope: tr.Scope, Window: tr.Window, Evidence: tr.Evidence,
-			MaxLen: tr.MaxLen, LookupByClientID: tr.LookupByClientID, LookupClosed: tr.LookupClosed}
+			MaxLen: tr.MaxLen, Lookup: tr.Lookup, LookupWindow: tr.LookupWindow, LookupEvidence: tr.LookupEvidence}
 	}
 	if pin(got) != pin(want) {
 		t.Fatalf("traits %+v, want %+v", pin(got), pin(want))
 	}
 	if got.Evidence != banexg.ClientIDEvidenceUnknown && (got.Source == "" || got.Retrieved == "") {
 		t.Fatalf("%s evidence needs Source and Retrieved: %+v", got.Evidence, got)
+	}
+	if got.LookupEvidence != banexg.ClientIDEvidenceUnknown && (got.LookupSource == "" || got.LookupRetrieved == "") {
+		t.Fatalf("%s lookup evidence needs LookupSource and LookupRetrieved: %+v", got.LookupEvidence, got)
 	}
 }
 
