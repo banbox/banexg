@@ -1,0 +1,699 @@
+{
+ "timezone": "UTC",
+ "serverTime": 1797333645010,
+ "futuresType": "U_MARGINED",
+ "rateLimits": [
+  {
+   "rateLimitType": "REQUEST_WEIGHT",
+   "interval": "MINUTE",
+   "intervalNum": 1,
+   "limit": 2400
+  }
+ ],
+ "exchangeFilters": [],
+ "assets": [
+  {
+   "asset": "USDT",
+   "marginAvailable": true,
+   "autoAssetExchange": "-10000"
+  },
+  {
+   "asset": "BTC",
+   "marginAvailable": true,
+   "autoAssetExchange": "-0.10000000"
+  }
+ ],
+ "symbols": [
+  {
+   "symbol": "BTCUSDT",
+   "pair": "BTCUSDT",
+   "contractType": "PERPETUAL",
+   "deliveryDate": 4133404800000,
+   "onboardDate": 1567965300000,
+   "status": "TRADING",
+   "maintMarginPercent": "2.5000",
+   "requiredMarginPercent": "5.0000",
+   "baseAsset": "BTC",
+   "quoteAsset": "USDT",
+   "marginAsset": "USDT",
+   "pricePrecision": 2,
+   "quantityPrecision": 3,
+   "baseAssetPrecision": 8,
+   "quotePrecision": 8,
+   "underlyingType": "COIN",
+   "underlyingSubType": [
+    "PoW",
+    "Crypto"
+   ],
+   "triggerProtect": "0.0300",
+   "liquidationFee": "0.012500",
+   "marketTakeBound": "0.03",
+   "maxMoveOrderLimit": 10000,
+   "filters": [
+    {
+     "minPrice": "556.80",
+     "tickSize": "0.10",
+     "maxPrice": "4529764",
+     "filterType": "PRICE_FILTER"
+    },
+    {
+     "stepSize": "0.001",
+     "minQty": "0.001",
+     "filterType": "LOT_SIZE",
+     "maxQty": "1000"
+    },
+    {
+     "stepSize": "0.001",
+     "filterType": "MARKET_LOT_SIZE",
+     "minQty": "0.001",
+     "maxQty": "120"
+    },
+    {
+     "filterType": "MAX_NUM_ORDERS",
+     "limit": 200
+    },
+    {
+     "filterType": "MIN_NOTIONAL",
+     "notional": "50"
+    },
+    {
+     "multiplierUp": "1.0300",
+     "multiplierDown": "0.9700",
+     "multiplierDecimal": "4",
+     "filterType": "PERCENT_PRICE"
+    },
+    {
+     "filterType": "POSITION_RISK_CONTROL",
+     "positionControlSide": "NONE"
+    }
+   ],
+   "orderTypes": [
+    "LIMIT",
+    "MARKET",
+    "STOP",
+    "STOP_MARKET",
+    "TAKE_PROFIT",
+    "TAKE_PROFIT_MARKET",
+    "TRAILING_STOP_MARKET"
+   ],
+   "timeInForce": [
+    "GTC",
+    "IOC",
+    "FOK",
+    "GTX",
+    "GTD"
+   ],
+   "permissionSets": [
+    "GRID",
+    "COPY",
+    "DCA",
+    "PSB"
+   ]
+  },
+  {
+   "symbol": "OMGUSDT",
+   "pair": "OMGUSDT",
+   "contractType": "PERPETUAL",
+   "deliveryDate": 1738314000000,
+   "onboardDate": 1593680400000,
+   "status": "SETTLING",
+   "maintMarginPercent": "2.5000",
+   "requiredMarginPercent": "5.0000",
+   "baseAsset": "OMG",
+   "quoteAsset": "USDT",
+   "marginAsset": "USDT",
+   "pricePrecision": 4,
+   "quantityPrecision": 1,
+   "baseAssetPrecision": 8,
+   "quotePrecision": 8,
+   "underlyingType": "COIN",
+   "underlyingSubType": [
+    "Layer-2"
+   ],
+   "triggerProtect": "0.1000",
+   "liquidationFee": "0.015000",
+   "marketTakeBound": "0.10",
+   "maxMoveOrderLimit": 10000,
+   "filters": [
+    {
+     "filterType": "PRICE_FILTER",
+     "maxPrice": "1000",
+     "tickSize": "0.0001",
+     "minPrice": "0.1060"
+    },
+    {
+     "filterType": "LOT_SIZE",
+     "minQty": "0.1",
+     "maxQty": "1000000",
+     "stepSize": "0.1"
+    },
+    {
+     "filterType": "MARKET_LOT_SIZE",
+     "maxQty": "100000",
+     "minQty": "0.1",
+     "stepSize": "0.1"
+    },
+    {
+     "limit": 200,
+     "filterType": "MAX_NUM_ORDERS"
+    },
+    {
+     "notional": "5",
+     "filterType": "MIN_NOTIONAL"
+    },
+    {
+     "multiplierDown": "0.9000",
+     "multiplierDecimal": "4",
+     "filterType": "PERCENT_PRICE",
+     "multiplierUp": "1.1000"
+    },
+    {
+     "filterType": "POSITION_RISK_CONTROL",
+     "positionControlSide": "NONE"
+    }
+   ],
+   "orderTypes": [
+    "LIMIT",
+    "MARKET",
+    "STOP",
+    "STOP_MARKET",
+    "TAKE_PROFIT",
+    "TAKE_PROFIT_MARKET",
+    "TRAILING_STOP_MARKET"
+   ],
+   "timeInForce": [
+    "GTC",
+    "IOC",
+    "FOK",
+    "GTX",
+    "GTD"
+   ],
+   "permissionSets": [
+    "GRID",
+    "COPY",
+    "DCA"
+   ]
+  },
+  {
+   "symbol": "GAIBUSDT",
+   "pair": "GAIBUSDT",
+   "contractType": "PERPETUAL",
+   "deliveryDate": 4133404800000,
+   "onboardDate": 1763629200000,
+   "status": "PENDING_TRADING",
+   "maintMarginPercent": "2.5000",
+   "requiredMarginPercent": "5.0000",
+   "baseAsset": "GAIB",
+   "quoteAsset": "USDT",
+   "marginAsset": "USDT",
+   "pricePrecision": 7,
+   "quantityPrecision": 0,
+   "baseAssetPrecision": 8,
+   "quotePrecision": 8,
+   "underlyingType": "COIN",
+   "underlyingSubType": [],
+   "triggerProtect": "0.1500",
+   "liquidationFee": "0.020000",
+   "marketTakeBound": "0.15",
+   "maxMoveOrderLimit": 10000,
+   "filters": [
+    {
+     "filterType": "PRICE_FILTER",
+     "tickSize": "0.0001000",
+     "minPrice": "0.0001000",
+     "maxPrice": "200"
+    },
+    {
+     "minQty": "1",
+     "filterType": "LOT_SIZE",
+     "stepSize": "1",
+     "maxQty": "5000000"
+    },
+    {
+     "minQty": "1",
+     "filterType": "MARKET_LOT_SIZE",
+     "maxQty": "500000",
+     "stepSize": "1"
+    },
+    {
+     "filterType": "MAX_NUM_ORDERS",
+     "limit": 200
+    },
+    {
+     "filterType": "MIN_NOTIONAL",
+     "notional": "5"
+    },
+    {
+     "multiplierDown": "0.8500",
+     "filterType": "PERCENT_PRICE",
+     "multiplierDecimal": "4",
+     "multiplierUp": "1.1500"
+    },
+    {
+     "filterType": "POSITION_RISK_CONTROL",
+     "positionControlSide": "NONE"
+    }
+   ],
+   "orderTypes": [
+    "LIMIT",
+    "MARKET",
+    "STOP",
+    "STOP_MARKET",
+    "TAKE_PROFIT",
+    "TAKE_PROFIT_MARKET",
+    "TRAILING_STOP_MARKET"
+   ],
+   "timeInForce": [
+    "GTC",
+    "IOC",
+    "FOK",
+    "GTX",
+    "GTD"
+   ],
+   "permissionSets": [
+    "GRID",
+    "COPY",
+    "DCA",
+    "PSB"
+   ]
+  },
+  {
+   "symbol": "XAUUSDT",
+   "pair": "XAUUSDT",
+   "contractType": "TRADIFI_PERPETUAL",
+   "deliveryDate": 4133404800000,
+   "onboardDate": 1765440300000,
+   "status": "TRADING",
+   "maintMarginPercent": "2.5000",
+   "requiredMarginPercent": "5.0000",
+   "baseAsset": "XAU",
+   "quoteAsset": "USDT",
+   "marginAsset": "USDT",
+   "pricePrecision": 2,
+   "quantityPrecision": 3,
+   "baseAssetPrecision": 8,
+   "quotePrecision": 8,
+   "underlyingType": "COMMODITY",
+   "underlyingSubType": [
+    "TradFi"
+   ],
+   "triggerProtect": "0.0200",
+   "liquidationFee": "0.015000",
+   "marketTakeBound": "0.02",
+   "maxMoveOrderLimit": 10000,
+   "filters": [
+    {
+     "filterType": "PRICE_FILTER",
+     "maxPrice": "200000",
+     "minPrice": "0.01",
+     "tickSize": "0.01"
+    },
+    {
+     "filterType": "LOT_SIZE",
+     "minQty": "0.001",
+     "maxQty": "10000",
+     "stepSize": "0.001"
+    },
+    {
+     "filterType": "MARKET_LOT_SIZE",
+     "maxQty": "1000",
+     "minQty": "0.001",
+     "stepSize": "0.001"
+    },
+    {
+     "limit": 200,
+     "filterType": "MAX_NUM_ORDERS"
+    },
+    {
+     "notional": "5",
+     "filterType": "MIN_NOTIONAL"
+    },
+    {
+     "filterType": "PERCENT_PRICE",
+     "multiplierDown": "0.9800",
+     "multiplierUp": "1.0200",
+     "multiplierDecimal": "4"
+    },
+    {
+     "positionControlSide": "NONE",
+     "filterType": "POSITION_RISK_CONTROL"
+    }
+   ],
+   "orderTypes": [
+    "LIMIT",
+    "MARKET",
+    "STOP",
+    "STOP_MARKET",
+    "TAKE_PROFIT",
+    "TAKE_PROFIT_MARKET",
+    "TRAILING_STOP_MARKET"
+   ],
+   "timeInForce": [
+    "GTC",
+    "IOC",
+    "FOK",
+    "GTX",
+    "GTD"
+   ],
+   "permissionSets": [
+    "GRID",
+    "COPY",
+    "RPI",
+    "DCA",
+    "PSB"
+   ]
+  },
+  {
+   "symbol": "ANTHROPICUSDT",
+   "pair": "ANTHROPICUSDT",
+   "contractType": "TRADIFI_PERPETUAL",
+   "deliveryDate": 1794913200000,
+   "onboardDate": 1780374600000,
+   "status": "SETTLING",
+   "maintMarginPercent": "2.5000",
+   "requiredMarginPercent": "5.0000",
+   "baseAsset": "ANTHROPIC",
+   "quoteAsset": "USDT",
+   "marginAsset": "USDT",
+   "pricePrecision": 5,
+   "quantityPrecision": 2,
+   "baseAssetPrecision": 8,
+   "quotePrecision": 8,
+   "underlyingType": "PREMARKET",
+   "underlyingSubType": [
+    "TradFi"
+   ],
+   "triggerProtect": "0.0300",
+   "liquidationFee": "0.015000",
+   "marketTakeBound": "0.03",
+   "maxMoveOrderLimit": 10000,
+   "filters": [
+    {
+     "minPrice": "0.01000",
+     "maxPrice": "4000",
+     "filterType": "PRICE_FILTER",
+     "tickSize": "0.01000"
+    },
+    {
+     "stepSize": "0.01",
+     "maxQty": "6000",
+     "minQty": "0.01",
+     "filterType": "LOT_SIZE"
+    },
+    {
+     "stepSize": "0.01",
+     "filterType": "MARKET_LOT_SIZE",
+     "minQty": "0.01",
+     "maxQty": "600"
+    },
+    {
+     "filterType": "MAX_NUM_ORDERS",
+     "limit": 200
+    },
+    {
+     "filterType": "MIN_NOTIONAL",
+     "notional": "5"
+    },
+    {
+     "filterType": "PERCENT_PRICE",
+     "multiplierDown": "0.9700",
+     "multiplierUp": "1.0300",
+     "multiplierDecimal": "4"
+    },
+    {
+     "positionControlSide": "NONE",
+     "filterType": "POSITION_RISK_CONTROL"
+    }
+   ],
+   "orderTypes": [
+    "LIMIT",
+    "MARKET",
+    "STOP",
+    "STOP_MARKET",
+    "TAKE_PROFIT",
+    "TAKE_PROFIT_MARKET",
+    "TRAILING_STOP_MARKET"
+   ],
+   "timeInForce": [
+    "GTC",
+    "IOC",
+    "FOK",
+    "GTX",
+    "GTD"
+   ],
+   "permissionSets": [
+    "GRID",
+    "COPY",
+    "RPI",
+    "DCA",
+    "PSB"
+   ]
+  },
+  {
+   "symbol": "BTCUSDT_261225",
+   "pair": "BTCUSDT",
+   "contractType": "CURRENT_QUARTER",
+   "deliveryDate": 1798185600000,
+   "onboardDate": 1782460800000,
+   "status": "TRADING",
+   "maintMarginPercent": "2.5000",
+   "requiredMarginPercent": "5.0000",
+   "baseAsset": "BTC",
+   "quoteAsset": "USDT",
+   "marginAsset": "USDT",
+   "pricePrecision": 1,
+   "quantityPrecision": 3,
+   "baseAssetPrecision": 8,
+   "quotePrecision": 8,
+   "underlyingType": "COIN",
+   "underlyingSubType": [],
+   "triggerProtect": "0.0500",
+   "liquidationFee": "0.012500",
+   "marketTakeBound": "0.05",
+   "maxMoveOrderLimit": 10000,
+   "filters": [
+    {
+     "minPrice": "576.3",
+     "filterType": "PRICE_FILTER",
+     "tickSize": "0.1",
+     "maxPrice": "1000000"
+    },
+    {
+     "maxQty": "500",
+     "minQty": "0.001",
+     "filterType": "LOT_SIZE",
+     "stepSize": "0.001"
+    },
+    {
+     "filterType": "MARKET_LOT_SIZE",
+     "maxQty": "1",
+     "stepSize": "0.001",
+     "minQty": "0.001"
+    },
+    {
+     "limit": 200,
+     "filterType": "MAX_NUM_ORDERS"
+    },
+    {
+     "notional": "5",
+     "filterType": "MIN_NOTIONAL"
+    },
+    {
+     "multiplierDown": "0.9500",
+     "multiplierUp": "1.0500",
+     "filterType": "PERCENT_PRICE",
+     "multiplierDecimal": "4"
+    },
+    {
+     "positionControlSide": "NONE",
+     "filterType": "POSITION_RISK_CONTROL"
+    }
+   ],
+   "orderTypes": [
+    "LIMIT",
+    "MARKET",
+    "STOP",
+    "STOP_MARKET",
+    "TAKE_PROFIT",
+    "TAKE_PROFIT_MARKET",
+    "TRAILING_STOP_MARKET"
+   ],
+   "timeInForce": [
+    "GTC",
+    "IOC",
+    "FOK",
+    "GTX",
+    "GTD"
+   ],
+   "permissionSets": [
+    "GRID",
+    "COPY",
+    "DCA"
+   ]
+  },
+  {
+   "symbol": "BTCUSDT_270326",
+   "pair": "BTCUSDT",
+   "contractType": "NEXT_QUARTER",
+   "deliveryDate": 1806048000000,
+   "onboardDate": 1790323200000,
+   "status": "TRADING",
+   "maintMarginPercent": "2.5000",
+   "requiredMarginPercent": "5.0000",
+   "baseAsset": "BTC",
+   "quoteAsset": "USDT",
+   "marginAsset": "USDT",
+   "pricePrecision": 1,
+   "quantityPrecision": 3,
+   "baseAssetPrecision": 8,
+   "quotePrecision": 8,
+   "underlyingType": "COIN",
+   "underlyingSubType": [],
+   "triggerProtect": "0.0500",
+   "liquidationFee": "0.012500",
+   "marketTakeBound": "0.05",
+   "maxMoveOrderLimit": 10000,
+   "filters": [
+    {
+     "tickSize": "0.1",
+     "filterType": "PRICE_FILTER",
+     "minPrice": "576.3",
+     "maxPrice": "1000000"
+    },
+    {
+     "stepSize": "0.001",
+     "filterType": "LOT_SIZE",
+     "minQty": "0.001",
+     "maxQty": "500"
+    },
+    {
+     "filterType": "MARKET_LOT_SIZE",
+     "minQty": "0.001",
+     "stepSize": "0.001",
+     "maxQty": "1"
+    },
+    {
+     "limit": 200,
+     "filterType": "MAX_NUM_ORDERS"
+    },
+    {
+     "filterType": "MIN_NOTIONAL",
+     "notional": "5"
+    },
+    {
+     "multiplierUp": "1.0500",
+     "multiplierDown": "0.9500",
+     "multiplierDecimal": "4",
+     "filterType": "PERCENT_PRICE"
+    },
+    {
+     "positionControlSide": "NONE",
+     "filterType": "POSITION_RISK_CONTROL"
+    }
+   ],
+   "orderTypes": [
+    "LIMIT",
+    "MARKET",
+    "STOP",
+    "STOP_MARKET",
+    "TAKE_PROFIT",
+    "TAKE_PROFIT_MARKET",
+    "TRAILING_STOP_MARKET"
+   ],
+   "timeInForce": [
+    "GTC",
+    "IOC",
+    "FOK",
+    "GTX",
+    "GTD"
+   ],
+   "permissionSets": [
+    "GRID",
+    "COPY",
+    "DCA"
+   ]
+  },
+  {
+   "symbol": "EURUSDUSDC",
+   "pair": "EURUSDUSDC",
+   "contractType": "TRADIFI_PERPETUAL",
+   "deliveryDate": 4133404800000,
+   "onboardDate": 1797582600000,
+   "status": "PENDING_TRADING",
+   "maintMarginPercent": "2.5000",
+   "requiredMarginPercent": "5.0000",
+   "baseAsset": "EURUSD",
+   "quoteAsset": "USDC",
+   "marginAsset": "USDC",
+   "pricePrecision": 5,
+   "quantityPrecision": 2,
+   "baseAssetPrecision": 8,
+   "quotePrecision": 8,
+   "underlyingType": "FX",
+   "underlyingSubType": [
+    "TradFi"
+   ],
+   "triggerProtect": "0.0100",
+   "liquidationFee": "0.015000",
+   "marketTakeBound": "0.01",
+   "maxMoveOrderLimit": 10000,
+   "filters": [
+    {
+     "minPrice": "0.00001",
+     "maxPrice": "200",
+     "filterType": "PRICE_FILTER",
+     "tickSize": "0.00001"
+    },
+    {
+     "minQty": "0.01",
+     "stepSize": "0.01",
+     "maxQty": "750000",
+     "filterType": "LOT_SIZE"
+    },
+    {
+     "maxQty": "250000",
+     "filterType": "MARKET_LOT_SIZE",
+     "stepSize": "0.01",
+     "minQty": "0.01"
+    },
+    {
+     "filterType": "MAX_NUM_ORDERS",
+     "limit": 200
+    },
+    {
+     "filterType": "MIN_NOTIONAL",
+     "notional": "5"
+    },
+    {
+     "filterType": "PERCENT_PRICE",
+     "multiplierUp": "1.0100",
+     "multiplierDown": "0.9900",
+     "multiplierDecimal": "4"
+    }
+   ],
+   "orderTypes": [
+    "LIMIT",
+    "MARKET",
+    "STOP",
+    "STOP_MARKET",
+    "TAKE_PROFIT",
+    "TAKE_PROFIT_MARKET",
+    "TRAILING_STOP_MARKET"
+   ],
+   "timeInForce": [
+    "GTC",
+    "IOC",
+    "FOK",
+    "GTX",
+    "GTD"
+   ],
+   "permissionSets": [
+    "GRID",
+    "COPY",
+    "RPI",
+    "DCA",
+    "PSB"
+   ]
+  }
+ ]
+}

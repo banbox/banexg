@@ -336,8 +336,10 @@ func (e *Exchange) RequestApiRetryAdv(ctx context.Context, endpoint string, para
 	debug := utils.PopMapVal(params, ParamDebug, false)
 	// 检查是否有缓存
 	var cacheKey string
+	if (readCache || writeCache) && api.CacheSecs > 0 {
+		cacheKey = e.GetCacheKey(endpoint, params) // also without reading: a write must land under the real key
+	}
 	if readCache && api.CacheSecs > 0 {
-		cacheKey = e.GetCacheKey(endpoint, params)
 		cacheText, err := utils.ReadCacheFile(cacheKey)
 		if err != nil && (!(err.Code == errs.CodeExpired && e.NetDisable)) {
 			if debug || e.DebugAPI {

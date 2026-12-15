@@ -106,6 +106,9 @@ func (e *Exchange) loadMarketsCached(reload bool, params map[string]interface{})
 	now := e.MilliSeconds()
 	marketsLock.Lock()
 	for t, items := range buckets {
+		if len(items) == 0 {
+			continue // an empty result is not a catalog: do not keep it for the ttl, the next load asks the venue again
+		}
 		marketsCache[key+"|"+t] = &marketsEntry{ts: now, markets: items, currs: currs}
 	}
 	marketsLock.Unlock()

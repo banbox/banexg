@@ -150,7 +150,9 @@ func requestHosts(t *testing.T, name, env string) (hosts map[string]bool, header
 	}
 	sort.Strings(names)
 	for _, api := range names {
-		_ = exg.RequestApiRetry(context.Background(), api, map[string]interface{}{}, 0)
+		// neither read nor write the response cache: the recording transport answers "{}" for production hosts, and a
+		// stored "{}" would be served to later real runs of the same host for the cache ttl
+		_ = exg.RequestApiRetryAdv(context.Background(), api, map[string]interface{}{}, 0, false, false)
 	}
 	hosts = map[string]bool{}
 	for _, req := range rec.calls {

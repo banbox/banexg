@@ -244,3 +244,27 @@ func TestLoadMarketsSameInstanceConcurrent(t *testing.T) {
 		t.Fatalf("want 1 fetch, got %d", v.n.Load())
 	}
 }
+
+// An empty fetch result is not kept in the process cache: the next load asks the venue again.
+func TestEmptyFetchIsNotCached(t *testing.T) {
+	resetMarketsCache()
+	v := newFakeVenue(t, "emptycache", map[string]interface{}{OptCareMarkets: []string{"spot"}}, false, "k")
+	empty := true
+	inner := v.FetchMarkets
+	v.FetchMarkets = func(types []string, params map[string]interface{}) (MarketMap, *errs.Error) {
+		if empty {
+			v.n.Add(1)
+			return MarketMap{}, nil
+		}
+		return inner(types, params)
+	}
+	if m, err := v.LoadMarkets(true, nil); err != nil || len(m) != 0 {
+		t.Fatalf("first load: %d markets, err=%v", len(m), err)
+	}
+	empty = false
+	v2 := newFakeVenue(t, "emptycache", map[string]interface{}{OptCareMarkets: []string{"spot"}}, false, "k") // same catalog key
+	m, err := v2.LoadMarkets(false, nil)
+	if err != nil || len(m) != 1 {
+		t.Fatalf("second load must refetch: %d markets, err=%v", len(m), err)
+	}
+}
