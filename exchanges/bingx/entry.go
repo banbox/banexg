@@ -68,6 +68,7 @@ func New(options map[string]interface{}) (*BingX, *errs.Error) {
 				MethodLinGetBalance:     priv("GET", "openApi/swap/v3/user/balance"),
 				MethodLinGetPositions:   priv("GET", "openApi/swap/v2/user/positions"),
 				MethodLinGetPosMode:     priv("GET", "openApi/swap/v1/positionSide/dual"),
+				MethodLinPostPosMode:    priv("POST", "openApi/swap/v1/positionSide/dual"),
 				MethodLinPostLeverage:   priv("POST", "openApi/swap/v2/trade/leverage"),
 				MethodLinPostMargin:     priv("POST", "openApi/swap/v2/trade/marginType"),
 				MethodLinPostOrder:      priv("POST", "openApi/swap/v2/trade/order"),
@@ -116,6 +117,7 @@ func New(options map[string]interface{}) (*BingX, *errs.Error) {
 	})
 	exg.WsPing = &banexg.WsPing{OnFrame: wsPong}
 	exg.WsRefreshURL = exg.refreshWsURL
+	exg.PositionModes = positionModeCaps
 	exg.Self = exg
 	err := exg.Init()
 	return exg, err

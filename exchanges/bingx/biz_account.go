@@ -3,6 +3,7 @@ package bingx
 import (
 	"math"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/banbox/banexg"
@@ -231,4 +232,39 @@ func (e *BingX) SetMarginMode(symbol, mode string, params map[string]interface{}
 	}
 	body := banexg.AccParams(args, "symbol", market.ID, "marginType", marginType)
 	return reqData[map[string]interface{}](e, "SetMarginMode", MethodLinPostMargin, body)
+}
+
+// positionModeCaps: the dual side (hedge) mode needs positionSide LONG/SHORT on every swap order; the switch is
+// refused while positions or open orders exist (104103 / 104108 / 101479).
+var positionModeCaps = banexg.PositionModeCaps{Hedge: true, SwitchNeedsFlat: true, SwitchNeedsNoOrders: true}
+
+var (
+	_ banexg.PositionModeFetcher = (*BingX)(nil)
+	_ banexg.PositionModeSetter  = (*BingX)(nil)
+)
+
+// FetchPositionMode reads the position mode of the swap account (GET positionSide/dual).
+func (e *BingX) FetchPositionMode(params map[string]interface{}) (string, *errs.Error) {
+	hedged, err := e.fetchHedged(utils.SafeParams(params))
+	if err != nil {
+		return "", err
+	}
+	return banexg.PosModeFromBool(hedged), nil
+}
+
+// SetPositionMode switches the swap account between hedge (dual side) and one-way mode (POST positionSide/dual).
+func (e *BingX) SetPositionMode(mode string, params map[string]interface{}) *errs.Error {
+	mode, err := banexg.ParsePositionModeArg(mode)
+	if err != nil {
+		return err
+	}
+	args := utils.SafeParams(params)
+	body := banexg.AccParams(args, "dualSidePosition", strconv.FormatBool(mode == banexg.PosModeHedge))
+	if _, err = reqData[map[string]interface{}](e, "SetPositionMode", MethodLinPostPosMode, body); err != nil {
+		return err
+	}
+	e.lockAcc.Lock()
+	e.hedged[e.GetAccName(args)] = mode == banexg.PosModeHedge
+	e.lockAcc.Unlock()
+	return nil
 }

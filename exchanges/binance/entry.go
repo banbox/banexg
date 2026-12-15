@@ -840,6 +840,7 @@ func New(Options map[string]interface{}) (*Binance, *errs.Error) {
 			CredKeys: map[string]bool{"ApiKey": true, "Secret": true},
 			// spot, cross margin, USD-M and COIN-M each hold their own wallet and permission; the options account is not read
 			AccountMarkets: []string{banexg.MarketSpot, banexg.MarketMargin, banexg.MarketLinear, banexg.MarketInverse},
+			PositionModes:  positionModeCaps,
 		},
 		newOrderRespType: map[string]string{
 			banexg.OdTypeMarket: "FULL",

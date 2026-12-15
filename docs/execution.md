@@ -2,7 +2,11 @@
 
 `ExecutionCapability` and `FundingCashCapability` are optional interfaces. They are not part of `Venue` or any bundle; adapters add them only when they really implement them. Consumers must check capability support before starting shared live execution.
 
-`VerifyExecution(ctx, account, currency)` performs read-only account checks and returns an `ExecutionProof`. The Binance implementation supports linear contracts in one-way position mode. It checks account access, settled currency cash, positions and open orders. Unsupported modes, absent snapshots or unproven completeness fail explicitly. It does not switch account modes or submit orders.
+`VerifyExecution(ctx, account, currency)` performs read-only account checks and returns an `ExecutionProof`. The Binance implementation supports linear contracts in both position modes: it reads the account's mode and sets `ExecutionProof.TwoSidedPositions` when the account is in hedge (dual-side) mode, so the caller can check that its instruments match the mode (a mode that is not reported fails explicitly). It checks account access, settled currency cash, positions and open orders. Absent snapshots or unproven completeness fail explicitly. `VerifyExecution` itself never switches account modes or submits orders.
+
+## Position mode
+
+`Exchange.PositionModes` (`PositionModeCaps`) declares what a venue supports: `Hedge` (the venue account can trade in hedge mode), `SwitchNeedsFlat` and `SwitchNeedsNoOrders` (the venue refuses a switch while positions or open orders exist). The optional interfaces `PositionModeFetcher.FetchPositionMode` and `PositionModeSetter.SetPositionMode` read and switch the mode (`banexg.PosModeOneWay` / `PosModeHedge`; implemented by binance (and aster), okx and bingx). A refused switch returns `errs.CodePositionModeConflict`; setting the mode the account is already in succeeds. Switching is never done implicitly: only a caller that asks for it. `banexgtest.PositionModeAccount` simulates the Binance order rules of both modes for tests.
 
 Pass `ParamContext` in request parameters to bind supported execution requests to cancellation and deadlines. The adapter removes this transport parameter before encoding venue requests and preserves the caller's parameter map.
 

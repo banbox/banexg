@@ -67,25 +67,12 @@ func (e *Binance) FetchAccountAccess(params map[string]interface{}) (*banexg.Acc
 }
 
 func (e *Binance) fillPosMode(ctx context.Context, args map[string]interface{}, res *banexg.AccountAccess) {
-	if banexg.IsContract(e.MarketType) && res.PosMode == "" {
-		method := ""
-		switch e.MarketType {
-		case banexg.MarketLinear, banexg.MarketSwap, banexg.MarketFuture:
-			method = MethodFapiPrivateGetPositionSideDual
-		case banexg.MarketInverse:
-			method = MethodDapiPrivateGetPositionSideDual
-		}
-		if method != "" {
-			rsp := e.RequestApiRetry(ctx, method, args, e.GetRetryNum("FetchAccountAccess", 1))
-			if rsp.Error == nil {
-				var raw map[string]interface{}
-				info, err := utils.UnmarshalStringMap(rsp.Content, &raw)
-				if err == nil {
-					if val, ok := banexg.BoolFromInfo(info.Map(), "dualSidePosition"); ok {
-						res.PosMode = banexg.PosModeFromBool(val)
-					}
-				}
-			}
-		}
+	if !banexg.IsContract(e.MarketType) || res.PosMode != "" {
+		return
+	}
+	query := utils.SafeParams(args)
+	query[banexg.ParamContext] = ctx
+	if mode, err := e.FetchPositionMode(query); err == nil {
+		res.PosMode = mode
 	}
 }
