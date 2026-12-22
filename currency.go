@@ -1,6 +1,7 @@
 package banexg
 
 import (
+	"math"
 	"strings"
 )
 
@@ -88,15 +89,7 @@ func (e *Exchange) setCurrencies(currencies CurrencyMap, markets MarketMap) {
 		}
 		var highPrecs = make(map[string]*Currency)
 		for _, curr := range currs {
-			if old, ok := highPrecs[curr.Code]; ok {
-				if old.PrecMode == PrecModeTickSize {
-					if curr.Precision < old.Precision {
-						highPrecs[curr.Code] = curr
-					}
-				} else if curr.Precision > old.Precision {
-					highPrecs[curr.Code] = curr
-				}
-			} else {
+			if old, ok := highPrecs[curr.Code]; !ok || finerCurrency(curr, old) {
 				highPrecs[curr.Code] = curr
 			}
 		}
@@ -130,6 +123,27 @@ func (e *Exchange) setCurrencies(currencies CurrencyMap, markets MarketMap) {
 	e.CurrenciesById = currById
 	e.CurrByIdLock.Unlock()
 	e.CurrByCodeLock.Unlock()
+}
+
+// finerCurrency reports whether a describes a finer money step than b. Markets state precision either as a tick
+// size or as a number of decimals, so both are compared as steps; ties are broken on mode and id, which keeps
+// the result independent of the order the markets are visited in.
+func finerCurrency(a, b *Currency) bool {
+	qa, qb := precisionStep(a), precisionStep(b)
+	if qa != qb {
+		return qa < qb
+	}
+	if a.PrecMode != b.PrecMode {
+		return a.PrecMode < b.PrecMode
+	}
+	return a.ID < b.ID
+}
+
+func precisionStep(c *Currency) float64 {
+	if c.PrecMode == PrecModeTickSize {
+		return c.Precision
+	}
+	return math.Pow(10, -c.Precision)
 }
 
 /*
