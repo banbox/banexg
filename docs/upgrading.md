@@ -199,3 +199,20 @@
 - 修复：macOS 上 `utils.GetSystemProxy` 的 AppleScript 无效导致恒报错，改读 `scutil --proxy`；`docs` 包的生成脚本测试在缺少（未入库的）`docs/okx.md` 时跳过。
 - 仍为未知：A 股 ETF 的 T+N 与涨跌幅（tushare `fund_basic` 无法可靠区分基金类别）；tushare `.CSI` 等指数公司指数的 `ExgReal`/`Calendar`。
 
+
+## 9. K 线与 ticker 成交量单位（破坏性）
+
+口径见 `exg_workflow.md`“字段语义口径”第 1 条：`Volume` 为基础币数量，`Quote` 为计价币成交额。下列旧值不符合口径，**已落库的历史数据不会自动改正，需删除后重新下载**：
+
+| 场所 / 市场 | 旧值 | 受影响路径 |
+|---|---|---|
+| binance 币本位 | `Quote`=币数 | Vision 归档下载（`FetchOHLCVArchive`）；REST 下载的正确 |
+| binance 币本位 | `Volume`=张数，`Quote`=主动买入币数，`BuyVolume`=主动买入张数 | 实时 K 线 |
+| binance 现货、U 本位 | `Quote`=主动买入成交额 | 实时 K 线 |
+| bybit、mexc 反向 | `Volume` 与 `Quote` 对调（按张/USD 与币） | REST、实时 K 线、ticker |
+| htx 反向 | `Volume`=张数 | REST、实时 K 线 |
+| gate 反向 | `Volume`=张数（现为估算的币数） | REST、实时 K 线 |
+| gate 合约（正向与反向） | `Quote`=0 | 实时 K 线 |
+| kucoin 反向 | `Volume`=张数（现为估算的币数），`Quote`=0（REST）/张数（实时） | REST、实时 K 线 |
+
+binance 币本位与 htx 反向 ticker 的 `QuoteVolume`/`BaseVolume` 一并改正。期权 REST K 线原先解码失败，现按现货列序解码（`Volume`=张数，每张一单位标的）。
