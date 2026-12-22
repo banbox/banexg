@@ -269,8 +269,10 @@ func (e *Paradex) FetchOHLCV(symbol, timeframe string, since int64, limit int, p
 	return res, nil
 }
 
-// klineCloseLag is how long after its end a bucket without a candle is taken to have had no trades.
-const klineCloseLag = int64(10 * 1000)
+// klineCloseLag is how long after its end a bucket without a candle is taken to have had no trades. A candle shows a
+// trade at once, and a live poller asks a couple of seconds after the close: a longer wait would deliver quiet bars
+// one period late.
+const klineCloseLag = int64(1000)
 
 // fillQuietBars adds a flat bar for every closed bucket of [start, end) without trades that follows a known close:
 // one of bars, else the last candle of the maxKlineBars resolution steps before start.
