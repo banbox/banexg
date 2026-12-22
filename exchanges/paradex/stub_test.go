@@ -169,11 +169,15 @@ func TestMarketData(t *testing.T) {
 		t.Fatalf("change must be Last-PreviousClose: %+v", tk)
 	}
 	ks, err := exg.FetchOHLCV(sym, "1h", 1796702400000, 10, nil)
-	if err != nil || len(ks) != 2 {
+	// the fixture holds two traded hours, the quiet ones after them are flat
+	if err != nil || len(ks) != 10 {
 		t.Fatalf("klines %v %v", err, ks)
 	}
-	for _, k := range ks {
-		if k.Low > k.Open || k.Low > k.Close || k.High < k.Open || k.High < k.Close || k.Volume <= 0 || k.Quote <= 0 {
+	for i, k := range ks {
+		if i >= 2 && (k.Volume != 0 || k.Open != ks[1].Close || k.High != k.Low) {
+			t.Fatalf("quiet bar %+v", k)
+		}
+		if i < 2 && (k.Low > k.Open || k.Low > k.Close || k.High < k.Open || k.High < k.Close || k.Volume <= 0 || k.Quote <= 0) {
 			t.Fatalf("bad kline %+v", k)
 		}
 	}

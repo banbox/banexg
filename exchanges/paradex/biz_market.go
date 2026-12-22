@@ -198,7 +198,9 @@ func parseKline(row []utils.Num) *banexg.Kline {
 }
 
 // FetchOHLCV reads last price candles (resolutions 1,3,5,15,30,60 minutes; 4h and 1d are aggregated from the
-// hourly ones). Buckets without trades are absent. params: banexg.ParamUntil is the end time in ms (exclusive).
+// hourly ones). The venue omits buckets without trades; closed ones are filled in as flat zero volume bars at the
+// previous close, so a quiet market yields the same continuous series as the other venues. params:
+// banexg.ParamUntil is the end time in ms (exclusive).
 func (e *Paradex) FetchOHLCV(symbol, timeframe string, since int64, limit int, params map[string]interface{}) ([]*banexg.Kline, *errs.Error) {
 	args, m, err := e.LoadArgsMarket(symbol, params)
 	if err != nil {
@@ -254,6 +256,9 @@ func (e *Paradex) FetchOHLCV(symbol, timeframe string, since int64, limit int, p
 	if tfMs > baseMs {
 		res = banexg.AggKlines(res, func(ms int64) int64 { return ms - ms%tfMs })
 	}
+	if res, err = e.fillQuietBars(m.ID, resolution, res, start, end, tfMs, baseMs); err != nil {
+		return nil, err
+	}
 	if len(res) > limit {
 		if since > 0 {
 			res = res[:limit]
@@ -262,6 +267,43 @@ func (e *Paradex) FetchOHLCV(symbol, timeframe string, since int64, limit int, p
 		}
 	}
 	return res, nil
+}
+
+// klineCloseLag is how long after its end a bucket without a candle is taken to have had no trades.
+const klineCloseLag = int64(10 * 1000)
+
+// fillQuietBars adds a flat bar for every closed bucket of [start, end) without trades that follows a known close:
+// one of bars, else the last candle of the maxKlineBars resolution steps before start.
+func (e *Paradex) fillQuietBars(market, resolution string, bars []*banexg.Kline, start, end, tfMs, baseMs int64) ([]*banexg.Kline, *errs.Error) {
+	first := (start + tfMs - 1) / tfMs * tfMs
+	end = min(end, e.MilliSeconds()-klineCloseLag-tfMs+1)
+	if first >= end {
+		return bars, nil
+	}
+	prev := 0.0
+	if len(bars) == 0 || bars[0].Time > first {
+		rows, err := e.fetchKlines(market, resolution, first-int64(maxKlineBars)*baseMs, first-1)
+		if err != nil {
+			return nil, err
+		}
+		last := int64(0)
+		for _, k := range rows {
+			if k.Time < first && k.Time >= last {
+				last, prev = k.Time, k.Close
+			}
+		}
+	}
+	res := make([]*banexg.Kline, 0, len(bars))
+	i := 0
+	for t := first; t < end; t += tfMs {
+		for ; i < len(bars) && bars[i].Time < t; i++ {
+			res, prev = append(res, bars[i]), bars[i].Close
+		}
+		if (i >= len(bars) || bars[i].Time != t) && prev > 0 {
+			res = append(res, &banexg.Kline{Time: t, Open: prev, High: prev, Low: prev, Close: prev})
+		}
+	}
+	return append(res, bars[i:]...), nil
 }
 
 func (e *Paradex) fetchKlines(market, resolution string, start, end int64) ([]*banexg.Kline, *errs.Error) {

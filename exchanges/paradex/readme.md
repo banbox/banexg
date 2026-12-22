@@ -23,7 +23,7 @@ Starknet perpetual DEX. `bex.New("paradex", opts)`. Linear perpetuals only, symb
 - Sizes and prices must be exact multiples of the 8-decimal chain scale.
 - `CancelOrder` returns `canceling`.
 - Closed orders are found only within the latest 1000 history rows.
-- Candle `Volume` is estimated from quote volume; empty buckets are absent.
+- Candle `Volume` is estimated from quote volume. The venue omits buckets without trades; `FetchOHLCV` fills closed ones as flat zero-volume bars at the previous close (not before the first trade, nor when the last trade is more than 1000 resolution steps before the range).
 
 ## Funding history
 
