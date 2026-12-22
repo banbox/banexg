@@ -65,7 +65,8 @@ func parseSpotTicker(e *HTX, t *spotTicker, info *banexg.Info) *banexg.Ticker {
 	return res
 }
 
-// parseLinTicker converts a contract ticker; inverse volumes stay in contracts (vol), quote volume is their USD face value.
+// parseLinTicker converts a contract ticker. In batch_merged, amount is the base coin volume and vol the quote
+// turnover on both linear and inverse contracts (inverse: the contract count is number_of).
 func parseLinTicker(e *HTX, t *linTicker, info *banexg.Info, marketType string) *banexg.Ticker {
 	market := e.MarketByID(t.Code, marketType)
 	mul := banexg.SizeMul(market)
@@ -74,9 +75,6 @@ func parseLinTicker(e *HTX, t *linTicker, info *banexg.Info, marketType string) 
 		Symbol: e.SymbolByID(t.Code, marketType), TimeStamp: t.Ts,
 		High: float64(t.High), Low: float64(t.Low), Open: open, Close: last, Last: last,
 		BaseVolume: float64(t.Amount), QuoteVolume: float64(t.Vol), Info: info,
-	}
-	if market != nil && market.Inverse {
-		res.BaseVolume, res.QuoteVolume = float64(t.Vol), banexg.FillCost(market, float64(t.Vol), 0)
 	}
 	if len(t.Bid) == 2 {
 		res.Bid, res.BidVolume = float64(t.Bid[0]), float64(t.Bid[1])*mul
@@ -191,8 +189,8 @@ func (e *HTX) FetchOHLCV(symbol, timeframe string, since int64, limit int, param
 			Close: float64(r.Close), Volume: float64(r.Amount), Quote: float64(r.Vol), TradeNum: int64(r.Count)}
 		if market.Linear {
 			k.Quote = float64(r.Turn)
-		} else if market.Inverse { // volume counts contracts, quote is their USD face value
-			k.Volume, k.Quote = float64(r.Vol), banexg.FillCost(market, float64(r.Vol), 0)
+		} else if market.Inverse { // amount is the base coin volume, vol counts contracts
+			k.Quote = banexg.FillCost(market, float64(r.Vol), 0)
 		}
 		if k.Time >= since {
 			res = append(res, k)

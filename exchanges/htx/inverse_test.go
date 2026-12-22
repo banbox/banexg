@@ -41,14 +41,15 @@ func TestInverseMarketData(t *testing.T) {
 		"GET /swap-api/v1/swap_batch_funding_rate":   banexgtest.Fixture(t, "inv_funding.json"),
 	})
 	tk, err := exg.FetchTicker(invSym, nil)
-	if err != nil || tk.Symbol != invSym || tk.Bid <= 0 || tk.Ask <= tk.Bid || tk.BaseVolume <= 0 || tk.QuoteVolume != tk.BaseVolume*100 {
+	if err != nil || tk.Symbol != invSym || tk.Bid <= 0 || tk.Ask <= tk.Bid || // batch_merged: amount is BTC, vol is USD (180.21 BTC -> 8544800 USD, 47416 USD/BTC)
+		tk.BaseVolume != 180.2119613124656 || tk.QuoteVolume != 8544800 {
 		t.Fatalf("ticker %+v %v", tk, err)
 	}
 	if r := lastReq(reqs, "GET", "/v2/swap-ex/market/detail/batch_merged"); !strings.Contains(r.Query, "contract_code=BTC-USD") || strings.Contains(r.Query, "business_type") {
 		t.Fatalf("ticker query %s", r.Query)
 	}
 	ks, err := exg.FetchOHLCV(invSym, "1m", 0, 3, nil)
-	if err != nil || len(ks) == 0 || ks[0].Volume <= 0 || ks[0].Quote != ks[0].Volume*100 {
+	if err != nil || len(ks) == 0 || ks[0].Volume <= 0 || ks[0].Quote/ks[0].Volume < ks[0].Low || ks[0].Quote/ks[0].Volume > ks[0].High*1.01 {
 		t.Fatalf("klines %+v %v", ks, err)
 	}
 	book, err := exg.FetchOrderBook(invSym, 3, nil)
