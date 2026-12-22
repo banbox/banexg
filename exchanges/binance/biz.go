@@ -1266,6 +1266,20 @@ func (e *Binance) FetchFundingRate(symbol string, params map[string]interface{})
 	if rsp.Error != nil {
 		return nil, rsp.Error
 	}
+	// dapi answers with an array even for a single symbol, fapi with an object
+	if strings.HasPrefix(strings.TrimSpace(rsp.Content), "[") {
+		var items []*FundingRateCur
+		raws, err_ := utils.UnmarshalStringMapArr(rsp.Content, &items)
+		if err_ != nil {
+			return nil, errs.NewFull(errs.CodeUnmarshalFail, err_, "decode fail")
+		}
+		for i, it := range items {
+			if it.Symbol == market.ID {
+				return it.ToStd(e, market.Type, raws[i]), nil
+			}
+		}
+		return nil, errs.NewMsg(errs.CodeDataNotFound, "no funding rate for %s", market.ID)
+	}
 	var ft = FundingRateCur{}
 	raw, err_ := utils.UnmarshalStringMap(rsp.Content, &ft)
 	if err_ != nil {

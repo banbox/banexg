@@ -620,6 +620,9 @@ type WsKline struct {
 	High       string `json:"h"`
 	Low        string `json:"l"`
 	Volume     string `json:"v"`
+	Quote      string `json:"q"`
+	BuyVolume  string `json:"V"`
+	TradeNum   int64  `json:"n"`
 	LastId     int64  `json:"L"`
 }
 
@@ -660,6 +663,8 @@ func (e *Binance) handleOHLCV(client *banexg.WsClient, msg map[string]string) {
 	h, _ := strconv.ParseFloat(k.High, 64)
 	l, _ := strconv.ParseFloat(k.Low, 64)
 	v, _ := strconv.ParseFloat(k.Volume, 64)
+	quote, _ := strconv.ParseFloat(k.Quote, 64)
+	buyVol, _ := strconv.ParseFloat(k.BuyVolume, 64)
 	var kline = &banexg.PairTFKline{
 		Symbol:    e.MarketByID(marketId, client.MarketType).SymbolOrEmpty(),
 		TimeFrame: k.TimeFrame,
@@ -670,6 +675,10 @@ func (e *Binance) handleOHLCV(client *banexg.WsClient, msg map[string]string) {
 			High:   h,
 			Low:    l,
 			Volume: v,
+			// the same extra fields the REST klines carry
+			Quote:     quote,
+			BuyVolume: buyVol,
+			TradeNum:  k.TradeNum,
 		},
 	}
 	banexg.WriteOutChan(e.Exchange, chanKey, kline, true)
