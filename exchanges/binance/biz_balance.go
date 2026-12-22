@@ -208,6 +208,9 @@ func (e *Binance) FetchIncomeHistory(inType string, symbol string, since int64, 
 	if since > 0 {
 		args["startTime"] = since
 	}
+	if until := utils.PopMapVal(args, banexg.ParamUntil, int64(0)); until > 0 {
+		args["endTime"] = until
+	}
 	if limit > 0 {
 		args["limit"] = limit
 	}

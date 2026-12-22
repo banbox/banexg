@@ -2,8 +2,10 @@ package bybit
 
 import (
 	"maps"
+	"slices"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/banbox/banexg"
 	"github.com/banbox/banexg/errs"
@@ -1578,26 +1580,60 @@ func (e *Bybit) FetchIncomeHistory(inType string, symbol string, since int64, li
 	if _, ok := args["accountType"]; !ok {
 		args["accountType"] = "UNIFIED"
 	}
-	applyBybitTimeRange(args, since)
 	tryNum := e.GetRetryNum(banexg.ApiFetchIncomeHistory, 1)
-	items, err := fetchV5List(e, MethodPrivateGetV5AccountTransactionLog, args, tryNum, limit, 50)
-	if err != nil {
-		return nil, err
-	}
-	arr, err := decodeBybitList[TransLogInfo](items)
-	if err != nil {
-		return nil, err
-	}
-	result := make([]*banexg.Income, 0, len(arr))
-	for i, item := range arr {
-		income := parseBybitIncome(e, &item, items[i], marketType)
-		if income == nil {
-			continue
+	until := utils.PopMapVal(args, banexg.ParamUntil, int64(0))
+	cursor := utils.PopMapVal(args, banexg.ParamCursor, "")
+	result := make([]*banexg.Income, 0)
+	// read appends the rows of one time window; the venue lists them newest first
+	read := func(start, end int64, want int) *errs.Error {
+		req := utils.SafeParams(args)
+		if start > 0 {
+			req["startTime"] = start
 		}
-		if symbol != "" && income.Symbol != symbol && income.Symbol != "" {
-			continue
+		if end > 0 {
+			req["endTime"] = end
 		}
-		result = append(result, income)
+		if cursor != "" {
+			req[banexg.ParamCursor] = cursor
+		}
+		items, err := fetchV5List(e, MethodPrivateGetV5AccountTransactionLog, req, tryNum, want, 50)
+		if err != nil {
+			return err
+		}
+		arr, err := decodeBybitList[TransLogInfo](items)
+		if err != nil {
+			return err
+		}
+		var rows []*banexg.Income
+		for i, item := range arr {
+			income := parseBybitIncome(e, &item, items[i], marketType)
+			if income == nil || symbol != "" && income.Symbol != symbol && income.Symbol != "" {
+				continue
+			}
+			rows = append(rows, income)
+		}
+		slices.Reverse(rows)
+		result = append(result, rows...)
+		return nil
 	}
-	return result, nil
+	if since <= 0 {
+		// the venue's default window (24h before until or now), newest rows first
+		if err := read(0, until, limit); err != nil {
+			return nil, err
+		}
+		return banexg.PageIncomes(result, since, limit), nil
+	}
+	// startTime alone covers one day, a request spans at most 7 days: walk the windows forward from since
+	stop := until
+	if stop <= 0 {
+		stop = e.MilliSeconds()
+	}
+	for start := since; start <= stop && (limit <= 0 || len(result) < limit); start += bybitLogWindowMs + 1 {
+		if err := read(start, min(start+bybitLogWindowMs, stop), 0); err != nil {
+			return nil, err
+		}
+	}
+	return banexg.PageIncomes(result, since, limit), nil
 }
+
+const bybitLogWindowMs = int64(7*24*time.Hour/time.Millisecond) - 1

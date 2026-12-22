@@ -27,8 +27,9 @@ func fixtureTo(t *testing.T, name string, out interface{}) {
 type fakeServer struct {
 	srv      *httptest.Server
 	mu       sync.Mutex
-	info     map[string]string // info type -> response body
-	exchange string            // response to /exchange
+	info     map[string]string                       // info type -> response body
+	infoFn   func(req map[string]interface{}) string // overrides info when it returns a body
+	exchange string                                  // response to /exchange
 	infoReqs []map[string]interface{}
 	exchReqs []string
 }
@@ -48,6 +49,11 @@ func newFake(t *testing.T) *fakeServer {
 		_ = json.Unmarshal(body, &req)
 		f.infoReqs = append(f.infoReqs, req)
 		resp, ok := f.info[req["type"].(string)]
+		if f.infoFn != nil {
+			if page := f.infoFn(req); page != "" {
+				resp, ok = page, true
+			}
+		}
 		if !ok {
 			http.Error(w, "unexpected info type "+req["type"].(string), 422)
 			return

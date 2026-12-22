@@ -1,6 +1,7 @@
 package okx
 
 import (
+	"slices"
 	"sort"
 	"strconv"
 
@@ -55,7 +56,7 @@ func (e *OKX) FetchIncomeHistory(inType string, symbol string, since int64, limi
 		args[FldEnd] = strconv.FormatInt(until, 10)
 	}
 	pageLimit := limit
-	if pageLimit <= 0 || pageLimit > 100 {
+	if since > 0 || pageLimit <= 0 || pageLimit > 100 {
 		pageLimit = 100
 	}
 	args[FldLimit] = strconv.Itoa(pageLimit)
@@ -98,8 +99,9 @@ func (e *OKX) FetchIncomeHistory(inType string, symbol string, since int64, limi
 			page = append(page, inc)
 		}
 		result = append(result, page...)
-		if limit > 0 && len(result) >= limit {
-			return result[:limit], nil
+		// bills come newest first: with since the whole range is needed to find its oldest rows
+		if since <= 0 && limit > 0 && len(result) >= limit {
+			break
 		}
 		if len(arr) < pageLimit {
 			break
@@ -110,7 +112,9 @@ func (e *OKX) FetchIncomeHistory(inType string, symbol string, since int64, limi
 		}
 		after = nextAfter
 	}
-	return result, nil
+	// reversed first, so rows of one millisecond keep the order the venue created them in
+	slices.Reverse(result)
+	return banexg.PageIncomes(result, since, limit), nil
 }
 
 // isValidFundingRateMarket checks if the market supports funding rate

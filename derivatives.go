@@ -1,11 +1,14 @@
 package banexg
 
 import (
+	"cmp"
 	"maps"
 	"math"
+	"slices"
 	"sync"
 
 	"github.com/banbox/banexg/errs"
+	"github.com/banbox/banexg/utils"
 )
 
 /*
@@ -143,6 +146,13 @@ type Income struct {
 	Time       int64   `json:"time"`
 	TranID     string  `json:"tranId"`
 	TradeID    string  `json:"tradeId"`
+}
+
+// PageIncomes applies the IncomeFetcher paging convention: rows ascending by time, the first limit of them from since,
+// or the latest limit when since <= 0. rows must hold every row of the range up to that cut.
+func PageIncomes(rows []*Income, since int64, limit int) []*Income {
+	slices.SortStableFunc(rows, func(a, b *Income) int { return cmp.Compare(a.Time, b.Time) })
+	return utils.Clip(rows, since <= 0, limit)
 }
 
 type FundingRate struct {

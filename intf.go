@@ -213,6 +213,8 @@ type PositionFetcher interface {
 }
 
 // IncomeFetcher queries the account ledger: funding, financing, realized pnl, commissions ...
+// Rows are ascending by time: the first limit rows from since (inclusive), so callers page forward from the last
+// time they saw; since <= 0 returns the latest limit rows.
 type IncomeFetcher interface {
 	FetchIncomeHistory(inType string, symbol string, since int64, limit int, params map[string]interface{}) ([]*Income, *errs.Error)
 }

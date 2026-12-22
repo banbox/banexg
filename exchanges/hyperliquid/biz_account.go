@@ -396,7 +396,6 @@ func (e *Hyperliquid) FetchIncomeHistory(inType string, symbol string, since int
 	if err != nil {
 		return nil, err
 	}
-	fields["startTime"] = max(since, 0)
 	if end := utils.GetMapVal(args, banexg.ParamUntil, int64(0)); end > 0 {
 		fields["endTime"] = end
 	}
@@ -405,42 +404,85 @@ func (e *Hyperliquid) FetchIncomeHistory(inType string, symbol string, since int
 		inType = "FUNDING_FEE"
 	}
 	var res []*banexg.Income
-	if inType == "" || inType == "FUNDING_FEE" {
-		var rows []hlFunding
-		if err := e.info("userFunding", true, fields, &rows); err != nil {
-			return nil, err
-		}
-		for _, r := range rows {
-			res = append(res, &banexg.Income{Symbol: e.SymbolByID(r.Delta.Coin, ""), IncomeType: "FUNDING_FEE", Income: pf(r.Delta.Usdc),
-				Asset: usdc, Time: r.Time, TranID: r.Hash, Info: r.Delta.FundingRate})
+	// each source is read forward until it alone can fill the page (or, without since, to its end)
+	add := func(list *[]*banexg.Income, symbolID string, it *banexg.Income) {
+		if symbol == "" || symbolID == symbol {
+			it.Symbol = symbolID
+			*list = append(*list, it)
 		}
 	}
-	if inType == "" || inType == "REALIZED_PNL" || inType == "COMMISSION" {
-		var rows []hlFill
-		if err := e.info("userFillsByTime", true, fields, &rows); err != nil {
+	full := func(list []*banexg.Income) bool { return since > 0 && limit > 0 && len(list) >= limit }
+	if inType == "" || inType == "FUNDING_FEE" {
+		var funds []*banexg.Income
+		err = pageByTime(e, "userFunding", fields, since, maxFundingPerReq, func(r *hlFunding) (int64, string) {
+			return r.Time, r.Delta.Coin
+		}, func(r *hlFunding) bool {
+			add(&funds, e.SymbolByID(r.Delta.Coin, ""), &banexg.Income{IncomeType: "FUNDING_FEE", Income: pf(r.Delta.Usdc),
+				Asset: usdc, Time: r.Time, TranID: r.Hash, Info: r.Delta.FundingRate})
+			return full(funds)
+		})
+		if err != nil {
 			return nil, err
 		}
-		for _, r := range rows {
+		res = funds
+	}
+	if inType == "" || inType == "REALIZED_PNL" || inType == "COMMISSION" {
+		var fills []*banexg.Income
+		err = pageByTime(e, "userFillsByTime", fields, since, maxFillsPerReq, func(r *hlFill) (int64, string) {
+			return r.Time, itoa(r.Tid)
+		}, func(r *hlFill) bool {
 			sym := e.SymbolByID(r.Coin, "")
 			if pnl := pf(r.ClosedPnl); pnl != 0 && (inType == "" || inType == "REALIZED_PNL") {
-				res = append(res, &banexg.Income{Symbol: sym, IncomeType: "REALIZED_PNL", Income: pnl, Asset: usdc, Time: r.Time,
+				add(&fills, sym, &banexg.Income{IncomeType: "REALIZED_PNL", Income: pnl, Asset: usdc, Time: r.Time,
 					TranID: r.Hash, TradeID: itoa(r.Tid)})
 			}
 			if fee := pf(r.Fee); fee != 0 && (inType == "" || inType == "COMMISSION") {
-				res = append(res, &banexg.Income{Symbol: sym, IncomeType: "COMMISSION", Income: -fee, Asset: r.FeeToken, Time: r.Time,
+				add(&fills, sym, &banexg.Income{IncomeType: "COMMISSION", Income: -fee, Asset: r.FeeToken, Time: r.Time,
 					TranID: r.Hash, TradeID: itoa(r.Tid)})
 			}
+			return full(fills)
+		})
+		if err != nil {
+			return nil, err
+		}
+		res = append(res, fills...)
+	}
+	return banexg.PageIncomes(res, since, limit), nil
+}
+
+// pageByTime walks a time ranged info request forward from since: the venue returns at most pageSize rows from
+// startTime, ascending, so the next request starts at the last time again and rows already seen (same key at the
+// same time) are skipped. visit returns true once no later rows are needed.
+func pageByTime[T any](e *Hyperliquid, typ string, fields map[string]interface{}, since int64, pageSize int,
+	key func(*T) (int64, string), visit func(*T) bool) *errs.Error {
+	req := utils.SafeParams(fields)
+	start := max(since, 0)
+	seen := map[string]bool{}
+	for {
+		req["startTime"] = start
+		var rows []T
+		if err := e.info(typ, true, req, &rows); err != nil {
+			return err
+		}
+		fresh, done := 0, false
+		for i := range rows {
+			ts, id := key(&rows[i])
+			id = strconv.FormatInt(ts, 10) + "|" + id
+			if seen[id] {
+				continue
+			}
+			seen[id] = true
+			fresh++
+			start = max(start, ts)
+			done = visit(&rows[i]) || done
+		}
+		if done || len(rows) < pageSize || fresh == 0 {
+			return nil
 		}
 	}
-	if symbol != "" {
-		res = slices.DeleteFunc(res, func(it *banexg.Income) bool { return it.Symbol != symbol })
-	}
-	slices.SortStableFunc(res, func(a, b *banexg.Income) int { return int(a.Time - b.Time) })
-	if limit > 0 && len(res) > limit {
-		res = res[len(res)-limit:]
-	}
-	return res, nil
 }
+
+const maxFundingPerReq = 500
 
 const maxFillsPerReq = 2000
 
