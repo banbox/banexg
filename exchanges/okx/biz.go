@@ -291,6 +291,17 @@ func parseInstrument(e *OKX, inst *Instrument) *banexg.Market {
 		}
 	}
 
+	// OKX leaves baseCcy/quoteCcy empty for derivatives, so take the codes from the unified symbol
+	baseCode, quoteCode, settleCode := inst.BaseCcy, inst.QuoteCcy, inst.SettleCcy
+	if base, rest, ok := strings.Cut(symbol, "/"); ok {
+		quote, settle, _ := strings.Cut(rest, ":")
+		settle, _, _ = strings.Cut(settle, "-")
+		baseCode, quoteCode = base, quote
+		if settle != "" {
+			settleCode = settle
+		}
+	}
+
 	var info map[string]interface{}
 	if isOption {
 		info = map[string]interface{}{FldInstFamily: cmp.Or(inst.InstFamily, inst.Uly)}
@@ -308,9 +319,9 @@ func parseInstrument(e *OKX, inst *Instrument) *banexg.Market {
 	market := &banexg.Market{
 		ID:           inst.InstId,
 		Symbol:       symbol,
-		Base:         inst.BaseCcy,
-		Quote:        inst.QuoteCcy,
-		Settle:       inst.SettleCcy,
+		Base:         baseCode,
+		Quote:        quoteCode,
+		Settle:       settleCode,
 		Type:         mktType,
 		Spot:         isSpot,
 		Margin:       isMargin,

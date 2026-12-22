@@ -25,3 +25,24 @@ func TestParseInstrumentSpec(t *testing.T) {
 		t.Fatalf("swap %+v", swap)
 	}
 }
+
+// OKX sends empty baseCcy/quoteCcy for derivatives; the unified market must still name them, or pair
+// filtering by base/quote currency finds no contract.
+func TestParseInstrumentDerivativeCurrencies(t *testing.T) {
+	exg, _ := newMockOKX(t, nil)
+	cases := []struct {
+		inst                Instrument
+		base, quote, settle string
+	}{
+		{Instrument{InstType: InstTypeSwap, InstId: "BTC-USDT-SWAP", InstFamily: "BTC-USDT", SettleCcy: "USDT", CtType: "linear"}, "BTC", "USDT", "USDT"},
+		{Instrument{InstType: InstTypeSwap, InstId: "BTC-USD-SWAP", InstFamily: "BTC-USD", SettleCcy: "BTC", CtType: "inverse"}, "BTC", "USD", "BTC"},
+		{Instrument{InstType: InstTypeFutures, InstId: "BTC-USDT-261225", InstFamily: "BTC-USDT", SettleCcy: "USDT", CtType: "linear", ExpTime: "1798185600000"}, "BTC", "USDT", "USDT"},
+		{Instrument{InstType: InstTypeSpot, InstId: "BTC-USDT", BaseCcy: "BTC", QuoteCcy: "USDT"}, "BTC", "USDT", ""},
+	}
+	for _, c := range cases {
+		m := parseInstrument(exg, &c.inst)
+		if m.Base != c.base || m.Quote != c.quote || m.Settle != c.settle {
+			t.Fatalf("%s: base=%q quote=%q settle=%q, want %q %q %q", c.inst.InstId, m.Base, m.Quote, m.Settle, c.base, c.quote, c.settle)
+		}
+	}
+}
