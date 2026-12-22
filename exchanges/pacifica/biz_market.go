@@ -213,8 +213,12 @@ func (e *Pacifica) FetchOHLCV(symbol, timeframe string, since int64, limit int, 
 	}
 	since = max(since, market.Created/tfMS*tfMS) // nothing exists before the listing
 	res := make([]*banexg.Kline, 0, min(limit, maxKlines))
+	sparse := false
 	for cur := since; cur < end && len(res) < limit; {
 		n := min(limit-len(res), maxKlines)
+		if sparse {
+			n = maxKlines // widen over an empty window, or a small limit crawls through it
+		}
 		pageEnd := min(end, cur+int64(n)*tfMS)
 		rows, _, err := getList[candle](e, "FetchOHLCV", MethodGetKline, map[string]interface{}{
 			"symbol": market.ID, "interval": interval, "start_time": cur, "end_time": pageEnd, "limit": n})
@@ -227,9 +231,13 @@ func (e *Pacifica) FetchOHLCV(symbol, timeframe string, since int64, limit int, 
 			}
 		}
 		cur = pageEnd
+		sparse = len(rows) == 0
 		if len(rows) > 0 {
 			cur = max(cur, rows[len(rows)-1].Start+tfMS)
 		}
+	}
+	if len(res) > limit {
+		res = res[:limit]
 	}
 	return res, nil
 }
