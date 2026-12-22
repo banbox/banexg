@@ -72,3 +72,6 @@ var spec = banexg.VenueSpec{Params: map[string][]banexg.ParamDoc{banexg.ApiCreat
 	{Key: banexg.ParamTakeProfitPrice, Doc: "reduce only take profit order; amount 0 closes the position"},
 	{Key: ParamRecvWindow, Doc: "ms after the signature time the order is still accepted"},
 }}}
+
+// MethodServerTime is the public time endpoint (see FetchServerTime).
+const MethodServerTime = "serverTime"

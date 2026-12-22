@@ -55,6 +55,7 @@ func New(options map[string]interface{}) (*Paradex, *errs.Error) {
 				MethodKlines:       pub("markets/klines", 1),
 				MethodBook:         pub("orderbook/{market}", 1),
 				MethodFundingData:  pub("funding/data", 1),
+				MethodServerTime:   pub("system/time", 1),
 				MethodCreateOrder:  priv("orders", "POST", 1),
 				MethodModifyOrder:  priv("orders/{order_id}", "PUT", 1),
 				MethodCancelOrder:  priv("orders/{order_id}", "DELETE", 1),
