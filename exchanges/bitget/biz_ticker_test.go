@@ -202,11 +202,19 @@ func TestFetchOHLCVRejectsBadInput(t *testing.T) {
 	if _, err := exg.FetchOHLCV("BTC/USDT:USDT", "1h", 0, 5, map[string]interface{}{banexg.ParamPriceType: "premiumIndex"}); err == nil || err.Code != errs.CodeNotSupport {
 		t.Fatalf("premiumIndex must be unsupported, got %v", err)
 	}
-	if got, _ := granularity(exg.Markets["BTC/USDT"], "1d"); got != "1day" {
+	if got, _ := granularity(exg.Markets["BTC/USDT"], "1d"); got != "1Dutc" {
 		t.Fatalf("spot granularity: %s", got)
 	}
-	if got, _ := granularity(exg.Markets["BTC/USDT:USDT"], "1d"); got != "1D" {
+	if got, _ := granularity(exg.Markets["BTC/USDT:USDT"], "1d"); got != "1Dutc" {
 		t.Fatalf("mix granularity: %s", got)
+	}
+	// candles of 6h and longer must open on UTC boundaries, not on Bitget's default UTC+8 ones
+	for _, mar := range []string{"BTC/USDT", "BTC/USDT:USDT"} {
+		for tf, want := range map[string]string{"6h": "6Hutc", "12h": "12Hutc", "1d": "1Dutc", "1w": "1Wutc"} {
+			if got, _ := granularity(exg.Markets[mar], tf); got != want {
+				t.Fatalf("%s %s granularity: %s, want %s", mar, tf, got, want)
+			}
+		}
 	}
 }
 
