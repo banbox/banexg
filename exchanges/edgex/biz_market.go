@@ -226,7 +226,9 @@ func (e *Edgex) FetchOrderBook(symbol string, limit int, params map[string]inter
 	if len(rows) == 0 {
 		return nil, errs.NewMsg(errs.CodeDataNotFound, "edgex returned no depth for %s", m.Symbol)
 	}
-	return parseBook(m.Symbol, rows[0], limit), nil
+	book := parseBook(m.Symbol, rows[0], limit)
+	book.TimeStamp, book.LocalStamp = e.MilliSeconds(), true // the depth payload has no time
+	return book, nil
 }
 
 func parseKline(k *Kline) *banexg.Kline {

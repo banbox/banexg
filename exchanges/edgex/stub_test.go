@@ -196,7 +196,7 @@ func TestPublicRest(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(ob.Asks.Price) != 1 || ob.Asks.Price[0] != 101 || ob.Bids.Size[0] != 1 || ob.Nonce != 7 {
+	if len(ob.Asks.Price) != 1 || ob.Asks.Price[0] != 101 || ob.Bids.Size[0] != 1 || ob.Nonce != 7 || ob.TimeStamp <= 0 || !ob.LocalStamp {
 		t.Fatalf("book %+v %+v", ob, ob.Asks)
 	}
 	if rq := s.reqsOf("/api/v2/public/quote/getDepth"); !strings.Contains(rq[0].Query, "level=15") {

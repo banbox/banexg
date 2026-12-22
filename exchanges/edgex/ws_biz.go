@@ -363,7 +363,7 @@ func (e *Edgex) handleWsBook(client *banexg.WsClient, raw json.RawMessage) *errs
 			e.resubscribeDepth(client, d)
 			continue
 		}
-		out.TimeStamp = e.MilliSeconds()
+		out.TimeStamp, out.LocalStamp = e.MilliSeconds(), true
 		banexg.WriteOutChan(e.Exchange, client.Prefix("book"), out, true)
 	}
 	return nil
