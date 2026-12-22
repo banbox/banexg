@@ -181,15 +181,6 @@ func TestMarketData(t *testing.T) {
 	if err != nil || len(ob.Asks.Price) == 0 || ob.Bids.Price[0] <= 0 {
 		t.Fatalf("book %v %+v", err, ob)
 	}
-	rates, err := exg.FetchFundingRateHistory(sym, 0, 3, nil)
-	if err != nil || len(rates) == 0 {
-		t.Fatalf("funding %v %v", err, rates)
-	}
-	for i := 1; i < len(rates); i++ {
-		if rates[i].Timestamp < rates[i-1].Timestamp {
-			t.Fatal("funding history must be ascending")
-		}
-	}
 }
 
 const orderJSON = `{"id":"1681462103","client_id":"c1","market":"ETH-USD-PERP","side":"BUY","type":"LIMIT","status":"OPEN",

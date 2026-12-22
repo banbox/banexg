@@ -1,7 +1,6 @@
 package paradex
 
 import (
-	"encoding/json"
 	"math"
 	"slices"
 	"strings"
@@ -332,40 +331,95 @@ func (e *Paradex) FetchFundingRates(symbols []string, params map[string]interfac
 	return res, nil
 }
 
-// FetchFundingRateHistory returns the funding samples ascending. The API samples every few seconds, so
-// without limit only the latest 100 are returned.
+// Paradex funding accrues continuously: funding/data publishes, every few seconds, the funding index (the
+// cumulative USDC paid by one long unit) and the current 8h premium and rate. A position pays the growth of the
+// index while it is held, so the history is reported as hourly settlements whose rate is that growth over the
+// price; the settlements of any range add up to what the venue charged.
+const (
+	fundingSettleMs  = int64(3600 * 1000)
+	fundingSettleLag = int64(10 * 1000) // a boundary is read once its samples are published
+	minPricedRate    = 1e-7             // below this premium/rate does not give a usable price
+)
+
+// FetchFundingRateHistory returns the hourly funding settlements ascending: the first limit from since, or the
+// latest limit (100 by default) without since. Each settlement takes one request.
 func (e *Paradex) FetchFundingRateHistory(symbol string, since int64, limit int, params map[string]interface{}) ([]*banexg.FundingRate, *errs.Error) {
 	args, m, err := e.LoadArgsMarket(symbol, params)
 	if err != nil {
 		return nil, err
 	}
-	if limit <= 0 {
-		limit = defPageSize
-	}
-	base := map[string]interface{}{"market": m.ID}
-	if since > 0 {
-		base["start_at"] = since
-	}
+	ctx := banexg.ContextFromParams(args)
+	end := e.MilliSeconds() - fundingSettleLag
 	if until := utils.GetMapVal(args, banexg.ParamUntil, int64(0)); until > 0 {
-		base["end_at"] = until
+		end = min(end, until)
+	}
+	end -= end % fundingSettleMs
+	var at int64
+	if since > 0 {
+		from := max(since, m.Created)
+		at = (from + fundingSettleMs - 1) / fundingSettleMs * fundingSettleMs
+	} else {
+		if limit <= 0 {
+			limit = defPageSize
+		}
+		at = max(end-int64(limit-1)*fundingSettleMs, fundingSettleMs)
 	}
 	var res []*banexg.FundingRate
-	err = e.pagedRows(false, MethodFundingData, base, limit, func(raw json.RawMessage) (int, *errs.Error) {
-		rows, infos, err := utils.DecodeList[FundingRow](raw)
+	var prev *FundingRow
+	for ; at <= end && (limit <= 0 || len(res) < limit); at += fundingSettleMs {
+		if cErr := ctx.Err(); cErr != nil {
+			return nil, errs.New(errs.CodeRunTime, cErr)
+		}
+		if prev == nil {
+			if prev, err = e.fundingSample(m.ID, at-fundingSettleMs); err != nil {
+				return nil, err
+			}
+		}
+		cur, err := e.fundingSample(m.ID, at)
 		if err != nil {
-			return 0, err
+			return nil, err
 		}
-		for i, r := range rows {
-			res = append(res, &banexg.FundingRate{Symbol: m.Symbol, FundingRate: float64(r.FundingRate), Timestamp: r.CreatedAt, Info: infos[i]})
+		if prev != nil && cur != nil {
+			res = append(res, fundingSettlement(m.Symbol, at, prev, cur))
 		}
-		return len(rows), nil
-	})
+		prev = cur
+	}
+	return res, nil
+}
+
+// fundingSample is the last funding sample at or before at, nil when the market has none yet.
+func (e *Paradex) fundingSample(market string, at int64) (*FundingRow, *errs.Error) {
+	text, err := e.request(false, MethodFundingData, map[string]interface{}{"market": market, "end_at": at, "page_size": 1})
 	if err != nil {
 		return nil, err
 	}
-	slices.SortFunc(res, func(a, b *banexg.FundingRate) int { return int(a.Timestamp - b.Timestamp) })
-	if len(res) > limit {
-		res = res[len(res)-limit:]
+	var p page
+	if err = utils.UnmarshalTo([]byte(text), &p); err != nil {
+		return nil, err
 	}
-	return res, nil
+	rows, _, err := utils.DecodeList[FundingRow](p.Results)
+	if err != nil || len(rows) == 0 {
+		return nil, err
+	}
+	return rows[0], nil
+}
+
+// fundingSettlement turns the index growth between two samples into a rate of the price the venue used
+// (premium / rate).
+func fundingSettlement(symbol string, at int64, prev, cur *FundingRow) *banexg.FundingRate {
+	price := 0.0
+	for _, r := range []*FundingRow{cur, prev} {
+		if rate := float64(r.FundingRate); math.Abs(rate) >= minPricedRate {
+			price = float64(r.FundingPremium) / rate
+			break
+		}
+	}
+	delta := float64(cur.FundingIndex) - float64(prev.FundingIndex)
+	rate := 0.0
+	if price > 0 {
+		rate = delta / price
+	}
+	return &banexg.FundingRate{Symbol: symbol, FundingRate: rate, Timestamp: at, Info: banexg.InfoOf(map[string]interface{}{
+		"fundingIntervalHours": fundingSettleMs / 3600000, "fundingIndexDelta": delta,
+	})}
 }

@@ -25,6 +25,10 @@ Starknet perpetual DEX. `bex.New("paradex", opts)`. Linear perpetuals only, symb
 - Closed orders are found only within the latest 1000 history rows.
 - Candle `Volume` is estimated from quote volume; empty buckets are absent.
 
+## Funding history
+
+Funding accrues continuously (8h premium, sampled every few seconds as a cumulative funding index). `FetchFundingRateHistory` reports it as **hourly settlements** like other venues: `Timestamp` is the hour boundary and `FundingRate` the index growth of that hour over the price, so summing a range gives what a position held over it pays; `Info.fundingIntervalHours` is 1. Each settlement costs one request. `FetchFundingRate` still returns the quoted 8h rate.
+
 ## Verification (testnet, 2026-12-08)
 
 Verified: onboarding, authentication and token renewal, private reads, private websocket subscribe, public binary market data, some error mappings.
