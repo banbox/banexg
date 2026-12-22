@@ -76,7 +76,7 @@ func (e *Binance) FetchOHLCVArchive(ctx context.Context, symbol, timeframe strin
 			return nil, false, nil
 		}
 		archiveFound = true
-		klines, parseErr := parseVisionKlines(body, startMS, endMS, market.Inverse)
+		klines, parseErr := parseVisionKlines(body, startMS, endMS, market)
 		if parseErr != nil {
 			return nil, false, errs.NewFull(parseErr.Code, parseErr,
 				"parse Binance Vision file %s-%s", file.granularity, file.period)
@@ -917,10 +917,10 @@ func readVisionZipCSV(data []byte, isHeader func(string) bool, onRow func(row []
 	return nil
 }
 
-func parseVisionKlines(data []byte, startMS, endMS int64, inverse bool) ([]*banexg.Kline, *errs.Error) {
+func parseVisionKlines(data []byte, startMS, endMS int64, market *banexg.Market) ([]*banexg.Kline, *errs.Error) {
 	var result []*banexg.Kline
 	err := readVisionZipCSV(data, isVisionHeader, func(row []string) error {
-		kline, rowErr := parseVisionKlineRow(row, inverse)
+		kline, rowErr := parseVisionKlineRow(row, market)
 		if rowErr != nil {
 			return rowErr
 		}
@@ -1072,7 +1072,7 @@ func isVisionHeader(value string) bool {
 	return value == "open time" || value == "open_time"
 }
 
-func parseVisionKlineRow(row []string, inverse bool) (*banexg.Kline, error) {
+func parseVisionKlineRow(row []string, market *banexg.Market) (*banexg.Kline, error) {
 	if len(row) < 11 {
 		return nil, fmt.Errorf("expected at least 11 columns, got %d", len(row))
 	}
@@ -1099,15 +1099,12 @@ func parseVisionKlineRow(row []string, inverse bool) (*banexg.Kline, error) {
 	if err != nil {
 		return nil, err
 	}
-	volumeIndex, buyVolumeIndex := 5, 9
-	if inverse {
-		volumeIndex, buyVolumeIndex = 7, 10
-	}
+	volumeIndex, buyVolumeIndex, quoteIndex, quoteMul := klineColumns(market)
 	volume, err := parseVisionFloat(row, volumeIndex)
 	if err != nil {
 		return nil, err
 	}
-	quote, err := parseVisionFloat(row, 7)
+	quote, err := parseVisionFloat(row, quoteIndex)
 	if err != nil {
 		return nil, err
 	}
@@ -1126,7 +1123,7 @@ func parseVisionKlineRow(row []string, inverse bool) (*banexg.Kline, error) {
 		Low:       low,
 		Close:     closePrice,
 		Volume:    volume,
-		Quote:     quote,
+		Quote:     quote * quoteMul,
 		BuyVolume: buyVolume,
 		TradeNum:  tradeNum,
 	}, nil

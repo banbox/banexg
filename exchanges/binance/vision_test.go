@@ -63,7 +63,7 @@ func TestParseVisionKlines(t *testing.T) {
 		"1609459200000000,9,10,8,9.5,11,1609459259999999,21,8,5,9,0",
 		"1609459260000,1.5,2.5,1,2,12,1609459319999,24,9,6,10,0",
 	})
-	got, err := parseVisionKlines(linear, 1609459200000, 1609459320000, false)
+	got, err := parseVisionKlines(linear, 1609459200000, 1609459320000, &banexg.Market{Linear: true})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -75,18 +75,18 @@ func TestParseVisionKlines(t *testing.T) {
 	inverse := makeVisionZip(t, "BTCUSD_PERP-1m-2021-01.csv", []string{
 		"1609459200000,2,3,1,2.5,50,1609459259999,60,17,18,19,0",
 	})
-	got, err = parseVisionKlines(inverse, 1609459200000, 1609459260000, true)
+	got, err = parseVisionKlines(inverse, 1609459200000, 1609459260000, &banexg.Market{Inverse: true, ContractSize: 100})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(got) != 1 || got[0].Volume != 60 || got[0].Quote != 60 || got[0].BuyVolume != 19 || got[0].TradeNum != 17 {
+	if len(got) != 1 || got[0].Volume != 60 || got[0].Quote != 5000 || got[0].BuyVolume != 19 || got[0].TradeNum != 17 {
 		t.Fatalf("inverse Vision row mapping is wrong: %+v", got)
 	}
 }
 
 func TestParseVisionKlinesRejectsMalformedRows(t *testing.T) {
 	data := makeVisionZip(t, "bad.csv", []string{"not-a-kline"})
-	if _, err := parseVisionKlines(data, 1, 2, false); err == nil {
+	if _, err := parseVisionKlines(data, 1, 2, &banexg.Market{}); err == nil {
 		t.Fatal("malformed Vision row was accepted")
 	}
 }

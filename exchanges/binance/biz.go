@@ -530,33 +530,6 @@ func marketPayloadRows(content string) ([]json.RawMessage, *errs.Error) {
 	return rows, nil
 }
 
-func parseOptionOHLCV(rsp *banexg.HttpRes) ([]*banexg.Kline, *errs.Error) {
-	var klines = make([]*BnbOptionKline, 0)
-	err := utils.UnmarshalString(rsp.Content, &klines, utils.JsonNumDefault)
-	if err != nil {
-		return nil, errs.NewFull(errs.CodeUnmarshalFail, err, "decode option kline fail")
-	}
-	var res = make([]*banexg.Kline, len(klines))
-	for i, bar := range klines {
-		open, _ := strconv.ParseFloat(bar.Open, 64)
-		high, _ := strconv.ParseFloat(bar.High, 64)
-		low, _ := strconv.ParseFloat(bar.Low, 64)
-		closeP, _ := strconv.ParseFloat(bar.Close, 64)
-		volume, _ := strconv.ParseFloat(bar.Amount, 64)
-		takerVolume, _ := strconv.ParseFloat(bar.TakerAmount, 64)
-		res[i] = &banexg.Kline{
-			Time:      bar.OpenTime,
-			Open:      open,
-			High:      high,
-			Low:       low,
-			Close:     closeP,
-			Volume:    volume,
-			BuyVolume: takerVolume,
-		}
-	}
-	return res, nil
-}
-
 // parseBnbOHLCV parses klines; quoteMul scales bar[quoteIndex] into quote volume.
 func parseBnbOHLCV(rsp *banexg.HttpRes, volIndex, buyVolIndex, quoteIndex int, quoteMul float64) ([]*banexg.Kline, *errs.Error) {
 	var klines = make([][]interface{}, 0)
@@ -782,21 +755,21 @@ func (e *Binance) FetchOHLCV(symbol, timeframe string, since int64, limit int, p
 	if rsp.Error != nil {
 		return nil, rsp.Error
 	}
-	if market.Option {
-		return parseOptionOHLCV(rsp)
-	}
 	if priceType != "" {
 		return parseBnbPriceOHLCV(rsp)
 	}
-	volIndex, buyVolIdx, quoteIdx, quoteMul := 5, 9, 7, 1.0
-	if market.Inverse {
-		// dapi has no quote volume: bar[5] is contracts, each worth ContractSize quote units
-		volIndex, buyVolIdx, quoteIdx = 7, 10, 5
-		if market.ContractSize > 0 {
-			quoteMul = market.ContractSize
-		}
-	}
+	volIndex, buyVolIdx, quoteIdx, quoteMul := klineColumns(market)
 	return parseBnbOHLCV(rsp, volIndex, buyVolIdx, quoteIdx, quoteMul)
+}
+
+// klineColumns locates volume, taker buy volume and quote volume in a kline row (REST array or Vision CSV); quote
+// values are scaled by quoteMul. dapi has no quote volume: columns 5/9 count contracts, each worth ContractSize
+// quote units, and 7/10 are base coin amounts. Options share the spot layout (volume in contracts of one unit).
+func klineColumns(market *banexg.Market) (volIndex, buyVolIndex, quoteIndex int, quoteMul float64) {
+	if market == nil || !market.Inverse {
+		return 5, 9, 7, 1
+	}
+	return 7, 10, 5, banexg.FillCost(market, 1, 0)
 }
 
 /*

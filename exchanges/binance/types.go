@@ -144,21 +144,6 @@ type BnbFilter = map[string]interface{}
 *****************************   Kline   ***********************************
  */
 
-type BnbOptionKline struct {
-	Open        string `json:"open"`        // 开盘价
-	High        string `json:"high"`        // 最高价
-	Low         string `json:"low"`         // 最低价
-	Close       string `json:"close"`       // 收盘价(当前K线未结束的即为最新价)
-	Volume      string `json:"volume"`      // 成交额
-	Amount      string `json:"amount"`      // 成交量
-	Interval    string `json:"interval"`    // 时间区间
-	TradeCount  int    `json:"tradeCount"`  // 成交笔数
-	TakerVolume string `json:"takerVolume"` // 主动买入成交额
-	TakerAmount string `json:"takerAmount"` // 主动买入成交量
-	OpenTime    int64  `json:"openTime"`    // 开盘时间
-	CloseTime   int64  `json:"closeTime"`   // 收盘时间
-}
-
 /*
 *****************************   Account   ***********************************
  */

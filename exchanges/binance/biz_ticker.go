@@ -220,6 +220,9 @@ func (t *InverseTicker24hr) ToStdTicker(e *Binance, marketType string, info *ban
 	ticker.Info = info
 	baseVolume, _ := strconv.ParseFloat(t.BaseVolume, 64)
 	ticker.BaseVolume = baseVolume
+	// dapi volume counts contracts and there is no quoteVolume
+	contracts, _ := strconv.ParseFloat(t.Volume, 64)
+	ticker.QuoteVolume = banexg.FillCost(e.MarketByID(t.Symbol, marketType), contracts, 0)
 	return ticker
 }
 

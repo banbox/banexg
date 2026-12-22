@@ -622,6 +622,7 @@ type WsKline struct {
 	Volume     string `json:"v"`
 	Quote      string `json:"q"`
 	BuyVolume  string `json:"V"`
+	BuyQuote   string `json:"Q"` // declared so that "Q" never matches "q" (JSON keys match case-insensitively)
 	TradeNum   int64  `json:"n"`
 	LastId     int64  `json:"L"`
 }
@@ -658,6 +659,7 @@ func (e *Binance) handleOHLCV(client *banexg.WsClient, msg map[string]string) {
 		marketId = k.PairSymbol
 	}
 	client.SetSubsKeyStamp(strings.ToLower(marketId)+"@"+event, bntp.UTCStamp())
+	market := e.MarketByID(marketId, client.MarketType)
 	o, _ := strconv.ParseFloat(k.Open, 64)
 	c, _ := strconv.ParseFloat(k.Close, 64)
 	h, _ := strconv.ParseFloat(k.High, 64)
@@ -665,8 +667,13 @@ func (e *Binance) handleOHLCV(client *banexg.WsClient, msg map[string]string) {
 	v, _ := strconv.ParseFloat(k.Volume, 64)
 	quote, _ := strconv.ParseFloat(k.Quote, 64)
 	buyVol, _ := strconv.ParseFloat(k.BuyVolume, 64)
+	if market != nil && market.Inverse {
+		// dstream: v/V count contracts, q/Q are base coin amounts
+		buyQuote, _ := strconv.ParseFloat(k.BuyQuote, 64)
+		v, quote, buyVol = quote, banexg.FillCost(market, v, 0), buyQuote
+	}
 	var kline = &banexg.PairTFKline{
-		Symbol:    e.MarketByID(marketId, client.MarketType).SymbolOrEmpty(),
+		Symbol:    market.SymbolOrEmpty(),
 		TimeFrame: k.TimeFrame,
 		Kline: banexg.Kline{
 			Time:   k.OpenTime,
