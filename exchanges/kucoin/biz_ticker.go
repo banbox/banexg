@@ -262,23 +262,35 @@ func parseSpotKlines(raw []byte) ([]*banexg.Kline, *errs.Error) {
 	return res, nil
 }
 
+// setFutVolume sets a contract bar's volumes from its lots and turnover. Inverse lots are worth 1 USD and no coin
+// volume is served (turnover repeats the lots), so it is estimated.
+func setFutVolume(k *banexg.Kline, market *banexg.Market, lots, turnover float64) {
+	if market.Inverse {
+		k.Quote = banexg.FillCost(market, lots, 0)
+		k.Volume = banexg.EstBaseVolume(k.Quote, k.High, k.Low, k.Close)
+		return
+	}
+	k.Volume, k.Quote = lots*banexg.SizeMul(market), turnover
+}
+
 // parseFutKlines reads rows [time(ms), open, high, low, close, volume(lots), turnover].
 func parseFutKlines(raw []byte, market *banexg.Market) ([]*banexg.Kline, *errs.Error) {
 	var rows [][]utils.Num
 	if err := utils.UnmarshalTo(raw, &rows); err != nil {
 		return nil, err
 	}
-	mul := banexg.SizeMul(market)
 	res := make([]*banexg.Kline, 0, len(rows))
 	for _, r := range rows {
 		if len(r) < 6 {
 			continue
 		}
 		k := &banexg.Kline{Time: int64(r[0]), Open: float64(r[1]), High: float64(r[2]), Low: float64(r[3]),
-			Close: float64(r[4]), Volume: float64(r[5]) * mul}
-		if len(r) > 6 && market.Linear {
-			k.Quote = float64(r[6])
+			Close: float64(r[4])}
+		turnover := 0.0
+		if len(r) > 6 {
+			turnover = float64(r[6])
 		}
+		setFutVolume(k, market, float64(r[5]), turnover)
 		res = append(res, k)
 	}
 	return res, nil
