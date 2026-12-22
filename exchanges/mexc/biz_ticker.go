@@ -116,6 +116,15 @@ func parseSpotTicker(e *MEXC, t *SpotTicker, info *banexg.Info) *banexg.Ticker {
 	}
 }
 
+// futVolumes maps contract statistics to base volume and quote turnover. The venue serves contracts and "amount",
+// which is the quote turnover of linear contracts but the base coin volume of inverse ones.
+func futVolumes(market *banexg.Market, contracts, amount float64) (float64, float64) {
+	if market.Inverse {
+		return amount, banexg.FillCost(market, contracts, 0)
+	}
+	return mulFloat(contracts, banexg.SizeMul(market)), amount
+}
+
 // parseFutTicker converts a contract ticker; nil when the contract is not a known market of the type.
 func parseFutTicker(e *MEXC, t *FutTicker, info *banexg.Info, marketType string) *banexg.Ticker {
 	market := e.MarketByID(t.Symbol, marketType)
@@ -123,6 +132,7 @@ func parseFutTicker(e *MEXC, t *FutTicker, info *banexg.Info, marketType string)
 		return nil
 	}
 	last := float64(t.LastPrice)
+	baseVol, quoteVol := futVolumes(market, float64(t.Volume24), float64(t.Amount24))
 	return &banexg.Ticker{
 		Symbol:        market.Symbol,
 		TimeStamp:     int64(t.Timestamp),
@@ -136,8 +146,8 @@ func parseFutTicker(e *MEXC, t *FutTicker, info *banexg.Info, marketType string)
 		Change:        float64(t.RiseFallVal),
 		Percentage:    float64(t.RiseFallRate) * 100,
 		PreviousClose: last - float64(t.RiseFallVal), // base: price at 00:00 UTC+8 (live-checked against Min60 klines), not a 24h roll
-		BaseVolume:    float64(t.Volume24) * banexg.SizeMul(market),
-		QuoteVolume:   float64(t.Amount24),
+		BaseVolume:    baseVol,
+		QuoteVolume:   quoteVol,
 		MarkPrice:     float64(t.FairPrice),
 		IndexPrice:    float64(t.IndexPrice),
 		Info:          info,
@@ -238,14 +248,14 @@ func parseFutKlines(raw json.RawMessage, market *banexg.Market) ([]*banexg.Kline
 	if err := utils.UnmarshalTo(raw, &k); err != nil {
 		return nil, err
 	}
-	mul := banexg.SizeMul(market)
 	res := make([]*banexg.Kline, 0, len(k.Time))
 	for i, t := range k.Time {
 		if i >= len(k.Open) || i >= len(k.Close) || i >= len(k.High) || i >= len(k.Low) || i >= len(k.Vol) || i >= len(k.Amount) {
 			break
 		}
+		volume, quote := futVolumes(market, float64(k.Vol[i]), float64(k.Amount[i]))
 		res = append(res, &banexg.Kline{Time: int64(t) * 1000, Open: float64(k.Open[i]), High: float64(k.High[i]),
-			Low: float64(k.Low[i]), Close: float64(k.Close[i]), Volume: float64(k.Vol[i]) * mul, Quote: float64(k.Amount[i])})
+			Low: float64(k.Low[i]), Close: float64(k.Close[i]), Volume: volume, Quote: quote})
 	}
 	return res, nil
 }

@@ -531,7 +531,7 @@ type wsFutKline struct {
 	H        utils.Num `json:"h"`
 	L        utils.Num `json:"l"`
 	Q        utils.Num `json:"q"` // volume in contracts
-	A        utils.Num `json:"a"` // turnover
+	A        utils.Num `json:"a"` // turnover (inverse: base coin volume)
 }
 
 func (e *MEXC) onFutKline(client *banexg.WsClient, msg *wsEnvelope) *errs.Error {
@@ -544,9 +544,10 @@ func (e *MEXC) onFutKline(client *banexg.WsClient, msg *wsEnvelope) *errs.Error 
 		return err
 	}
 	e.stamp(client, kindKline, msg.Symbol, k.Interval)
+	volume, quote := futVolumes(m, float64(k.Q), float64(k.A))
 	banexg.WriteOutChan(e.Exchange, client.Prefix(outCandle), &banexg.PairTFKline{
 		Kline: banexg.Kline{Time: int64(k.T) * 1000, Open: float64(k.O), High: float64(k.H), Low: float64(k.L),
-			Close: float64(k.C), Volume: mulFloat(float64(k.Q), banexg.SizeMul(m)), Quote: float64(k.A)},
+			Close: float64(k.C), Volume: volume, Quote: quote},
 		Symbol: m.Symbol, TimeFrame: tfOfInterval(k.Interval),
 	}, true)
 	return nil
