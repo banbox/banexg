@@ -173,7 +173,7 @@ func (e *Kis) FetchOHLCV(symbol, timeframe string, since int64, limit int, param
 		per := map[string]int{"d": 1, "w": 6, "M": 23}[sub[2]]
 		var days []*banexg.Kline
 		if days, err = e.fetchDays(market, v, args, orgAdj, since, until, limit*per); err == nil {
-			bars = aggregate(days, map[string]func(int64) int64{"d": dayStart, "w": weekStart, "M": monthStart}[sub[2]])
+			bars = banexg.AggKlines(days, map[string]func(int64) int64{"d": dayStart, "w": weekStart, "M": monthStart}[sub[2]])
 		}
 	}
 	if err != nil {
@@ -218,24 +218,6 @@ func weekStart(t int64) int64 {
 func monthStart(t int64) int64 {
 	y, m, _ := time.UnixMilli(t).In(seoul).Date()
 	return time.Date(y, m, 1, 0, 0, 0, 0, seoul).UnixMilli()
-}
-
-// aggregate merges ascending bars into the buckets named by start.
-func aggregate(bars []*banexg.Kline, start func(int64) int64) []*banexg.Kline {
-	var res []*banexg.Kline
-	for _, b := range bars {
-		t := start(b.Time)
-		if n := len(res); n > 0 && res[n-1].Time == t {
-			c := res[n-1]
-			c.High, c.Low, c.Close = max(c.High, b.High), min(c.Low, b.Low), b.Close
-			c.Volume, c.Quote = c.Volume+b.Volume, c.Quote+b.Quote
-			continue
-		}
-		c := *b
-		c.Time = t
-		res = append(res, &c)
-	}
-	return res
 }
 
 // fetchDays pages the daily chart backwards from until. It stops at since, or once need bars are collected.
@@ -319,7 +301,7 @@ func (e *Kis) fetchMinutes(m *banexg.Market, v venue, args map[string]interface{
 	}
 	sort.Slice(mins, func(i, j int) bool { return mins[i].Time < mins[j].Time })
 	mins = dedupe(mins)
-	return aggregate(mins, minuteBucket(step)), nil
+	return banexg.AggKlines(mins, minuteBucket(step)), nil
 }
 
 // minuteBucket returns the start of the step millisecond bucket of t; buckets of a day start at the 09:00 open.

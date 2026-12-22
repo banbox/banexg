@@ -58,8 +58,10 @@ const (
 	maxPageSize   = 1000
 )
 
-// timeFrameMap maps the standard timeframes to the kline resolution in minutes.
-var timeFrameMap = map[string]string{"1m": "1", "3m": "3", "5m": "5", "15m": "15", "30m": "30", "1h": "60"}
+// timeFrameMap maps the standard timeframes to the kline resolution in minutes. The venue has no candles above one
+// hour: 4h and 1d are built from hourly ones on UTC boundaries.
+var timeFrameMap = map[string]string{"1m": "1", "3m": "3", "5m": "5", "15m": "15", "30m": "30", "1h": "60",
+	"4h": "60", "1d": "60"}
 
 // ParamRecvWindow limits (ms) how long after its signature time an order is still accepted.
 const ParamRecvWindow = "recvWindow"

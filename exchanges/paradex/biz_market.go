@@ -3,6 +3,7 @@ package paradex
 import (
 	"math"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/banbox/banexg"
@@ -196,8 +197,8 @@ func parseKline(row []utils.Num) *banexg.Kline {
 	return k
 }
 
-// FetchOHLCV reads last price candles (resolutions 1,3,5,15,30,60 minutes). Buckets without trades are
-// absent. params: banexg.ParamUntil is the end time in ms (exclusive).
+// FetchOHLCV reads last price candles (resolutions 1,3,5,15,30,60 minutes; 4h and 1d are aggregated from the
+// hourly ones). Buckets without trades are absent. params: banexg.ParamUntil is the end time in ms (exclusive).
 func (e *Paradex) FetchOHLCV(symbol, timeframe string, since int64, limit int, params map[string]interface{}) ([]*banexg.Kline, *errs.Error) {
 	args, m, err := e.LoadArgsMarket(symbol, params)
 	if err != nil {
@@ -212,6 +213,8 @@ func (e *Paradex) FetchOHLCV(symbol, timeframe string, since int64, limit int, p
 		return nil, errs.NewMsg(errs.CodeInvalidTimeFrame, "invalid timeframe: %s", timeframe)
 	}
 	tfMs := int64(tfSecs) * 1000
+	baseMins, _ := strconv.Atoi(resolution)
+	baseMs := int64(baseMins) * 60000
 	if limit <= 0 {
 		limit = defKlineLimit
 	}
@@ -226,22 +229,31 @@ func (e *Paradex) FetchOHLCV(symbol, timeframe string, since int64, limit int, p
 	if start <= 0 {
 		start = end - int64(limit)*tfMs
 	}
+	stop := end
+	if tfMs > baseMs {
+		// whole buckets only: the first one opening at or after start, the last one read to its end
+		start = (start + tfMs - 1) / tfMs * tfMs
+		stop = (end + tfMs - 1) / tfMs * tfMs
+	}
 	var res []*banexg.Kline
 	// the endpoint caps the number of bars per request, so long ranges are read in windows
-	for from := start; from < end; from += int64(maxKlineBars) * tfMs {
-		to := min(from+int64(maxKlineBars)*tfMs, end)
+	for from := start; from < stop; from += int64(maxKlineBars) * baseMs {
+		to := min(from+int64(maxKlineBars)*baseMs, stop)
 		rows, err := e.fetchKlines(m.ID, resolution, from, to-1)
 		if err != nil {
 			return nil, err
 		}
 		for _, k := range rows {
-			if k.Time >= start && k.Time < end {
+			if k.Time >= start && k.Time < stop {
 				res = append(res, k)
 			}
 		}
 	}
 	slices.SortFunc(res, func(a, b *banexg.Kline) int { return int(a.Time - b.Time) })
 	res = slices.CompactFunc(res, func(a, b *banexg.Kline) bool { return a.Time == b.Time })
+	if tfMs > baseMs {
+		res = banexg.AggKlines(res, func(ms int64) int64 { return ms - ms%tfMs })
+	}
 	if len(res) > limit {
 		if since > 0 {
 			res = res[:limit]

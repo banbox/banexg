@@ -4,7 +4,7 @@ Starknet perpetual DEX. `bex.New("paradex", opts)`. Linear perpetuals only, symb
 
 ## Features
 
-- Markets, tickers, OHLCV (1m 3m 5m 15m 30m 1h), order book (max 100 levels), funding.
+- Markets, tickers, OHLCV (1m 3m 5m 15m 30m 1h; 4h and 1d aggregated from 1h on UTC boundaries), order book (max 100 levels), funding.
 - Balance, positions, create/edit/cancel/query orders, my trades, account access.
 - Websocket: order book (15 levels), trades, my trades, positions.
 - Not supported: order, balance, mark price or candle streams; leverage and margin mode.

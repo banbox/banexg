@@ -46,6 +46,25 @@ type Kline struct {
 	TradeNum  int64
 }
 
+// AggKlines merges ascending bars into the buckets named by start (the open time of the bucket holding a time).
+func AggKlines(bars []*Kline, start func(int64) int64) []*Kline {
+	var res []*Kline
+	for _, b := range bars {
+		t := start(b.Time)
+		if n := len(res); n > 0 && res[n-1].Time == t {
+			c := res[n-1]
+			c.High, c.Low, c.Close = max(c.High, b.High), min(c.Low, b.Low), b.Close
+			c.Volume, c.Quote = c.Volume+b.Volume, c.Quote+b.Quote
+			c.BuyVolume, c.TradeNum = c.BuyVolume+b.BuyVolume, c.TradeNum+b.TradeNum
+			continue
+		}
+		c := *b
+		c.Time = t
+		res = append(res, &c)
+	}
+	return res
+}
+
 type PairTFKline struct {
 	Kline
 	Symbol    string
