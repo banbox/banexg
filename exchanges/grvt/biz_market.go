@@ -43,9 +43,9 @@ func (e *Grvt) parseMarket(it *Instrument, info *banexg.Info) *banexg.Market {
 		Symbol: it.Base + "/" + it.Quote + ":" + it.Quote,
 		Base:   it.Base, Quote: it.Quote, Settle: it.Quote, BaseID: it.Base, QuoteID: it.Quote, SettleID: it.Quote,
 		Type: banexg.MarketLinear, Swap: true, Contract: true, Linear: true, ContractSize: 1,
-		Active:  it.Status == "ACTIVE" || it.Status == "REDUCE_ONLY",
-		Created: nsMs(it.CreateTime),
-		Taker:   fee.Taker, Maker: fee.Maker, FeeSide: fee.FeeSide,
+		Active: it.Status == "ACTIVE" || it.Status == "REDUCE_ONLY",
+		// create_time is not the listing: candles are served from long before it, so Created stays unknown
+		Taker: fee.Taker, Maker: fee.Maker, FeeSide: fee.FeeSide,
 		Precision: &banexg.Precision{
 			Amount: float64(it.MinSize), ModeAmount: banexg.PrecModeTickSize,
 			Price: float64(it.TickSize), ModePrice: banexg.PrecModeTickSize,
