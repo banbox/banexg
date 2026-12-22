@@ -57,10 +57,12 @@ const (
 )
 
 const (
-	maxCandles   = 300 // rows per public/get-candlestick call
-	maxHistory   = 100 // rows per private history call
-	maxClientOid = 36
-	maxBookDepth = 50
+	maxCandles = 300 // rows per public/get-candlestick call
+	// maxEmptyWindows stops forward candle paging after this many windows without a row
+	maxEmptyWindows = 100
+	maxHistory      = 100 // rows per private history call
+	maxClientOid    = 36
+	maxBookDepth    = 50
 )
 
 // Order types, time in force and execution instructions as named by Crypto.com.
