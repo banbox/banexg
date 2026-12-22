@@ -351,6 +351,9 @@ func (e *Lighter) FetchFundingRateHistory(symbol string, since int64, limit int,
 	if since <= 0 {
 		since = end - int64(limit)*fundingTickMs
 	}
+	if since >= end {
+		return []*banexg.FundingRate{}, nil // nothing has settled yet; the venue rejects an empty range
+	}
 	raw, err := e.RequestData("FetchFundingRateHistory", MethodFundings, map[string]interface{}{"market_id": market.ID, "resolution": "1h",
 		"start_timestamp": since, "end_timestamp": end, "count_back": 0})
 	if err != nil {

@@ -303,14 +303,34 @@ func (e *Backpack) FetchFundingRateHistory(symbol string, since int64, limit int
 	if err != nil {
 		return nil, err
 	}
+	// the listing leads with the running interval, whose end is in the future and whose rate is only an
+	// estimate: it is not history, so it is dropped (one extra row keeps the count)
+	want := limit
+	if since <= 0 && want <= 0 {
+		want = 100
+	}
+	fetch := want
+	if fetch > 0 {
+		fetch++
+	}
 	rows, err := pageHistory[FundingRate](e, "FetchFundingRateHistory", MethodGetFundingRates,
-		map[string]interface{}{"symbol": market.ID}, 10000, since, limit, func(r *FundingRate) int64 { return parseTime(r.IntervalEndTime) })
+		map[string]interface{}{"symbol": market.ID}, 10000, since, fetch, func(r *FundingRate) int64 { return parseTime(r.IntervalEndTime) })
 	if err != nil {
 		return nil, err
 	}
+	now := e.MilliSeconds()
 	res := make([]*banexg.FundingRate, 0, len(rows))
 	for _, r := range rows {
-		res = append(res, &banexg.FundingRate{Symbol: market.Symbol, FundingRate: float64(r.FundingRate), Timestamp: parseTime(r.IntervalEndTime)})
+		if at := parseTime(r.IntervalEndTime); at <= now {
+			res = append(res, &banexg.FundingRate{Symbol: market.Symbol, FundingRate: float64(r.FundingRate), Timestamp: at})
+		}
+	}
+	if want > 0 && len(res) > want {
+		if since > 0 {
+			res = res[:want]
+		} else {
+			res = res[len(res)-want:]
+		}
 	}
 	return res, nil
 }
