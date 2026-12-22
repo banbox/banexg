@@ -84,7 +84,7 @@ func (e *Bybit) FetchOHLCV(symbol, timeframe string, since int64, limit int, par
 	if rsp.Error != nil {
 		return nil, rsp.Error
 	}
-	return parseBybitOHLCV(rsp.Result.List), nil
+	return parseBybitOHLCV(rsp.Result.List, market.Inverse), nil
 }
 
 const maxFundRateBatch = 200
@@ -305,7 +305,16 @@ func parseBybitOrderBook(market *banexg.Market, ob *orderBookSnapshot, limit int
 	return banexg.NewOrderBook(market.Symbol, ob.Ts, ob.Update, asks, bids, 0, limit)
 }
 
-func parseBybitOHLCV(rows [][]string) []*banexg.Kline {
+// bybitVolumes maps the venue's volume and turnover to base volume and quote turnover. Inverse contracts (1 USD
+// each) report them the other way round: volume is the USD face value, turnover the base coin.
+func bybitVolumes(inverse bool, volume, turnover float64) (float64, float64) {
+	if inverse {
+		return turnover, volume
+	}
+	return volume, turnover
+}
+
+func parseBybitOHLCV(rows [][]string, inverse bool) []*banexg.Kline {
 	if len(rows) == 0 {
 		return nil
 	}
@@ -327,6 +336,7 @@ func parseBybitOHLCV(rows [][]string) []*banexg.Kline {
 		if len(row) > 6 {
 			info = parseBybitNum(row[6])
 		}
+		vol, info = bybitVolumes(inverse, vol, info)
 		res = append(res, &banexg.Kline{
 			Time:   stamp,
 			Open:   open,

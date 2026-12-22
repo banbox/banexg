@@ -153,8 +153,7 @@ func (t *BaseTicker) ToStdTicker(e *Bybit, marketType string, info map[string]in
 	ask1Vol := parseBybitNum(t.Ask1Size)
 	high := parseBybitNum(t.HighPrice24h)
 	low := parseBybitNum(t.LowPrice24h)
-	vol := parseBybitNum(t.Volume24h)
-	quoteVol := parseBybitNum(t.Turnover24h)
+	vol, quoteVol := bybitVolumes(marketType == banexg.MarketInverse, parseBybitNum(t.Volume24h), parseBybitNum(t.Turnover24h))
 	lastPrice := parseBybitNum(t.LastPrice)
 	return &banexg.Ticker{
 		Symbol:      symbol,

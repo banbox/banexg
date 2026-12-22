@@ -359,18 +359,19 @@ func parseBybitWsTradeItem(e *Bybit, item map[string]interface{}, marketType str
 	return trade
 }
 
-func parseBybitWsKlineItem(item map[string]interface{}) *banexg.Kline {
+func parseBybitWsKlineItem(item map[string]interface{}, inverse bool) *banexg.Kline {
 	if item == nil {
 		return nil
 	}
+	volume, turnover := bybitVolumes(inverse, parseBybitNum(item["volume"]), parseBybitNum(item["turnover"]))
 	return &banexg.Kline{
 		Time:   parseBybitInt(item["start"]),
 		Open:   parseBybitNum(item["open"]),
 		High:   parseBybitNum(item["high"]),
 		Low:    parseBybitNum(item["low"]),
 		Close:  parseBybitNum(item["close"]),
-		Volume: parseBybitNum(item["volume"]),
-		Quote:  parseBybitNum(item["turnover"]),
+		Volume: volume,
+		Quote:  turnover,
 	}
 }
 

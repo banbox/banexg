@@ -263,7 +263,7 @@ func (e *Bybit) handleWsOHLCV(client *banexg.WsClient, base *wsBaseMsg) {
 	client.SetSubsKeyStamp(base.Topic, bntp.UTCStamp())
 	chanKey := client.Prefix("kline")
 	for _, item := range items {
-		kline := parseBybitWsKlineItem(item)
+		kline := parseBybitWsKlineItem(item, client.MarketType == banexg.MarketInverse)
 		if kline == nil {
 			continue
 		}

@@ -38,7 +38,7 @@ func TestParseBybitOHLCV(t *testing.T) {
 		{"2", "2", "3", "1", "2.5", "20", "200"},
 		{"1", "1", "2", "0.5", "1.5", "10", "100"},
 	}
-	out := parseBybitOHLCV(rows)
+	out := parseBybitOHLCV(rows, false)
 	if len(out) != 3 {
 		t.Fatalf("expected 3 rows, got %d", len(out))
 	}
