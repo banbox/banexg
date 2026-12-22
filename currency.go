@@ -86,6 +86,14 @@ func (e *Exchange) setCurrencies(currencies CurrencyMap, markets MarketMap) {
 				}
 				currs = append(currs, &curr)
 			}
+			// contracts may settle in neither side of the pair (BTC/USD:USDC): it is a currency of the venue too
+			if market.Settle != "" && market.Settle != market.Base && market.Settle != market.Quote {
+				curr := Currency{ID: market.SettleID, Code: market.Settle, Precision: defCurrPrec, PrecMode: defCurrPrecMode}
+				if curr.ID == "" {
+					curr.ID = market.Settle
+				}
+				currs = append(currs, &curr)
+			}
 		}
 		var highPrecs = make(map[string]*Currency)
 		for _, curr := range currs {

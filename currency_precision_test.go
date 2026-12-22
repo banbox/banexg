@@ -20,3 +20,13 @@ func TestSetCurrenciesPicksFinestStep(t *testing.T) {
 		}
 	}
 }
+
+// A settlement currency that is neither side of any pair still needs its metadata.
+func TestSetCurrenciesIncludesSettleCurrency(t *testing.T) {
+	e := &Exchange{}
+	e.setCurrencies(nil, MarketMap{"BTC/USD:USDC": {Symbol: "BTC/USD:USDC", Base: "BTC", Quote: "USD", Settle: "USDC"}})
+	got := e.CurrencyByCode("USDC")
+	if got == nil || got.Precision != 8 || got.PrecMode != PrecModeDecimalPlace {
+		t.Fatalf("USDC metadata: %+v", got)
+	}
+}
