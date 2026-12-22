@@ -14,6 +14,7 @@ futSendOrder POST https://futures.kraken.com/derivatives/api/v3/sendorder [Accep
 futSetLeveragePreference PUT https://futures.kraken.com/derivatives/api/v3/leveragepreferences?flag=true&limit=10&price=0.000012&symbol=BTC+USDT [Accept=application/json Apikey=fkey Authent=X Nonce=X]  private=true risky=true
 futTickers GET https://futures.kraken.com/derivatives/api/v3/tickers?flag=true&limit=10&price=0.000012&symbol=BTC+USDT [Accept=application/json]  private=false risky=false
 futTradingInstruments GET https://futures.kraken.com/derivatives/api/v3/trading/instruments?flag=true&limit=10&price=0.000012&symbol=BTC+USDT [Accept=application/json Apikey=fkey Authent=X Nonce=X]  private=true risky=false
+serverTime GET https://api.kraken.com/0/public/Time?flag=true&limit=10&price=0.000012&symbol=BTC+USDT [Accept=application/json]  private=false risky=false
 spotAddOrder POST https://api.kraken.com/0/private/AddOrder [Accept=application/json Api-Key=key Api-Sign=X Content-Type=application/x-www-form-urlencoded] flag=true&limit=10&nonce=X&price=0.000012&symbol=BTC+USDT private=true risky=true
 spotAmendOrder POST https://api.kraken.com/0/private/AmendOrder [Accept=application/json Api-Key=key Api-Sign=X Content-Type=application/x-www-form-urlencoded] flag=true&limit=10&nonce=X&price=0.000012&symbol=BTC+USDT private=true risky=true
 spotAssetPairs GET https://api.kraken.com/0/public/AssetPairs?flag=true&limit=10&price=0.000012&symbol=BTC+USDT [Accept=application/json]  private=false risky=false

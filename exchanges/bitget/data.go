@@ -123,3 +123,6 @@ const (
 	MethodMixPostSetLeverage  = "mixPostSetLeverage"
 	MethodMixPostSetMarginMod = "mixPostSetMarginMode"
 )
+
+// MethodServerTime is the public time endpoint (see FetchServerTime).
+const MethodServerTime = "serverTime"

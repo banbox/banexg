@@ -97,3 +97,6 @@ var (
 		"4h": "4hour", "1d": "1day", "1M": "1mon",
 	}
 )
+
+// MethodServerTime is the public time endpoint (see FetchServerTime).
+const MethodServerTime = "serverTime"

@@ -52,6 +52,7 @@ func New(options map[string]interface{}) (*Kraken, *errs.Error) {
 				Linear: &banexg.TradeFee{FeeSide: "quote", Taker: 0.0005, Maker: 0.0002, Percentage: true},
 			},
 			Apis: map[string]*banexg.Entry{
+				MethodServerTime:      pub(HostSpot, "0/public/Time"),
 				MethodSpotAssetPairs:  pub(HostSpot, "0/public/AssetPairs"),
 				MethodSpotTicker:      pub(HostSpot, "0/public/Ticker"),
 				MethodSpotDepth:       pub(HostSpot, "0/public/Depth"),

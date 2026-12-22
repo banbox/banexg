@@ -41,6 +41,7 @@ func New(options map[string]interface{}) (*Bitget, *errs.Error) {
 				Fees:     "https://www.bitget.com/fee",
 			},
 			Apis: map[string]*banexg.Entry{
+				MethodServerTime:              entry("public/time", HostPublic, "GET", 1),
 				MethodSpotGetSymbols:          entry("spot/public/symbols", HostPublic, "GET", 1),
 				MethodMixGetContracts:         entry("mix/market/contracts", HostPublic, "GET", 1),
 				MethodSpotGetTickers:          entry("spot/market/tickers", HostPublic, "GET", 1),

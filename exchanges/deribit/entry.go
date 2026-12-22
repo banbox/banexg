@@ -47,6 +47,7 @@ func New(options map[string]interface{}) (*Deribit, *errs.Error) {
 				Option:  &banexg.TradeFee{FeeSide: "base", Taker: 0.0003, Maker: 0.0003, Percentage: true},
 			},
 			Apis: map[string]*banexg.Entry{
+				MethodServerTime:        pub("get_time"),
 				MethodGetInstruments:    pub("get_instruments"),
 				MethodGetTicker:         pub("ticker"),
 				MethodGetBookSummary:    pub("get_book_summary_by_currency"),

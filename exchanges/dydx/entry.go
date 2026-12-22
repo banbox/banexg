@@ -53,6 +53,7 @@ func New(options map[string]interface{}) (*Dydx, *errs.Error) {
 				Linear: &banexg.TradeFee{FeeSide: "quote", Taker: 0.0005, Maker: 0.0001, Percentage: true},
 			},
 			Apis: map[string]*banexg.Entry{
+				MethodServerTime: pub("time", 1),
 				MethodMarkets:    pub("perpetualMarkets", 1),
 				MethodBook:       pub("orderbooks/perpetualMarket/{ticker}", 1),
 				MethodCandles:    pub("candles/perpetualMarkets/{ticker}", 1),

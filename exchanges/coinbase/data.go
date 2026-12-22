@@ -77,3 +77,6 @@ var (
 		tifGTD:                 banexg.TimeInForceGTD,
 	}
 )
+
+// MethodServerTime is the public time endpoint (see FetchServerTime).
+const MethodServerTime = "serverTime"

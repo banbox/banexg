@@ -206,3 +206,6 @@ var venueSpec = banexg.VenueSpec{
 		},
 	},
 }
+
+// MethodServerTime is the public time endpoint (see FetchServerTime).
+const MethodServerTime = "serverTime"

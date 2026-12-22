@@ -119,3 +119,6 @@ var (
 		banexg.TimeInForceGTX: TifPOC,
 	}
 )
+
+// MethodServerTime is the public time endpoint (see FetchServerTime).
+const MethodServerTime = "serverTime"

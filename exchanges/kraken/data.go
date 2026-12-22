@@ -102,3 +102,6 @@ var (
 
 // triggerSignals maps ParamTriggerBy to Kraken Futures triggerSignal.
 var triggerSignals = map[string]string{banexg.TriggerByLast: "last", banexg.TriggerByMark: "mark", banexg.TriggerByIndex: "spot"}
+
+// MethodServerTime is the public time endpoint (see FetchServerTime).
+const MethodServerTime = "serverTime"

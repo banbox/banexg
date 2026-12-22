@@ -48,6 +48,7 @@ func New(options map[string]interface{}) (*Backpack, *errs.Error) {
 				Linear: &banexg.TradeFee{FeeSide: "quote", Taker: 0.0005, Maker: 0.0002, Percentage: true},
 			},
 			Apis: map[string]*banexg.Entry{
+				MethodServerTime:       pub("api/v1/time"),
 				MethodGetMarkets:       pub("api/v1/markets"),
 				MethodGetTickers:       pub("api/v1/tickers"),
 				MethodGetTicker:        pub("api/v1/ticker"),

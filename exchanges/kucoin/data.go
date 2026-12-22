@@ -106,3 +106,6 @@ var (
 
 // stopPriceTypes maps ParamTriggerBy to stopPriceType.
 var stopPriceTypes = map[string]string{banexg.TriggerByLast: "TP", banexg.TriggerByMark: "MP", banexg.TriggerByIndex: "IP"}
+
+// MethodServerTime is the public time endpoint (see FetchServerTime).
+const MethodServerTime = "serverTime"

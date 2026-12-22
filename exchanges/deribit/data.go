@@ -89,3 +89,6 @@ var (
 
 // triggerSources maps ParamTriggerBy to Deribit trigger.
 var triggerSources = map[string]string{banexg.TriggerByLast: triggerLast, banexg.TriggerByMark: "mark_price", banexg.TriggerByIndex: "index_price"}
+
+// MethodServerTime is the public time endpoint (see FetchServerTime).
+const MethodServerTime = "serverTime"

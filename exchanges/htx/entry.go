@@ -61,6 +61,7 @@ func New(options map[string]interface{}) (*HTX, *errs.Error) {
 				Inverse: &banexg.TradeFee{FeeSide: "base", Taker: 0.0005, Maker: 0.0002, Percentage: true},
 			},
 			Apis: map[string]*banexg.Entry{
+				MethodServerTime:        pub(HostSpot, "v1/common/timestamp"),
 				MethodSpotGetSymbols:    pub(HostSpot, "v1/settings/common/market-symbols"),
 				MethodSpotGetTickers:    pub(HostSpot, "market/tickers"),
 				MethodSpotGetKline:      pub(HostSpot, "market/history/kline"),

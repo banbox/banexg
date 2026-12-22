@@ -82,3 +82,6 @@ var (
 
 // workingTypes maps ParamTriggerBy to BingX workingType.
 var workingTypes = map[string]string{banexg.TriggerByLast: "CONTRACT_PRICE", banexg.TriggerByMark: "MARK_PRICE", banexg.TriggerByIndex: "INDEX_PRICE"}
+
+// MethodServerTime is the public time endpoint (see FetchServerTime).
+const MethodServerTime = "serverTime"

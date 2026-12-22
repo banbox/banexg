@@ -15,3 +15,4 @@ getSummaries GET https://www.deribit.com/api/v2/private/get_account_summaries?fl
 getTicker GET https://www.deribit.com/api/v2/public/ticker?flag=true&limit=10&price=0.000012&symbol=BTC+USDT [Accept=application/json]  private=false risky=false
 getUserTrades GET https://www.deribit.com/api/v2/private/get_user_trades_by_instrument_and_time?flag=true&limit=10&price=0.000012&symbol=BTC+USDT [Accept=application/json Authorization=deri-hmac-sha256 id=key,ts=1700000000000,nonce=N,sig=S]  private=true risky=false
 sell GET https://www.deribit.com/api/v2/private/sell?flag=true&limit=10&price=0.000012&symbol=BTC+USDT [Accept=application/json Authorization=deri-hmac-sha256 id=key,ts=1700000000000,nonce=N,sig=S]  private=true risky=true
+serverTime GET https://www.deribit.com/api/v2/public/get_time?flag=true&limit=10&price=0.000012&symbol=BTC+USDT [Accept=application/json]  private=false risky=false

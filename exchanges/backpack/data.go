@@ -91,3 +91,6 @@ var (
 const maxKlines = 2000
 
 var tifs = map[string]string{banexg.TimeInForceGTC: TifGTC, banexg.TimeInForceIOC: TifIOC, banexg.TimeInForceFOK: TifFOK}
+
+// MethodServerTime is the public time endpoint (see FetchServerTime).
+const MethodServerTime = "serverTime"

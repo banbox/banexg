@@ -48,6 +48,7 @@ func New(options map[string]interface{}) (*BingX, *errs.Error) {
 				Linear: &banexg.TradeFee{FeeSide: "quote", Taker: 0.0005, Maker: 0.0002, Percentage: true},
 			},
 			Apis: map[string]*banexg.Entry{
+				MethodServerTime:        pub("openApi/swap/v2/server/time"),
 				MethodSpotGetSymbols:    pub("openApi/spot/v1/common/symbols"),
 				MethodSpotGetTicker:     pub("openApi/spot/v2/quote/ticker"),
 				MethodSpotGetKline:      pub("openApi/spot/v2/quote/klines"),

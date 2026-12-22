@@ -42,6 +42,7 @@ func New(options map[string]interface{}) (*Coinbase, *errs.Error) {
 				Main: &banexg.TradeFee{FeeSide: "quote", Taker: 0.012, Maker: 0.006, Percentage: true},
 			},
 			Apis: map[string]*banexg.Entry{
+				MethodServerTime:  pub("time"),
 				MethodGetProducts: pub("market/products"),
 				MethodGetProduct:  pub("market/products/{product_id}"),
 				MethodGetTicker:   pub("market/products/{product_id}/ticker"),
