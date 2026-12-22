@@ -216,8 +216,16 @@ func parseFutKlines(raw json.RawMessage, market *banexg.Market) ([]*banexg.Kline
 }
 
 func futCandleToKline(r *FutCandle, market *banexg.Market) *banexg.Kline {
-	return &banexg.Kline{Time: int64(r.T) * 1000, Open: float64(r.O), High: float64(r.H), Low: float64(r.L),
+	k := &banexg.Kline{Time: int64(r.T) * 1000, Open: float64(r.O), High: float64(r.H), Low: float64(r.L),
 		Close: float64(r.C), Volume: float64(r.V) * banexg.SizeMul(market), Quote: float64(r.Sum)}
+	if k.Quote == 0 {
+		k.Quote = float64(r.A) // contract candle pushes name the turnover "a"
+	}
+	if market.Inverse { // v counts 1 USD contracts and no coin volume is served
+		k.Quote = banexg.FillCost(market, float64(r.V), 0)
+		k.Volume = banexg.EstBaseVolume(k.Quote, k.High, k.Low, k.Close)
+	}
+	return k
 }
 
 func (e *Gate) FetchOrderBook(symbol string, limit int, params map[string]interface{}) (*banexg.OrderBook, *errs.Error) {

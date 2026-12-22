@@ -110,7 +110,7 @@ type FutBook struct {
 	Bids     []BookLevel `json:"bids"`
 }
 
-// FutCandle is a futures candlestick; V is in contracts, Sum in settle currency.
+// FutCandle is a futures candlestick; V is in contracts, Sum (REST) and A (ws) are the quote turnover.
 type FutCandle struct {
 	T   utils.Num `json:"t"`
 	V   utils.Num `json:"v"`
@@ -119,7 +119,7 @@ type FutCandle struct {
 	L   utils.Num `json:"l"`
 	O   utils.Num `json:"o"`
 	Sum utils.Num `json:"sum"`
-	A   utils.Num `json:"a"` // base amount (ws)
+	A   utils.Num `json:"a"` // turnover (ws)
 	N   string    `json:"n"` // "<interval>_<contract>" (ws)
 }
 
