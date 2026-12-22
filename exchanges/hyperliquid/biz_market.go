@@ -310,8 +310,15 @@ func (e *Hyperliquid) FetchOHLCV(symbol, timeframe string, since int64, limit in
 	// data older than the latest 5000 candles is not served
 	since = max(since, now-candleCap*tfMS)
 	res := make([]*banexg.Kline, 0, limit)
+	sparse := false
 	for cur := since; cur < end && len(res) < limit; {
-		pageEnd := min(end, cur+int64(min(limit-len(res), candleCap))*tfMS)
+		span := min(limit-len(res), candleCap)
+		if sparse {
+			// an empty window means no trades there (or before listing): widen it, or a small limit crawls
+			// through the gap one request per few candles
+			span = candleCap
+		}
+		pageEnd := min(end, cur+int64(span)*tfMS)
 		var rows []candle
 		req := map[string]interface{}{"coin": market.ID, "interval": interval, "startTime": cur, "endTime": pageEnd}
 		if err := e.info("candleSnapshot", true, map[string]interface{}{"req": req}, &rows); err != nil {
@@ -324,9 +331,13 @@ func (e *Hyperliquid) FetchOHLCV(symbol, timeframe string, since int64, limit in
 			}
 		}
 		cur = pageEnd
+		sparse = len(rows) == 0
 		if len(rows) > 0 {
 			cur = max(cur, rows[len(rows)-1].T+tfMS)
 		}
+	}
+	if len(res) > limit {
+		res = res[:limit]
 	}
 	return res, nil
 }

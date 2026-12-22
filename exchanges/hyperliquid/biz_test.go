@@ -208,6 +208,24 @@ func TestFetchOHLCVRetentionClamp(t *testing.T) {
 	}
 }
 
+// A small limit must not crawl through history without trades one candle window at a time.
+func TestOHLCVSmallLimitSkipsEmptyHistory(t *testing.T) {
+	const day = 24 * 3600 * 1000
+	reqs := 0
+	listed := (time.Now().UnixMilli()/day - 100) * day
+	srv := newPageServer(t, func(start, end int64) string {
+		if end <= listed {
+			return "[]"
+		}
+		return fmt.Sprintf(`[{"t":%d,"o":"1","h":"1","l":"1","c":"1","v":"1","n":1}]`, max(start, listed))
+	}, &reqs)
+	exg := newTestExg(t, &fakeServer{srv: srv, info: map[string]string{}}, nil)
+	kl, err := exg.FetchOHLCV("BTC/USDC:USDC", "1d", 1, 1, nil)
+	if err != nil || len(kl) != 1 || kl[0].Time < listed || reqs > 2 {
+		t.Fatalf("klines %d requests %d %v", len(kl), reqs, err)
+	}
+}
+
 func TestFundingHistoryPaging(t *testing.T) {
 	page := 0
 	srv := newPageServer(t, func(start, end int64) string {
