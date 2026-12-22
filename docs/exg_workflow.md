@@ -89,6 +89,11 @@
 1. **数量单位**：`Order.Amount/Filled/Remaining`、`Trade/MyTrade.Amount`、`Position.Contracts`、订单簿档位数量、`Ticker` 成交量，在数字货币现货与合约市场一律是**基础资产单位**。`Market.ContractSize` 表示“一张=多少基础资产”，适配器下单时把基础单位换成张数（`PrecAmount` 取整，用 `banexg.SizeMul`），解析响应与推送时换回来，下单与查回必须对称。两类例外保持场所自身的数量单位：
    - **反向合约**（`Market.Inverse`，面值以计价币计）：数量是张数，`ContractSize` 是每张的计价币面值，名义价值（计价币）= 张数 × `ContractSize`。
    - **手/股/份计价的品种**（`Market.Asset` 非空：国内期货、tradovate、zerodha F&O、ig CFD、股票、外汇手数等）：数量就是手/股/份/场所单位，不换算；`ContractSize` 是合约乘数（一手对应多少基础单位，股票为 1），名义价值 = 数量 × `ContractSize` × 价格。
+   **成交量统计**（`Kline`、`Ticker.BaseVolume/QuoteVolume`，REST/推送/归档同一口径，与上面的下单数量口径不同之处在反向合约）：
+   - `Kline.Volume/BuyVolume`、`Ticker.BaseVolume` 是**基础资产数量**（币数），反向合约也是币数而非张数；合约张数按 `ContractSize` 换算。手数计价品种保持场所单位。
+   - `Kline.Quote`、`Ticker.QuoteVolume` 是**计价币成交额**（期权为权利金成交额，计价同价格）；反向合约为面值成交额 = 张数 × `ContractSize`。0 表示场所不提供（kraken/cryptocom/bingx 合约 K 线），不得拿别的字段顶替。
+   - 反向合约场所只给张数/面值、不给币数时（gate、kucoin 的 K 线），`Volume` 用 `banexg.EstBaseVolume` 估算（面值 ÷ (高+低+收)/3），是估计值。
+   - 订单簿档位、`Ticker.BidVolume/AskVolume`、`Trade.Amount` 按下单数量口径（反向合约为张数）；故反向合约 `ΣTrade.Cost = Kline.Quote`，`Σ(Cost/Price) = Kline.Volume`。
 2. **Cost**：`Order.Cost = Filled × Average`，`Trade.Cost = Amount × Price`，与数量同单位，不含合约乘数（反向合约的 Cost 例外：计价币面值 `Filled × ContractSize`，用 `banexg.FillCost`，见 `order.go` 的 Order 注释；bitget 的币本位合约数量是币个数、`ContractSize=1`，不属于该例外，且目录已为空）。
 3. **手续费**：`Fee.Cost` 正数为支付，负数为返佣（maker rebate）；交易所返回负数表示扣费的由适配器取反。`Fee.Currency` 尽量填实际扣费币种。
 4. **持仓方向**：双向（对冲）模式 `Order.PositionSide`/`MyTrade.PosSide` 为 `PosSideLong/PosSideShort`；单向（净持仓）模式统一为 `PosSideBoth`（`"both"`，okx/bitget 的 `"net"` 等转换而来，下单请求侧再按场所要求转回）。`Position.Side` 永远是实际方向 long/short（净持仓由数量正负得出，`Position.Contracts` 取绝对值），`Position.Hedged` 表示是否双向模式。

@@ -224,3 +224,12 @@ func FillCost(m *Market, amount, price float64) float64 {
 	}
 	return amount * price
 }
+
+// EstBaseVolume estimates the base volume of an inverse bar from its quote turnover (the face value), for venues
+// that serve no coin volume: quote / the typical price (high+low+close)/3.
+func EstBaseVolume(quote, high, low, close float64) float64 {
+	if price := (high + low + close) / 3; price > 0 {
+		return quote / price
+	}
+	return 0
+}

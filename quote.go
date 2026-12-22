@@ -2,6 +2,8 @@ package banexg
 
 import "github.com/banbox/banexg/errs"
 
+// Ticker is a market snapshot. BaseVolume and QuoteVolume are in the units of Kline.Volume and Kline.Quote
+// (inverse contracts included); BidVolume and AskVolume are in the units of order book sizes, see Trade.
 type Ticker struct {
 	Symbol        string  `json:"symbol"`
 	TimeStamp     int64   `json:"timestamp"`
@@ -34,6 +36,14 @@ type Ticker struct {
 
 type OHLCVArr = [6]float64
 
+// Kline is one bar. Units are the same on every venue, market and path (REST, stream, archive):
+//   - Volume and BuyVolume are quantities of the base asset. Contract counts are converted by ContractSize; this
+//     includes inverse contracts, whose Volume is the coin amount, unlike their order, trade and book amounts.
+//     Lot-quoted products (Market.Asset set) keep the venue's lots.
+//   - Quote is the turnover in the quote currency (options: premium turnover in the price currency); for inverse
+//     contracts it is the face value, contracts x ContractSize. 0 means the venue serves none.
+//
+// Where an inverse venue serves only the face value, Volume is estimated, see EstBaseVolume.
 type Kline struct {
 	Time      int64
 	Open      float64
@@ -71,6 +81,10 @@ type PairTFKline struct {
 	TimeFrame string
 }
 
+// Trade is one public fill. Amount, like order book sizes, is in the base asset, except for inverse contracts
+// (contracts) and lot-quoted products (lots). Cost is Amount x Price, or for inverse contracts the quote-currency
+// face value Amount x ContractSize (FillCost), so the Cost of inverse fills adds up to Kline.Quote and
+// Cost / Price to Kline.Volume.
 type Trade struct {
 	ID        string  `json:"id"`        // 交易ID
 	Symbol    string  `json:"symbol"`    // 币种ID
