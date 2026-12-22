@@ -205,7 +205,7 @@ func (e *Dydx) FetchOrderBook(symbol string, limit int, params map[string]interf
 		return nil, err
 	}
 	return &banexg.OrderBook{
-		Symbol: m.Symbol, TimeStamp: e.MilliSeconds(), Limit: limit,
+		Symbol: m.Symbol, TimeStamp: e.MilliSeconds(), LocalStamp: true, Limit: limit,
 		Bids: bookSide(b.Bids, true, limit), Asks: bookSide(b.Asks, false, limit),
 	}, nil
 }

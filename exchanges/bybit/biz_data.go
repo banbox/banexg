@@ -380,7 +380,7 @@ func (e *Bybit) FetchOrderBook(symbol string, limit int, params map[string]inter
 	}
 	book := parseBybitOrderBook(market, &rsp.Result, limit)
 	if book != nil && book.TimeStamp == 0 {
-		book.TimeStamp = e.MilliSeconds()
+		book.TimeStamp, book.LocalStamp = e.MilliSeconds(), true
 	}
 	return book, nil
 }

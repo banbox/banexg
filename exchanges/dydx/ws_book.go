@@ -139,7 +139,8 @@ func (b *bookState) publish(symbol string, depth int, ts int64) *banexg.OrderBoo
 		s.Lock.Unlock()
 		return out
 	}
-	snap := &banexg.OrderBook{Symbol: symbol, TimeStamp: ts, Nonce: b.lastMsg, Limit: depth, Bids: top(b.full.Bids), Asks: top(b.full.Asks)}
+	snap := &banexg.OrderBook{Symbol: symbol, TimeStamp: ts, Nonce: b.lastMsg, Limit: depth, Bids: top(b.full.Bids), Asks: top(b.full.Asks),
+		LocalStamp: true} // the indexer sends no book time
 	if b.pub == nil {
 		snap.Bids.Depth, snap.Asks.Depth = depth, depth
 		b.pub = snap
