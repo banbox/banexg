@@ -1039,6 +1039,11 @@ func (e *Bybit) CreateOrder(symbol, odType, side string, amount, price float64, 
 	if closing && hasAnyBybitArgs(args, bybitTpslKeys...) {
 		return nil, errs.NewMsg(errs.CodeParamInvalid, "reduceOnly cannot be used with takeProfit/stopLoss")
 	}
+	// Bybit documents attached TP/SL for spot limit orders only; a market order carrying them could fill unprotected
+	// https://bybit-exchange.github.io/docs/v5/order/create-order (takeProfit, stopLoss)
+	if (market.Spot || market.Type == banexg.MarketMargin) && orderType == "Market" && hasAnyBybitArgs(args, bybitTpslKeys...) {
+		return nil, errs.NewMsg(errs.CodeNotSupport, "bybit spot market orders take no attached takeProfit/stopLoss: use a limit order, or place the stop as its own conditional order")
+	}
 	if market.Spot && (isBybitStopOrderType(odType) || triggerPrice > 0) {
 		if _, ok := args["orderFilter"]; !ok {
 			args["orderFilter"] = "StopOrder"

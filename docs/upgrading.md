@@ -225,6 +225,7 @@ Bitget 的 `6h` 及以上、HTX 的 `1d` 及以上周期使用 UTC 00:00 起点�
 
 - Binance/Aster 期权订单走 eapi；期权不支持的参数返回 `CodeNotSupport`。
 - Bybit 合约的平仓单（`reduceOnly`，或双向持仓下卖 `long`/买 `short`）带单个 `stopLossPrice`/`takeProfitPrice` 时成为条件单本身，两者同时给出拒绝；非平仓单上的价格仍是附带的止盈止损。现货不支持 `reduceOnly`。
+- Bybit 现货（含杠杆现货）市价单不支持附带止盈止损（官方只文档化限价单）：带 `takeProfitPrice`/`stopLossPrice` 或原生 `takeProfit`/`stopLoss`/`tpOrderType`/`slOrderType`/`tpLimitPrice`/`slLimitPrice` 时返回 `CodeNotSupport`，不发请求。改用限价单附带，或另下条件单。
 - Bybit 期权不支持条件单（stop/take_profit 类型与 `triggerPrice` 返回 `CodeNotSupport`）。
 - Bybit 单向持仓账户收到带 `positionSide` 的平仓单时，以 `positionIdx=0` 加 `reduceOnly` 重发。
 - Binance 期权只接受 `limit` 订单。

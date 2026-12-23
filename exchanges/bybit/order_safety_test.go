@@ -1,6 +1,7 @@
 package bybit
 
 import (
+	"context"
 	"testing"
 
 	"github.com/banbox/banexg"
@@ -125,5 +126,40 @@ func TestCreateOrderOneWayRetryRefusesContradiction(t *testing.T) {
 	})
 	if err == nil || calls != 1 {
 		t.Fatalf("calls %d, err %v", calls, err)
+	}
+}
+
+// Bybit documents attached takeProfit/stopLoss for spot LIMIT orders only ("Spot Limit order supports take profit, stop
+// loss or limit take profit, limit stop loss when creating an order"), so a spot market order carrying one is refused
+// before any request instead of filling unprotected.
+// https://bybit-exchange.github.io/docs/v5/order/create-order (takeProfit, stopLoss)
+func TestCreateOrderRefusesAttachedTpslOnSpotMarket(t *testing.T) {
+	exg := newBybitWithMarket("BTCUSDT", "BTC/USDT", banexg.MarketSpot)
+	ensureBybitMarketPrecision(exg, "BTC/USDT")
+	sent := 0
+	setBybitTestRequest(t, func(context.Context, string, map[string]interface{}, int, bool, bool) *banexg.HttpRes {
+		sent++
+		return &banexg.HttpRes{Content: `{"retCode":0,"retMsg":"OK","result":{"orderId":"1"},"time":1}`}
+	})
+	for name, params := range map[string]map[string]interface{}{
+		"stop":               {banexg.ParamStopLossPrice: 90.0},
+		"take profit":        {banexg.ParamTakeProfitPrice: 120.0},
+		"raw venue field":    {"stopLoss": "90"},
+		"conditional + stop": {banexg.ParamTriggerPrice: 100.0, banexg.ParamStopLossPrice: 90.0},
+		"margin spot, stop":  {banexg.ParamStopLossPrice: 90.0, banexg.ParamMarginMode: banexg.MarginCross},
+	} {
+		_, err := exg.CreateOrder("BTC/USDT", banexg.OdTypeMarket, banexg.OdSideBuy, 1, 0, params)
+		if err == nil || err.Code != errs.CodeNotSupport || sent != 0 {
+			t.Errorf("%s: err=%v requests=%d, want CodeNotSupport and none", name, err, sent)
+		}
+	}
+	// a limit order keeps its attached stop, and a conditional stop order is its own protection
+	if _, err := exg.CreateOrder("BTC/USDT", banexg.OdTypeLimit, banexg.OdSideBuy, 1, 100,
+		map[string]interface{}{banexg.ParamStopLossPrice: 90.0}); err != nil || sent != 1 {
+		t.Fatalf("limit with stop: %v, requests %d", err, sent)
+	}
+	if _, err := exg.CreateOrder("BTC/USDT", banexg.OdTypeStopMarket, banexg.OdSideSell, 1, 0,
+		map[string]interface{}{banexg.ParamStopLossPrice: 90.0}); err != nil || sent != 2 {
+		t.Fatalf("conditional stop: %v, requests %d", err, sent)
 	}
 }
