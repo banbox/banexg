@@ -262,6 +262,7 @@ func TestUpdateAccLeverages(t *testing.T) {
 // ============================================================================
 
 func TestAPI_WatchOrderBooks(t *testing.T) {
+	needLocal(t)
 	exg := getExchange(nil)
 	symbols := []string{"BTC/USDT", "ETH/USDT"}
 	out, err := exg.WatchOrderBooks(symbols, 5, nil)
@@ -281,6 +282,7 @@ func TestAPI_WatchOrderBooks(t *testing.T) {
 }
 
 func TestAPI_WatchTrades(t *testing.T) {
+	needLocal(t)
 	exg := getExchange(nil)
 	symbols := []string{"BTC/USDT"}
 	out, err := exg.WatchTrades(symbols, nil)
@@ -300,6 +302,7 @@ func TestAPI_WatchTrades(t *testing.T) {
 }
 
 func TestAPI_WatchOHLCVs(t *testing.T) {
+	needLocal(t)
 	exg := getExchange(nil)
 	jobs := [][2]string{{"BTC/USDT", "1m"}}
 	out, err := exg.WatchOHLCVs(jobs, nil)
@@ -319,6 +322,7 @@ func TestAPI_WatchOHLCVs(t *testing.T) {
 }
 
 func TestAPI_WatchAccount(t *testing.T) {
+	needLocal(t)
 	exg := getExchange(map[string]interface{}{
 		banexg.OptMarketType: banexg.MarketLinear,
 	})

@@ -184,6 +184,7 @@ func TestParsePositionsAll(t *testing.T) {
 // ============================================================================
 
 func TestAPI_FetchBalance(t *testing.T) {
+	needLocal(t)
 	exg := getExchange(nil)
 	balance, err := exg.FetchBalance(nil)
 	if err != nil {
@@ -198,6 +199,7 @@ func TestAPI_FetchBalance(t *testing.T) {
 }
 
 func TestAPI_FetchPositions(t *testing.T) {
+	needLocal(t)
 	exg := getExchange(nil)
 	// 设置市场为U本位合约市场
 	params := map[string]interface{}{

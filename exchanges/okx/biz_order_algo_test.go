@@ -169,6 +169,7 @@ func TestIsAlgoOrderType(t *testing.T) {
 // ============================================================================
 
 func TestAPI_CreateAlgoOrderTPSL(t *testing.T) {
+	needLocal(t)
 	exg, pos := getAlgoPosition(t, false)
 	// If your account is in long/short mode, set ParamPositionSide in args to pos.Side.
 	symbol := pos.Symbol
@@ -249,6 +250,7 @@ func TestAPI_CreateAlgoOrderTPSL(t *testing.T) {
 }
 
 func TestAPI_CreateAlgoOrderLimitTPSL(t *testing.T) {
+	needLocal(t)
 	exg, pos := getAlgoPosition(t, false)
 	symbol := pos.Symbol
 	curPrice := pickPosPrice(t, pos)
@@ -304,6 +306,7 @@ func TestAPI_CreateAlgoOrderLimitTPSL(t *testing.T) {
 }
 
 func TestAPI_CreateAlgoOrderTrailingStop(t *testing.T) {
+	needLocal(t)
 	exg, pos := getAlgoPosition(t, false)
 	symbol := pos.Symbol
 	quantity := pickPosQty(t, pos)
@@ -332,6 +335,7 @@ func TestAPI_CreateAlgoOrderTrailingStop(t *testing.T) {
 }
 
 func TestAPI_CreateAlgoOrderClosePosition(t *testing.T) {
+	needLocal(t)
 	exg, pos := getAlgoPosition(t, false)
 	symbol := pos.Symbol
 	side := algoOrderSide(pos)
@@ -360,6 +364,7 @@ func TestAPI_CreateAlgoOrderClosePosition(t *testing.T) {
 }
 
 func TestAPI_FetchAlgoOrders(t *testing.T) {
+	needLocal(t)
 	exg := getExchange(map[string]interface{}{
 		banexg.OptMarketType: banexg.MarketLinear,
 	})

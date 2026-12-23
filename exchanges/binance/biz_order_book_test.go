@@ -8,6 +8,7 @@ import (
 )
 
 func TestFetchOrderBook(t *testing.T) {
+	needLocal(t)
 	exg := getBinance(nil)
 	symbol := "ETH/USDT"
 	res, err := exg.FetchOrderBook(symbol, 100, nil)

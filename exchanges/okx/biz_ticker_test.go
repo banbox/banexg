@@ -174,6 +174,7 @@ func mustFetchOHLCV(t *testing.T, exg *OKX, symbol, timeframe string, since int6
 }
 
 func TestAPI_FetchTicker(t *testing.T) {
+	needLocal(t)
 	exg := getExchange(nil)
 	symbol := "BTC/USDT"
 	ticker, err := exg.FetchTicker(symbol, nil)
@@ -185,6 +186,7 @@ func TestAPI_FetchTicker(t *testing.T) {
 }
 
 func TestAPI_FetchTickers(t *testing.T) {
+	needLocal(t)
 	exg := getExchange(nil)
 	symbols := []string{"BTC/USDT", "ETH/USDT"}
 	tickers, err := exg.FetchTickers(symbols, nil)
@@ -198,6 +200,7 @@ func TestAPI_FetchTickers(t *testing.T) {
 }
 
 func TestApi_FetchOHLCV_Basic(t *testing.T) {
+	needLocal(t)
 	exg := getExchange(nil)
 	symbol := "BTC/USDT"
 	since := int64(1735689600000)
@@ -218,6 +221,7 @@ func TestApi_FetchOHLCV_Basic(t *testing.T) {
 }
 
 func TestApi_FetchOHLCV_SinceOnly(t *testing.T) {
+	needLocal(t)
 	exg := getExchange(nil)
 	symbol := "BTC/USDT"
 	// Use server-returned ts to avoid timezone/alignment issues.
@@ -235,6 +239,7 @@ func TestApi_FetchOHLCV_SinceOnly(t *testing.T) {
 }
 
 func TestAPI_FetchOrderBook(t *testing.T) {
+	needLocal(t)
 	exg := getExchange(nil)
 	symbol := "BTC/USDT"
 	ob, err := exg.FetchOrderBook(symbol, 5, nil)
@@ -253,6 +258,7 @@ func TestAPI_FetchOrderBook(t *testing.T) {
 }
 
 func TestApi_FetchOHLCV_UntilOnly(t *testing.T) {
+	needLocal(t)
 	exg := getExchange(nil)
 	symbol := "BTC/USDT"
 	ref := mustFetchOHLCV(t, exg, symbol, "4h", 0, 20, nil)
@@ -267,6 +273,7 @@ func TestApi_FetchOHLCV_UntilOnly(t *testing.T) {
 }
 
 func TestApi_FetchOHLCV_SinceUntil(t *testing.T) {
+	needLocal(t)
 	exg := getExchange(nil)
 	symbol := "BTC/USDT"
 	ref := mustFetchOHLCV(t, exg, symbol, "1h", 0, 80, nil)
@@ -295,6 +302,7 @@ func TestApi_FetchOHLCV_SinceUntil(t *testing.T) {
 }
 
 func TestApi_FetchOHLCV_DefaultLimit(t *testing.T) {
+	needLocal(t)
 	exg := getExchange(nil)
 	symbol := "BTC/USDT"
 	// limit<=0 should default to 100 internally.
@@ -305,6 +313,7 @@ func TestApi_FetchOHLCV_DefaultLimit(t *testing.T) {
 }
 
 func TestAPI_FetchOrderBookFull(t *testing.T) {
+	needLocal(t)
 	exg := getExchange(nil)
 	symbol := "BTC/USDT"
 	limit := 500 // Should trigger books-full

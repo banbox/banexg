@@ -20,6 +20,7 @@ import (
 )
 
 func TestWatchOHLCVs(t *testing.T) {
+	needLocal(t)
 	testWatchOHLCVs(t, false)
 }
 
@@ -76,6 +77,7 @@ mainFor:
 }
 
 func TestWatchBalance(t *testing.T) {
+	needLocal(t)
 	exg := getBinance(nil)
 	exg.MarketType = banexg.MarketLinear
 	out, err := exg.WatchBalance(nil)
@@ -103,6 +105,7 @@ mainFor:
 }
 
 func TestWatchPositions(t *testing.T) {
+	needLocal(t)
 	exg := getBinance(nil)
 	exg.MarketType = banexg.MarketLinear
 	out, err := exg.WatchPositions(nil)
@@ -132,6 +135,7 @@ mainFor:
 }
 
 func TestWatchMarkPrices(t *testing.T) {
+	needLocal(t)
 	exg := getBinance(nil)
 	exg.MarketType = banexg.MarketLinear
 	symbols := []string{"BTC/USDT:USDT", "ETH/USDT:USDT"}
@@ -164,6 +168,7 @@ mainFor:
 }
 
 func TestWsDump(t *testing.T) {
+	needLocal(t)
 	exg := getBinance(map[string]interface{}{
 		banexg.OptDumpPath: getWsDumpPath(),
 	})
@@ -186,6 +191,7 @@ func TestWsDump(t *testing.T) {
 }
 
 func TestWsReplay(t *testing.T) {
+	needLocal(t)
 	exg := getBinance(map[string]interface{}{
 		banexg.OptReplayPath: getWsDumpPath(),
 	})
@@ -232,6 +238,7 @@ func getWsDumpPath() string {
 }
 
 func TestDumpCompress(t *testing.T) {
+	needLocal(t)
 	inPath := getWsDumpPath()
 	file, err := os.Open(inPath)
 	if err != nil {

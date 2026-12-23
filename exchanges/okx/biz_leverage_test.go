@@ -133,6 +133,7 @@ func TestMarketToInstTypeForLeverage(t *testing.T) {
 // ============================================================================
 
 func TestAPI_SetLeverage(t *testing.T) {
+	needLocal(t)
 	exg := getExchange(map[string]interface{}{
 		banexg.OptMarketType: banexg.MarketLinear,
 		//banexg.OptDebugApi:   true,
@@ -147,6 +148,7 @@ func TestAPI_SetLeverage(t *testing.T) {
 }
 
 func TestAPI_GetLeverage(t *testing.T) {
+	needLocal(t)
 	exg := getExchange(map[string]interface{}{
 		banexg.OptMarketType: banexg.MarketLinear,
 		//banexg.OptDebugApi:   true,

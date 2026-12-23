@@ -20,10 +20,12 @@ import (
 )
 
 func TestWatchOrderBook(t *testing.T) {
+	needLocal(t)
 	testWatchOrderBook("ETH/USDT:USDT", 100)
 }
 
 func TestWatchOrderBookLimit(t *testing.T) {
+	needLocal(t)
 	//testWatchOrderBook("ETH/USDT", 10)
 	testWatchOrderBook("ETH/USDT:USDT", 10)
 }
@@ -154,6 +156,7 @@ func (w *mockWriter) Close() error {
 }
 
 func TestWatchOrderBookOut(t *testing.T) {
+	needLocal(t)
 	err := LoadGockItems("testdata/gock.json")
 	gock.DisableNetworking()
 	if err != nil {
@@ -222,6 +225,7 @@ mainFor:
 }
 
 func TestWatchTrades(t *testing.T) {
+	needLocal(t)
 	exg := getBinance(nil)
 	var symbols = []string{"ETC/USDT:USDT"}
 	exg.MarketType = banexg.MarketLinear
@@ -250,6 +254,7 @@ mainFor:
 }
 
 func TestWatchMyTrades(t *testing.T) {
+	needLocal(t)
 	exg := getBinance(nil)
 	exg.MarketType = banexg.MarketLinear
 	out, err := exg.WatchMyTrades(nil)

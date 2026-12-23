@@ -2,6 +2,7 @@ package bex
 
 import (
 	"fmt"
+	"os"
 	"testing"
 
 	"github.com/banbox/banexg"
@@ -23,6 +24,7 @@ func getExchange(name string, param map[string]interface{}) map[string]interface
 }
 
 func TestNewExg(t *testing.T) {
+	needLocal(t)
 	exgName := "binance"
 	args := getExchange(exgName, nil)
 	exg, err := NewAs[banexg.TradingVenue](exgName, args)
@@ -35,5 +37,13 @@ func TestNewExg(t *testing.T) {
 	}
 	for _, k := range res {
 		fmt.Printf("%v, %v %v %v %v %v\n", k.Time, k.Open, k.High, k.Low, k.Close, k.Volume)
+	}
+}
+
+// needLocal skips a test that talks to the real venue unless local.json (credentials) is present.
+func needLocal(t *testing.T) {
+	t.Helper()
+	if _, err := os.Stat("../exchanges/binance/local.json"); err != nil {
+		t.Skip("needs local.json and network access")
 	}
 }

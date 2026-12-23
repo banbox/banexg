@@ -13,6 +13,7 @@ import (
 )
 
 func TestSign(t *testing.T) {
+	needLocal(t)
 	exg := getBinance(nil)
 	res, err := exg.FetchCurrencies(nil)
 	if err != nil {
@@ -230,6 +231,7 @@ func compareCurrs(t *testing.T, currs, ccxtCurrs banexg.CurrencyMap) error {
 }
 
 func TestLoadMarkets(t *testing.T) {
+	needLocal(t)
 	exg := getBinance(nil)
 	// read ccxt markets
 	var ccxtMarkets banexg.MarketMap
@@ -257,6 +259,7 @@ func TestLoadMarkets(t *testing.T) {
 }
 
 func TestGetOHLCV(t *testing.T) {
+	needLocal(t)
 	since := int64(1670716800000)
 	btcSwapBar := banexg.Kline{
 		Time: since, Open: 17120.1, High: float64(17265), Low: float64(17060),
@@ -294,6 +297,7 @@ func TestGetOHLCV(t *testing.T) {
 }
 
 func TestFetchOHLCV(t *testing.T) {
+	needLocal(t)
 	exg := getBinance(map[string]interface{}{
 		//banexg.OptDebugApi: true,
 	})
@@ -311,6 +315,7 @@ func TestFetchOHLCV(t *testing.T) {
 }
 
 func TestFetchBalances(t *testing.T) {
+	needLocal(t)
 	exg := getBinance(nil)
 	cases := []map[string]interface{}{
 		{"market": banexg.MarketSpot},
@@ -333,6 +338,7 @@ func TestFetchBalances(t *testing.T) {
 }
 
 func TestGetMarket(t *testing.T) {
+	needLocal(t)
 	exg := getBinance(nil)
 	markets, err := exg.LoadMarkets(false, nil)
 	if err != nil {
@@ -379,6 +385,7 @@ func TestGetMarket(t *testing.T) {
 }
 
 func TestGetMarketType(t *testing.T) {
+	needLocal(t)
 	exg := getBinance(nil)
 	_, err := exg.LoadMarkets(false, nil)
 	if err != nil {
@@ -404,6 +411,7 @@ func TestGetMarketType(t *testing.T) {
 }
 
 func TestGetMarketById(t *testing.T) {
+	needLocal(t)
 	exg := getBinance(nil)
 	_, err := exg.LoadMarkets(false, nil)
 	if err != nil {
@@ -443,6 +451,7 @@ func TestGetMarketById(t *testing.T) {
 }
 
 func TestMarketCopy(t *testing.T) {
+	needLocal(t)
 	exg := getBinance(nil)
 	_, err := exg.LoadMarkets(false, nil)
 	if err != nil {
@@ -459,6 +468,7 @@ func TestMarketCopy(t *testing.T) {
 }
 
 func TestSetLeverage(t *testing.T) {
+	needLocal(t)
 	exg := getBinance(nil)
 	res, err := exg.SetLeverage(8, "GAS/USDT:USDT", nil)
 	if err != nil {
@@ -468,6 +478,7 @@ func TestSetLeverage(t *testing.T) {
 }
 
 func TestLoadLeverageBrackets(t *testing.T) {
+	needLocal(t)
 	exg := getBinance(nil)
 	exg.MarketType = banexg.MarketLinear
 	err := exg.LoadLeverageBrackets(false, nil)
@@ -482,6 +493,7 @@ func TestLoadLeverageBrackets(t *testing.T) {
 }
 
 func TestParseLinearPositionRisk(t *testing.T) {
+	needLocal(t)
 	exg := getBinance(nil)
 	exg.MarketType = banexg.MarketLinear
 	_, _ = exg.LoadMarkets(false, nil)
@@ -527,6 +539,7 @@ func TestParseLinearPositionRisk(t *testing.T) {
 }
 
 func TestFetchPositionsRisk(t *testing.T) {
+	needLocal(t)
 	exg := getBinance(nil)
 	exg.MarketType = banexg.MarketInverse
 	posList, err := exg.FetchPositionsRisk(nil, nil)
@@ -541,6 +554,7 @@ func TestFetchPositionsRisk(t *testing.T) {
 }
 
 func TestFetchAccountPositions(t *testing.T) {
+	needLocal(t)
 	exg := getBinance(nil)
 	exg.MarketType = banexg.MarketInverse
 	posList, err := exg.FetchAccountPositions(nil, nil)

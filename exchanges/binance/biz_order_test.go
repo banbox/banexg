@@ -14,6 +14,7 @@ import (
 )
 
 func TestFetchOrder(t *testing.T) {
+	needLocal(t)
 	exg := getBinance(nil)
 	cases := map[string]map[string]interface{}{
 		"25578760824": {"market": banexg.MarketLinear},
@@ -32,6 +33,7 @@ func TestFetchOrder(t *testing.T) {
 }
 
 func TestFetchOrders(t *testing.T) {
+	needLocal(t)
 	exg := getBinance(nil)
 	now := time.Now().UnixMilli()
 	loopIntv := int64(86400000 * 7)
@@ -56,6 +58,7 @@ func TestFetchOrders(t *testing.T) {
 }
 
 func TestFetchOpenOrders(t *testing.T) {
+	needLocal(t)
 	exg := getBinance(nil)
 	cases := []map[string]interface{}{
 		//{"market": banexg.MarketSpot},
@@ -91,6 +94,7 @@ func printCreateOrder(symbol string, odType string, side string, amount float64,
 }
 
 func TestBinance_CreateOrder(t *testing.T) {
+	needLocal(t)
 	args := map[string]interface{}{
 		banexg.ParamPositionSide: "LONG",
 	}
@@ -99,6 +103,7 @@ func TestBinance_CreateOrder(t *testing.T) {
 }
 
 func TestTriggerLongStop(t *testing.T) {
+	needLocal(t)
 	bntp.LangCode = bntp.LangZhCN
 	exg := getBinance(nil)
 	symbol := "DOGE/USDT:USDT"
@@ -120,6 +125,7 @@ func TestTriggerLongStop(t *testing.T) {
 }
 
 func TestCallbackStop(t *testing.T) {
+	needLocal(t)
 	bntp.LangCode = bntp.LangZhCN
 	args := map[string]interface{}{
 		banexg.ParamPositionSide:    "SHORT",
@@ -132,11 +138,13 @@ func TestCallbackStop(t *testing.T) {
 }
 
 func TestSellOrder(t *testing.T) {
+	needLocal(t)
 	symbol := "USDT/BRL"
 	printCreateOrder(symbol, banexg.OdTypeMarket, banexg.OdSideSell, 10, 0, nil)
 }
 
 func TestCalcelOrder(t *testing.T) {
+	needLocal(t)
 	exg := getBinance(nil)
 	symbol := "ETH/USDT:USDT"
 

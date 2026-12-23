@@ -51,6 +51,7 @@ func TestNormalizeContractTriggerOrderType(t *testing.T) {
 // TestCreateAlgoOrder 测试创建策略单
 // 对应接口: POST /fapi/v1/algoOrder
 func TestCreateAlgoOrder(t *testing.T) {
+	needLocal(t)
 	exg, pos := getPosition(t)
 	symbol := pos.Symbol
 	quantity := pos.Contracts
@@ -88,6 +89,7 @@ func TestCreateAlgoOrder(t *testing.T) {
 // TestFetchOpenAlgoOrders 测试查询当前挂单的策略单
 // 对应接口: GET /fapi/v1/openAlgoOrders
 func TestFetchOpenAlgoOrders(t *testing.T) {
+	needLocal(t)
 	exg, pos := getPosition(t)
 	symbol := pos.Symbol
 
@@ -117,6 +119,7 @@ func TestFetchOpenAlgoOrders(t *testing.T) {
 // TestFetchAlgoOrdersHistory 测试查询策略单历史
 // 对应接口: GET /fapi/v1/allAlgoOrders
 func TestFetchAlgoOrdersHistory(t *testing.T) {
+	needLocal(t)
 	exg, pos := getPosition(t)
 	symbol := pos.Symbol
 
@@ -147,6 +150,7 @@ func TestFetchAlgoOrdersHistory(t *testing.T) {
 // TestCancelAlgoOrder 测试撤销策略单
 // 对应接口: DELETE /fapi/v1/algoOrder
 func TestCancelAlgoOrder(t *testing.T) {
+	needLocal(t)
 	exg, pos := getPosition(t)
 	symbol := pos.Symbol
 	quantity := pos.Contracts
@@ -181,6 +185,7 @@ func TestCancelAlgoOrder(t *testing.T) {
 
 // TestAlgoOrderLifecycle 综合测试：下单 -> 查询挂单 -> 撤单 -> 查询历史
 func TestAlgoOrderLifecycle(t *testing.T) {
+	needLocal(t)
 	exg, pos := getPosition(t)
 	symbol := pos.Symbol
 	quantity := pos.Contracts

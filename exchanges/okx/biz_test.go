@@ -89,6 +89,7 @@ func TestDemoTradingHeaderAndHosts(t *testing.T) {
 // ============================================================================
 
 func TestAPI_LoadMarkets(t *testing.T) {
+	needLocal(t)
 	exg := getExchange(nil)
 	markets, err := exg.LoadMarkets(false, nil)
 	if err != nil {

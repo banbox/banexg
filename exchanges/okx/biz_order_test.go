@@ -138,6 +138,7 @@ func TestParseOrderHistory(t *testing.T) {
 // ============================================================================
 
 func TestAPI_FetchOrder(t *testing.T) {
+	needLocal(t)
 	exg := getExchange(nil)
 	// Replace with a valid order ID from your account
 	orderId := "3211916470425083904"
@@ -151,6 +152,7 @@ func TestAPI_FetchOrder(t *testing.T) {
 }
 
 func TestAPI_FetchOrders(t *testing.T) {
+	needLocal(t)
 	exg := getExchange(nil)
 	symbol := "ETH/USDT"
 	since := int64(0) // Fetch all
@@ -166,6 +168,7 @@ func TestAPI_FetchOrders(t *testing.T) {
 }
 
 func TestAPI_FetchOpenOrders(t *testing.T) {
+	needLocal(t)
 	exg := getExchange(nil)
 	symbol := "ETH/USDT"
 	orders, err := exg.FetchOpenOrders(symbol, 0, 0, nil)
@@ -182,6 +185,7 @@ func TestAPI_FetchOpenOrders(t *testing.T) {
 // TestAPI_CreateOrder creates a limit order. Use with caution!
 // This test will actually submit an order to OKX.
 func TestAPI_CreateOrder(t *testing.T) {
+	needLocal(t)
 	exg := getExchange(nil)
 	symbol := "ETH/USDT"
 	// Create a limit buy order at a very low price (unlikely to fill)
@@ -203,6 +207,7 @@ func TestAPI_CreateOrder(t *testing.T) {
 }
 
 func TestAPI_CancelOrder(t *testing.T) {
+	needLocal(t)
 	exg := getExchange(nil)
 	// Replace with a valid order ID from your account
 	orderId := "your-order-id"
@@ -215,6 +220,7 @@ func TestAPI_CancelOrder(t *testing.T) {
 }
 
 func TestAPI_CreateOrderWithStpMode(t *testing.T) {
+	needLocal(t)
 	exg := getExchange(nil)
 	symbol := "ETH/USDT"
 	price := 3000.0
