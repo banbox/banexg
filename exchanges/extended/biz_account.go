@@ -22,17 +22,20 @@ func (e *Extended) fetchBalance(args map[string]interface{}) (*Balance, *banexg.
 	return decodeData[Balance](text)
 }
 
-// parseBalance maps the collateral to one asset: total = wallet balance, free = available for trade,
-// used = initial margin, upol = unrealised pnl.
+// parseBalance maps the collateral to one asset: total = equity (wallet balance plus unrealised pnl, which
+// upol repeats), free = available for trade, used = the rest.
 func parseBalance(b *Balance, info *banexg.Info) *banexg.Balances {
 	code := b.CollateralName
 	if code == "" {
 		code = defCollateral
 	}
-	res := &banexg.Balances{TimeStamp: b.UpdatedTime, Info: info, Assets: map[string]*banexg.Asset{
-		code: {Code: code, Total: float64(b.Balance), Free: math.Max(float64(b.AvailForTrade), 0),
-			Used: float64(b.InitialMargin), UPol: float64(b.UnrealisedPnl)},
-	}}
+	total := float64(b.Equity)
+	if b.Equity == 0 {
+		total = float64(b.Balance + b.UnrealisedPnl)
+	}
+	asset := &banexg.Asset{Code: code, Total: total, Free: math.Max(float64(b.AvailForTrade), 0),
+		Used: float64(b.InitialMargin), UPol: float64(b.UnrealisedPnl)}
+	res := &banexg.Balances{TimeStamp: b.UpdatedTime, Info: info, Assets: map[string]*banexg.Asset{code: asset.UsedFromTotal()}}
 	return res.Init()
 }
 

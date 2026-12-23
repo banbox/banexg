@@ -143,6 +143,7 @@ func parseBalance(e *OKX, bal *Balance, info map[string]interface{}) *banexg.Bal
 			Free:  free,
 			Used:  used,
 			Total: total,
+			UPol:  parseFloat(d.Upl),
 		}).UsedFromTotal()
 	}
 	return res.Init()

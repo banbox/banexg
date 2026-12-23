@@ -481,7 +481,7 @@ func TestCancelAndEdit(t *testing.T) {
 
 func TestAccountReads(t *testing.T) {
 	exg, s := newStub(t, nil)
-	s.rsp["GET /api/v1/user/balance"] = s.static(`{"status":"OK","data":{"collateralName":"USDC","balance":"13500","status":"ACTIVE","equity":"12000",
+	s.rsp["GET /api/v1/user/balance"] = s.static(`{"status":"OK","data":{"collateralName":"USDC","balance":"13500","status":"ACTIVE","equity":"13489.9",
 		"availableForTrade":"1200","availableForWithdrawal":"100","unrealisedPnl":"-10.1","initialMargin":"160","updatedTime":1701563440000}}`)
 	s.rsp["GET /api/v1/user/positions"] = s.static(`{"status":"OK","data":[{"id":1,"accountId":1,"market":"BTC-USD","status":"OPENED","side":"SHORT","leverage":"10",
 		"size":"0.1","value":"4000","openPrice":"39000","markPrice":"40000","liquidationPrice":"48200","margin":"400","unrealisedPnl":"-100","createdAt":1701563440000,"updatedAt":1701563440001}]}`)
@@ -490,7 +490,7 @@ func TestAccountReads(t *testing.T) {
 		t.Fatal(err)
 	}
 	a := bal.Assets["USDC"]
-	if a == nil || a.Total != 13500 || a.Free != 1200 || a.Used != 160 || a.UPol != -10.1 {
+	if a == nil || a.Total != 13489.9 || a.Free != 1200 || a.Used != 12289.9 || a.UPol != -10.1 {
 		t.Fatalf("balance %+v", bal.Assets)
 	}
 	pos, err := exg.FetchPositions([]string{"BTC/USD:USD"}, nil)
@@ -786,7 +786,7 @@ func TestWatchAccount(t *testing.T) {
 	f.out <- `{"type":"POSITION","data":{"positions":[{"id":5,"market":"BTC-USD","side":"LONG","leverage":"5.0","size":"0.3","value":"12751.8","openPrice":"42508","markPrice":"42506","liquidationPrice":"1","margin":"637","unrealisedPnl":"100","updatedAt":1715886365748},
 		{"id":6,"market":"ETH-USD","side":"LONG","size":"0","updatedAt":1715886365749}]},"ts":4,"seq":4}`
 	bal := recv(t, bals, "balance")
-	if a := bal.Assets["USDC"]; a == nil || a.Total != 100 || a.Free != 3 || a.Used != 0.14 {
+	if a := bal.Assets["USDC"]; a == nil || a.Total != 20 || a.Free != 3 || a.Used != 17 || a.UPol != 1 {
 		t.Fatalf("balance %+v", bal.Assets)
 	}
 	tr := recv(t, trades, "trade")

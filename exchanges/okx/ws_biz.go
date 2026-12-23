@@ -954,7 +954,7 @@ func parseWsBalanceData(e *OKX, items []map[string]interface{}) *banexg.Balances
 		if total == 0 {
 			total = free + used
 		}
-		res.Assets[code] = (&banexg.Asset{Code: code, Free: free, Used: used, Total: total}).UsedFromTotal()
+		res.Assets[code] = (&banexg.Asset{Code: code, Free: free, Used: used, Total: total, UPol: parseFloat(getMapString(item, "upl"))}).UsedFromTotal()
 	}
 	return res.Init()
 }

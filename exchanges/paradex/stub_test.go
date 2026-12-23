@@ -270,7 +270,7 @@ func TestAccount(t *testing.T) {
 		t.Fatal(err)
 	}
 	a := bal.Assets["USDC"]
-	if a == nil || a.Free != 800 || a.Used != 100 || a.Total != 1000.5 || a.UPol != 9.5 {
+	if a == nil || a.Free != 800 || a.Used != 210 || a.Total != 1010 || a.UPol != 9.5 {
 		t.Fatalf("balance %+v", a)
 	}
 	ps, err := exg.FetchPositions(nil, nil)

@@ -1,8 +1,25 @@
 # 升级指南
 
+- [从 v1.0.3 升级](#从-v103-升级)
 - [从 v1.0.2 升级](#从-v102-升级)
 - [从 v1.0.1 升级](#从-v101-升级)
 - 更早版本升级到 v1.0 系列：另读第 1–8 节（文中“上一发布版本”指 v1.0 之前的版本）。
+
+## 从 v1.0.3 升级
+
+### 账户余额：Total 一律是权益，UPol 一律是其中的浮盈亏
+
+`Asset.Total` 含未实现盈亏，`Asset.UPol` 是 `Total` 里已含的那部分（场所不报告时为 0），账户现金是 `Total - UPol`，`Free + Used = Total` 不变。以下场所此前不符合，数值有变化（离线单测验证，未用真实账户）：
+
+| 场所 | 旧 | 新 |
+|---|---|---|
+| bingx 永续（REST） | `Total` 是钱包余额（不含 `UPol`），`Used` 为占用加冻结保证金 | `Total` = `equity`，`Used` = `Total - Free` |
+| extended | `Total` 是钱包余额，`Used` 为初始保证金 | `Total` = `equity`，`Used` = `Total - Free` |
+| paradex | 结算币 `Total` 是代币余额，`Used` 为初始保证金 | `Total` = `account_value`，`Used` = `Total - Free` |
+| saxo | `Total` 是 `CashBalance` | `Total` = `TotalValue - NonMarginPositionsValue`（全额买入的持仓仍按持仓计） |
+| okx（REST 与推送） | 不填 `UPol` | `UPol` = `upl` |
+
+未覆盖（余额推送只带钱包余额或场所不给逐币浮盈亏，`UPol` 为 0 且 `Total` 可能不含浮盈亏）：bingx 合约的 `WatchBalance` 推送、kraken 合约（flex 账户）、lighter。
 
 ## 从 v1.0.2 升级
 

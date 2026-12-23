@@ -17,7 +17,8 @@ func (e *Paradex) fetchSummary(args map[string]interface{}) (*AccountSummary, *b
 }
 
 // parseBalance combines the token balances (wallet balance without unrealized pnl) with the margin summary,
-// which describes the settlement asset: free = free collateral, used = initial margin, upol = unrealized pnl.
+// which describes the settlement asset: total = account value (equity), free = free collateral, used = the rest,
+// upol = account value less total collateral.
 func parseBalance(rows []*Balance, sum *AccountSummary, info *banexg.Info) *banexg.Balances {
 	res := &banexg.Balances{TimeStamp: sum.UpdatedAt, Info: info, Assets: map[string]*banexg.Asset{}}
 	for _, b := range rows {
@@ -35,6 +36,8 @@ func parseBalance(rows []*Balance, sum *AccountSummary, info *banexg.Info) *bane
 	ast.Free = math.Max(float64(sum.FreeCollateral), 0)
 	ast.Used = float64(sum.InitialMarginRequirement)
 	ast.UPol = float64(sum.AccountValue) - float64(sum.TotalCollateral)
+	ast.Total = float64(sum.AccountValue)
+	ast.UsedFromTotal()
 	return res.Init()
 }
 

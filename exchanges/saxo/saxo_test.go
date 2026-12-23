@@ -317,7 +317,7 @@ func TestBalanceAndPositions(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if bal.Total["USD"] != 10000.5 || bal.Free["USD"] != 9000.25 || bal.Used["USD"] != 1000.25 || bal.Assets["USD"].UPol != 12.5 {
+	if bal.Total["USD"] != 10500 || bal.Free["USD"] != 9000.25 || bal.Used["USD"] != 1499.75 || bal.Assets["USD"].UPol != 12.5 {
 		t.Fatalf("balance %+v", bal)
 	}
 	if q := st.last(t, "GET", "/openapi/port/v1/balances").Query; !strings.Contains(q, "AccountKey=AK1%3D%3D") || !strings.Contains(q, "ClientKey=CK1%3D%3D") {
@@ -1021,12 +1021,12 @@ func TestBalanceStream(t *testing.T) {
 		t.Fatal(err)
 	}
 	b := <-out // snapshot
-	if b.Total["USD"] != 10000.5 {
+	if b.Total["USD"] != 10500 {
 		t.Fatalf("snapshot %+v", b)
 	}
 	select {
 	case b = <-out:
-		if b.Total["USD"] != 9500 || b.Free["USD"] != 8500.5 || b.Used["USD"] != 999.5 {
+		if b.Total["USD"] != 10500 || b.Free["USD"] != 8500.5 || b.Used["USD"] != 1999.5 {
 			t.Fatalf("delta %+v", b)
 		}
 	case <-time.After(5 * time.Second):

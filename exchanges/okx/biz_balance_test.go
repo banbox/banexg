@@ -15,7 +15,7 @@ func TestParseBalance(t *testing.T) {
 		UTime:   "1705474164160",
 		TotalEq: "100",
 		Details: []BalanceDetail{
-			{Ccy: "USDT", Eq: "10", CashBal: "10", AvailBal: "8", FrozenBal: "2"},
+			{Ccy: "USDT", Eq: "10", CashBal: "10", AvailBal: "8", FrozenBal: "2", Upl: "-1.5"},
 		},
 	}
 	res := parseBalance(exg, bal, nil)
@@ -26,7 +26,7 @@ func TestParseBalance(t *testing.T) {
 	if ast == nil {
 		t.Fatalf("missing asset")
 	}
-	if ast.Free != 8 || ast.Used != 2 || ast.Total != 10 {
+	if ast.Free != 8 || ast.Used != 2 || ast.Total != 10 || ast.UPol != -1.5 {
 		t.Fatalf("unexpected asset: %+v", ast)
 	}
 }
