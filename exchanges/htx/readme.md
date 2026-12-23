@@ -36,7 +36,7 @@
 - Types: `market`, `limit`, `stop_*`, `take_profit_*`; one trigger per order (`triggerPrice`, `stopLossPrice`, `takeProfitPrice`). Options a market cannot express are errors.
 - Spot: market buys need `cost` or a price. Spot triggers need a limit price (no stop-market) and take GTC or FOK only. Cancels are asynchronous (`canceling`).
 - Linear: amounts are base units. `clientOrderId` must be a positive integer (spot: up to 64 chars). Hedge mode needs `positionSide`. Triggers cannot be post-only; their ids are prefixed `algo:`. A triggered algo order reports `filled`.
-- Inverse: amounts and volumes are **contracts** (BTC 100 USD, others 10 USD each); no trigger orders; `FetchOpenOrders` needs a symbol (one page).
+- Inverse: order, trade and book amounts are **contracts** (BTC 100 USD, others 10 USD each); kline and ticker base volume is in **coin**, quote volume in USD; no trigger orders; `FetchOpenOrders` needs a symbol (one page).
 - `FetchOpenOrders` returns one page (spot 500, linear 100). `FetchOrders` needs a symbol and covers a window (default 48h; spot windows at most 48h). `FetchMyTrades` behaves alike (linear 3 days).
 
 ## Verification
