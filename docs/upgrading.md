@@ -211,7 +211,7 @@
 ### 资金费历史
 
 - 结果按时间升序。`since>0`：从第一条 `>= since` 的记录开始；`limit<=0` 取到 `until`（缺省当前）的全部记录，`limit>0` 取最早的 `limit` 条。`since<=0`：最新的 `limit` 条。
-- Paradex 带 `since` 时每个 8 小时结算周期取一条。
+- Paradex 带 `since` 时每个 8 小时结算周期取一条（来自 v2 市场概况历史，单次请求最多 5000 个周期）。
 
 ### 历史数据的保留期
 
@@ -224,5 +224,27 @@ Bitget 的 `6h` 及以上、HTX 的 `1d` 及以上周期使用 UTC 00:00 起点�
 ### 下单与推送
 
 - Binance/Aster 期权订单走 eapi；期权不支持的参数返回 `CodeNotSupport`。
-- Bybit 合约的 reduce-only 订单带单个 `stopLossPrice`/`takeProfitPrice` 时成为条件单本身，两者同时给出仍拒绝。
+- Bybit 合约的平仓单（`reduceOnly`，或双向持仓下卖 `long`/买 `short`）带单个 `stopLossPrice`/`takeProfitPrice` 时成为条件单本身，两者同时给出拒绝；非平仓单上的价格仍是附带的止盈止损。现货不支持 `reduceOnly`。
+- Bybit 期权不支持条件单（stop/take_profit 类型与 `triggerPrice` 返回 `CodeNotSupport`）。
+- Bybit 单向持仓账户收到带 `positionSide` 的平仓单时，以 `positionIdx=0` 加 `reduceOnly` 重发。
+- Binance 期权只接受 `limit` 订单。
 - Bybit 期权没有 K 线推送（`CodeNotSupport`）；成交推送只含已订阅的合约。
+
+## 10. 时间同步、账户凭证与币种精度
+
+### 币种精度（破坏性）
+
+- `Currency.Precision` 一律为小数位数（`PrecMode=DecimalPlace`）：固定 8 位，场所币种列表给出更细精度时用之，上限 18；不再从市场精度推断，因此与市场加载顺序无关。
+- 由 `Currency.Precision` 派生并已持久化的值（如 banbot 的 `money_scale`）可能与旧版本不同，需要按新值重建。
+
+### 服务器时间
+
+- 私有请求、签名、nonce 与过期时间使用 `VenueMilliSeconds()`（本地时间加测得的偏移）；`MilliSeconds()` 仍是本地时间。偏移每 10 分钟及被拒时重测，`ClockOffset()` 可读，`Options["TimeSync"]=false` 关闭。
+- 实现 `ServerClockFetcher` 的场所：Binance、Aster、OKX、Bybit、KuCoin、HTX、MEXC、Deribit、GRVT、Backpack、Coinbase、Kraken、Gate、Bitget、BingX、Lighter、Paradex、edgeX、dYdX、Hyperliquid（未成文接口）。
+- 时间类拒绝返回新错误码 `errs.CodeClockSkew`（只读请求自动重签一次，交易请求不重发）。Crypto.com、Pacifica、Extended 没有时间接口，只返回该错误。
+- SDK 用本地时间打戳的订单簿置 `LocalStamp=true`。
+
+### 账户凭证
+
+- Hyperliquid `VaultAddress`、Pacifica `ApiConfigKey`、edgeX 钱包按账户条目读取（其次顶层选项）；`AccountOpt(accID, key)` 为通用读取方式。
+- `ParamDoc` 新增 `Required`（私有接口必填）与 `Markets`（限定市场类型），界面应据此提示必填项。
