@@ -1080,6 +1080,9 @@ func (e *Binance) handleOrderUpdate(client *banexg.WsClient, msg map[string]stri
 	}
 	if trade.Fee != nil {
 		trade.Fee.Currency = e.SafeCurrencyCode(trade.Fee.Currency)
+		if c := trade.Fee.Currency; c != market.Base && c != market.Quote && c != market.Settle {
+			trade.Fee.QuoteCost = 0 // e.g. the BNB discount: the push has no price to value it
+		}
 	}
 
 	banexg.WriteOutChan(e.Exchange, client.Prefix("mytrades"), &trade, false)

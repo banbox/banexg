@@ -2,6 +2,7 @@ package banexg
 
 import (
 	"fmt"
+	"github.com/shopspring/decimal"
 	"slices"
 	"sort"
 	"strings"
@@ -112,13 +113,6 @@ func MergeMyTrades(trades []*MyTrade) (*Order, *errs.Error) {
 		Fee:                 &Fee{},
 	}
 	od.Trades = append(od.Trades, &first.Trade)
-	if first.Fee != nil {
-		od.Fee.Cost = first.Fee.Cost
-		od.Fee.QuoteCost = first.Fee.QuoteCost
-		od.Fee.Currency = first.Fee.Currency
-		od.Fee.IsMaker = first.Fee.IsMaker
-		od.Fee.Rate = first.Fee.Rate
-	}
 	var statusDone bool
 	for _, trade := range trades[1:] {
 		if trade.Amount == 0 {
@@ -138,24 +132,67 @@ func MergeMyTrades(trades []*MyTrade) (*Order, *errs.Error) {
 		od.Price = trade.Average
 		od.ReduceOnly = od.ReduceOnly && trade.ReduceOnly
 		od.Trades = append(od.Trades, &trade.Trade)
-		if trade.Fee != nil {
-			od.Fee.Cost += trade.Fee.Cost
-			od.Fee.QuoteCost += trade.Fee.QuoteCost
-			od.Fee.Currency = trade.Fee.Currency
-			od.Fee.IsMaker = trade.Fee.IsMaker
-			od.Fee.Rate = trade.Fee.Rate
-		}
 		if !statusDone {
 			od.Status = trade.State
 			statusDone = IsOrderDone(trade.State)
 		}
 	}
 
+	fees := make([]*Fee, len(od.Trades))
+	for i, trade := range od.Trades {
+		fees[i] = trade.Fee
+	}
+	if fee := SumFees(fees); fee != nil {
+		od.Fee = fee
+	}
 	if od.Average == 0 && od.Filled > 0 {
 		od.Average = od.Cost / od.Filled
 		od.Price = od.Average
 	}
 	return od, nil
+}
+
+// SumFees adds the fees of the executions of one order. A Fee holds one currency, so amounts of different
+// currencies are never added: a mixed sum has an empty Currency and a zero Cost, and the caller reads the trades'
+// own fees. QuoteCost is the total quote value, 0 when a charged execution has none. nil when there is no fee.
+func SumFees(fees []*Fee) *Fee {
+	var res *Fee
+	var cost, quote decimal.Decimal
+	currency, mixed, quoteKnown := "", false, true
+	for _, fee := range fees {
+		if fee == nil {
+			continue
+		}
+		if res == nil {
+			res = &Fee{Currency: fee.Currency}
+		}
+		res.IsMaker, res.Rate = fee.IsMaker, fee.Rate
+		if fee.Cost == 0 {
+			continue
+		}
+		if currency == "" {
+			currency = fee.Currency
+		}
+		mixed = mixed || fee.Currency != currency
+		quoteKnown = quoteKnown && fee.QuoteCost != 0
+		cost = cost.Add(decimal.NewFromFloat(fee.Cost))
+		quote = quote.Add(decimal.NewFromFloat(fee.QuoteCost))
+	}
+	if res == nil {
+		return nil
+	}
+	if currency != "" {
+		res.Currency = currency
+	}
+	if mixed {
+		res.Currency = ""
+	} else {
+		res.Cost = cost.InexactFloat64()
+	}
+	if quoteKnown {
+		res.QuoteCost = quote.InexactFloat64()
+	}
+	return res
 }
 
 func IsOrderDone(status string) bool {

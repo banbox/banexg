@@ -47,6 +47,13 @@ binance 私有推送的余额也满足同一恒等式（原来合约只把钱包
 
 需要维持保证金的调用方读 `Position.MaintMargin` 或 `Info`。账户的现金部分（不含浮盈亏）是 `Total - UPol`，不要在 `Free + Used` 上再加 `UPol`。
 
+### 手续费币种
+
+`Fee` 只有一个币种，不同币种的金额不相加。新增 `banexg.SumFees`：同币种求和；混合币种时 `Currency` 为空、`Cost` 为 0，逐笔读 `Order.Trades[i].Fee`；`QuoteCost` 在任一收费成交无法换算时为 0。`MergeMyTrades` 改用它（原来把不同币种相加、记为最后一个币种）。
+
+- binance `FetchOrder` + `ParamCompleteOrder`：手续费币种不是结算币（BNB 抵扣）时原来返回 `CodeInvalidData`，现在按成交的 `commissionAsset` 返回。
+- binance 现货下单返回的 `Fee`：多币种成交不再相加；BNB 等第三种币的 `QuoteCost` 现为 0（原来、以及 ws 成交推送原来，都误填了 BNB 数量）。
+
 ### 合约订单手续费
 
 - deribit：订单对象没有手续费字段（buy/sell 结果里的即时成交除外）。`FetchOrder` 现支持 `ParamCompleteOrder`，读 `get_user_trades_by_order`（24 小时前的读历史记录）填 `Order.Fee` 与 `Trades`。未用真实账户验证。

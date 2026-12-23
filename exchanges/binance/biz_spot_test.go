@@ -154,3 +154,21 @@ func TestSpotEditOrderCancelReplace(t *testing.T) {
 		t.Fatalf("stop order edit: %v calls=%d", err, len(*calls))
 	}
 }
+
+func TestSpotFillsFeeByAsset(t *testing.T) {
+	fill := func(commission, asset string) *SpotFill {
+		return &SpotFill{Price: "10", Qty: "1", Commission: commission, CommissionAsset: asset}
+	}
+	_, _, fee := calcFills([]*SpotFill{fill("0.01", "BNB"), fill("0.02", "BNB")}, "DOGE/USDT")
+	if fee.Currency != "BNB" || fee.Cost != 0.03 || fee.QuoteCost != 0 {
+		t.Fatalf("bnb: %+v", fee)
+	}
+	_, _, fee = calcFills([]*SpotFill{fill("0.001", "DOGE"), fill("0.002", "DOGE")}, "DOGE/USDT")
+	if fee.Currency != "DOGE" || fee.Cost != 0.003 || fee.QuoteCost != 0.03 {
+		t.Fatalf("base: %+v", fee)
+	}
+	_, _, fee = calcFills([]*SpotFill{fill("0.01", "BNB"), fill("0.001", "DOGE")}, "DOGE/USDT")
+	if fee.Currency != "" || fee.Cost != 0 {
+		t.Fatalf("mixed: %+v", fee)
+	}
+}

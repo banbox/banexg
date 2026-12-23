@@ -126,7 +126,8 @@ func (e *Binance) completeContractOrder(ctx context.Context, market *banexg.Mark
 	if account, ok := orderArgs[banexg.ParamAccount]; ok {
 		args[banexg.ParamAccount] = account
 	}
-	quantity, quote, fee, quoteFee := decimal.Zero, decimal.Zero, decimal.Zero, decimal.Zero
+	quantity, quote := decimal.Zero, decimal.Zero
+	var fees []*banexg.Fee
 	var cursor int64 = -1
 	seen := make(map[int64]bool)
 	order.Trades = nil
@@ -164,22 +165,25 @@ func (e *Binance) completeContractOrder(ctx context.Context, market *banexg.Mark
 			} else {
 				quoteQty, cErr = decimal.NewFromString(trade.QuoteQty)
 			}
-			if qErr != nil || cErr != nil || fErr != nil || pErr != nil || !qty.IsPositive() || !price.IsPositive() || quoteQty.IsNegative() || trade.Time <= 0 || trade.Time > order.LastUpdateTimestamp || trade.Symbol != market.ID || strconv.FormatInt(trade.OrderID, 10) != order.ID || trade.CommissionAsset != market.Settle || trade.ID < 0 || trade.ID <= cursor || seen[trade.ID] {
+			if qErr != nil || cErr != nil || fErr != nil || pErr != nil || !qty.IsPositive() || !price.IsPositive() || quoteQty.IsNegative() || trade.Time <= 0 || trade.Time > order.LastUpdateTimestamp || trade.Symbol != market.ID || strconv.FormatInt(trade.OrderID, 10) != order.ID || trade.CommissionAsset == "" || trade.ID < 0 || trade.ID <= cursor || seen[trade.ID] {
 				return nil, errs.NewMsg(errs.CodeInvalidData, "incomplete or invalid execution history for order %s", order.ID)
 			}
 			seen[trade.ID] = true
 			lastID = max(lastID, trade.ID)
 			quantity = quantity.Add(qty)
 			quote = quote.Add(quoteQty)
-			fee = fee.Add(commission)
-			// a COIN-M commission is in coin, its quote value follows the fill price
-			quoteCommission := commission
-			if market.Inverse {
-				quoteCommission = commission.Mul(price)
+			// the commission may be charged in another asset than the settlement one (BNB discount)
+			fee := &banexg.Fee{IsMaker: trade.Maker, Currency: e.SafeCurrencyCode(trade.CommissionAsset), Cost: commission.InexactFloat64()}
+			switch {
+			case fee.Currency != market.Settle: // no price to value it in quote
+			case market.Inverse: // a COIN-M commission is in coin, its quote value follows the fill price
+				fee.QuoteCost = commission.Mul(price).InexactFloat64()
+			default:
+				fee.QuoteCost = fee.Cost
 			}
-			quoteFee = quoteFee.Add(quoteCommission)
+			fees = append(fees, fee)
 			order.LastTradeTimestamp = max(order.LastTradeTimestamp, trade.Time)
-			order.Trades = append(order.Trades, &banexg.Trade{ID: strconv.FormatInt(trade.ID, 10), Order: order.ID, Symbol: market.Symbol, Amount: qty.InexactFloat64(), Price: price.InexactFloat64(), Cost: quoteQty.InexactFloat64(), Timestamp: trade.Time, Side: strings.ToLower(trade.Side), Maker: trade.Maker, Fee: &banexg.Fee{Currency: market.Settle, Cost: commission.InexactFloat64(), QuoteCost: quoteCommission.InexactFloat64()}})
+			order.Trades = append(order.Trades, &banexg.Trade{ID: strconv.FormatInt(trade.ID, 10), Order: order.ID, Symbol: market.Symbol, Amount: qty.InexactFloat64(), Price: price.InexactFloat64(), Cost: quoteQty.InexactFloat64(), Timestamp: trade.Time, Side: strings.ToLower(trade.Side), Maker: trade.Maker, Fee: fee})
 		}
 		if quantity.GreaterThan(filled) || !market.Inverse && quote.GreaterThan(cost) {
 			return nil, errs.NewMsg(errs.CodeInvalidData, "execution history exceeds order snapshot: %s", order.ID)
@@ -196,8 +200,8 @@ func (e *Binance) completeContractOrder(ctx context.Context, market *banexg.Mark
 	if !quantity.Equal(filled) || !market.Inverse && !quote.Equal(cost) {
 		return nil, errs.NewMsg(errs.CodeInvalidData, "incomplete execution history for order %s", order.ID)
 	}
-	order.Fee.Cost = fee.InexactFloat64()
-	order.Fee.QuoteCost = quoteFee.InexactFloat64()
+	order.Fee = banexg.SumFees(fees)
+	order.Fee.IsMaker = false // per trade
 	if !market.Inverse {
 		order.Average = cost.Div(filled).InexactFloat64()
 	}
@@ -722,27 +726,14 @@ func (o *SpotOrder) ToStdOrder(mapSymbol func(string) string, info *banexg.Info)
 	result.Timestamp = timeStamp
 	result.Datetime = utils.ISO8601(timeStamp)
 	// calc fee and average from trades
-	average, filled, feeAmt, feeAsset := calcFills(o.Fills)
+	average, filled, fee := calcFills(o.Fills, result.Symbol)
 	if filled > 0 {
 		result.Average = average
 		if result.Price == 0 {
 			result.Price = average
 		}
 		result.Filled = filled
-		if result.Fee == nil {
-			result.Fee = &banexg.Fee{
-				Currency: feeAsset,
-				Cost:     feeAmt,
-			}
-		} else {
-			result.Fee.Cost = feeAmt
-			result.Fee.Currency = feeAsset
-		}
-		if strings.HasPrefix(result.Symbol, feeAsset) {
-			result.Fee.QuoteCost = feeAmt * average
-		} else {
-			result.Fee.QuoteCost = feeAmt
-		}
+		result.Fee = fee
 	}
 	return result
 }
@@ -869,24 +860,32 @@ func (e *Binance) parseInverseOrders(mapSymbol func(string) string, rsp *banexg.
 	return ods, err
 }
 
-func calcFills(fills []*SpotFill) (float64, float64, float64, string) {
+// calcFills returns the average price, quantity and fee of the fills of a spot order; symbol is BASE/QUOTE.
+func calcFills(fills []*SpotFill, symbol string) (float64, float64, *banexg.Fee) {
 	if len(fills) == 0 {
-		return 0, 0, 0, ""
+		return 0, 0, nil
 	}
-	var totCost, totAmt, totFee = float64(0), float64(0), float64(0)
-	var feeCurr string
+	base, quoteCode, _ := strings.Cut(symbol, "/")
+	var totCost, totAmt = float64(0), float64(0)
+	fees := make([]*banexg.Fee, 0, len(fills))
 	for _, f := range fills {
 		price, _ := strconv.ParseFloat(f.Price, 64)
 		qty, _ := strconv.ParseFloat(f.Qty, 64)
 		feeCost, _ := strconv.ParseFloat(f.Commission, 64)
-		feeCurr = f.CommissionAsset
+		fee := &banexg.Fee{Currency: f.CommissionAsset, Cost: feeCost}
+		switch f.CommissionAsset {
+		case base:
+			fee.QuoteCost = feeCost * price
+		case quoteCode:
+			fee.QuoteCost = feeCost
+		}
+		fees = append(fees, fee)
 		totAmt += qty
-		totFee += feeCost
 		totCost += qty * price
 	}
 	average := float64(0)
 	if totAmt > 0 {
 		average = totCost / totAmt
 	}
-	return average, totAmt, totFee, feeCurr
+	return average, totAmt, banexg.SumFees(fees)
 }
