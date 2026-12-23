@@ -775,6 +775,15 @@ func GetWsOutChan[T any](e *Exchange, chanKey string, create func(int) T, args m
 	return res
 }
 
+// HasWsOutChan reports whether a caller holds the output channel of chanKey (handlers may skip the work
+// of building a push nobody reads).
+func (e *Exchange) HasWsOutChan(chanKey string) bool {
+	e.lockOutChan.Lock()
+	defer e.lockOutChan.Unlock()
+	_, ok := e.WsOutChans[chanKey]
+	return ok
+}
+
 func WriteOutChan[T any](e *Exchange, chanKey string, msg T, popIfNeed bool) bool {
 	// Keep lock held during send so DelWsChanRefs can't close the channel concurrently.
 	// Otherwise, we can panic with "send on closed channel" under unsubscribe races.

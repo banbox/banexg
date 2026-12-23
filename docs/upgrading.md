@@ -43,6 +43,8 @@
 | bybit | `Free` 在浮亏时按权益扣减；`Used` 为 `Total - Free`（含未计入 `Free` 的浮盈） |
 | bitget、gate、kucoin、mexc 合约 | `Used` 改为 `Total - Free`（bitget 原来缺持仓保证金） |
 
+binance 私有推送的余额也满足同一恒等式（原来合约只把钱包余额写进 `Free`、现货只改 `Free`，`Total/Used` 与 `Balances.Free/Used/Total` 三个 map 停在旧值）：合约账户更新只带钱包余额，现在收到后读一次 REST 快照再推送（进行中的读取合并后续事件；读取失败时推送按钱包变化推算的估计值；回放模式只推估计值）。场所不推送挂单占用的变化。每次推送是新对象，不再改写已推出的对象。
+
 需要维持保证金的调用方读 `Position.MaintMargin` 或 `Info`。账户的现金部分（不含浮盈亏）是 `Total - UPol`，不要在 `Free + Used` 上再加 `UPol`。
 
 ### 合约订单手续费

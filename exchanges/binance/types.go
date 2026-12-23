@@ -21,6 +21,8 @@ type Binance struct {
 	banexg.LeverageTiers                   // by symbol; "*" is the offline fallback
 	algoOrderIDs         map[string]string // ws client + actual order ID: algo ID
 	algoOrderLock        sync.Mutex
+	balanceSyncs         map[string]*balanceSync // by balance chanKey
+	balanceSyncLock      sync.Mutex
 }
 
 /*
