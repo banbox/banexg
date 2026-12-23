@@ -77,6 +77,8 @@ func New(options map[string]interface{}) (*Extended, *errs.Error) {
 	exg.FetchMarkets = makeFetchMarkets(exg)
 	exg.OnWsMsg = makeHandleWsMsg(exg)
 	exg.WsDial = exg.wsDial()
+	// InvalidOrderExpiration: the order expiry is computed from the host clock. https://api.docs.extended.exchange/
+	exg.ClockRejects = []string{`"code":1135`}
 	exg.Self = exg
 	err := exg.Init()
 	return exg, err
