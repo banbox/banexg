@@ -222,9 +222,9 @@ func makeFetchCurr(e *Binance) banexg.FuncFetchCurr {
 					}
 				}
 				precisionTick := utils.PrecisionFromString(net.WithdrawIntegerMultiple)
-				if precisionTick != 0 {
+				if precisionTick > curr.Precision { // PrecisionFromString gives the number of decimals
 					curr.Precision = precisionTick
-					curr.PrecMode = banexg.PrecModeTickSize
+					curr.PrecMode = banexg.PrecModeDecimalPlace
 				}
 				curr.Networks[i] = &banexg.ChainNetwork{
 					ID:        net.Network,

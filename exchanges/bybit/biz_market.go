@@ -199,10 +199,10 @@ func makeFetchCurr(e *Bybit) banexg.FuncFetchCurr {
 						curr.Fee = withDrawFee
 					}
 				}
-				precisionTick := utils.PrecisionFromString(ch.MinAccuracy)
-				if precisionTick != 0 && (curr.Precision == 0 || curr.Precision > precisionTick) {
-					curr.Precision = precisionTick
-					curr.PrecMode = banexg.PrecModeTickSize
+				// minAccuracy is the number of decimals a withdraw or deposit keeps ("8")
+				decimals, _ := strconv.Atoi(ch.MinAccuracy)
+				if float64(decimals) > curr.Precision {
+					curr.Precision, curr.PrecMode = float64(decimals), banexg.PrecModeDecimalPlace
 				}
 				minWithDraw, err1 := strconv.ParseFloat(ch.WithdrawMin, 64)
 				minDeposit, err2 := strconv.ParseFloat(ch.DepositMin, 64)
@@ -220,7 +220,7 @@ func makeFetchCurr(e *Bybit) banexg.FuncFetchCurr {
 					Deposit:   depositAllow,
 					Withdraw:  withdrawAllow,
 					Fee:       withDrawFee,
-					Precision: precisionTick,
+					Precision: float64(decimals),
 					Limits: banexg.CodeLimits{
 						Withdraw: banexg.LimitRange{
 							Min: minWithDraw,
