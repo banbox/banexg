@@ -5,6 +5,7 @@
 ## 功能
 
 - 行情：K 线（含 1s）、ticker、最新价、订单簿、资金费率与历史、衍生品指标（持仓量历史仅 linear/inverse 永续）、Binance Vision 历史归档、期权希腊值；ws 订单簿/K 线/成交/标记价。
+- Vision 归档下载（`vision.go`）：全局最多 4 个文件并发；每个文件最多尝试 6 次，在 data.binance.vision 与其 S3 源站间交替，指数退避；单次总超时 10 分钟，连续 30 秒无数据即中止并重试；404 视为归档缺失。
 - 账户与交易：余额、持仓、下单/改单/撤单/查单、资金流水、杠杆与分层、保证金模式、账户权限查询；ws 成交/余额/持仓/账户配置。
 - 限制：`FetchMyTrades` 仅现货；`EditOrder` 支持现货（cancelReplace，仅 LIMIT/LIMIT_MAKER，新单 ID 不同）与 linear/inverse，不支持 margin/option；期权只支持 limit 单；币本位算法单只能用 `FetchOpenOrders`（`algoOrder`）查，不能单查或查历史；无 OCO。
 
