@@ -8,7 +8,9 @@ import (
 
 	"github.com/banbox/banexg"
 	"github.com/banbox/banexg/errs"
+	"github.com/banbox/banexg/log"
 	"github.com/banbox/banexg/utils"
+	"go.uber.org/zap"
 )
 
 func isBnbOrderType(market *banexg.Market, odType string) bool {
@@ -425,13 +427,44 @@ func (e *Binance) CreateOrder(symbol, odType, side string, amount float64, price
 		return market.Symbol
 	}
 	if method == MethodFapiPrivatePostOrder {
-		return parseOrder[*FutureOrder](mapSymbol, rsp)
+		od, err := parseOrder[*FutureOrder](mapSymbol, rsp)
+		return e.withFillPrice(market, od, params), err
 	} else if method == MethodDapiPrivatePostOrder {
-		return e.parseInverseOrder(mapSymbol, rsp)
+		od, err := e.parseInverseOrder(mapSymbol, rsp)
+		return e.withFillPrice(market, od, params), err
 	} else if method == MethodEapiPrivatePostOrder {
 		return e.parseOptionOrder(mapSymbol, rsp)
 	} else {
 		// spot margin sor
 		return parseOrder[*SpotOrder](mapSymbol, rsp)
 	}
+}
+
+// withFillPrice returns a filled contract order with its average price and cost. The venue's new/modify/cancel
+// responses may carry executedQty but neither avgPrice nor cumQuote, even with newOrderRespType=RESULT, so the order
+// is queried once. The order already stands: a failed or older query leaves the response as it is (Average and Cost
+// 0), and the caller can FetchOrder it again.
+func (e *Binance) withFillPrice(market *banexg.Market, od *banexg.Order, params map[string]interface{}) *banexg.Order {
+	if od == nil || od.Filled <= 0 || od.Average > 0 || od.ID == "" {
+		return od
+	}
+	query := map[string]interface{}{}
+	for _, key := range []string{banexg.ParamAccount, banexg.ParamContext} {
+		if val, ok := params[key]; ok {
+			query[key] = val
+		}
+	}
+	got, err := e.FetchOrder(market.Symbol, od.ID, query)
+	if err != nil {
+		log.Warn("query fill price of order fail", zap.String("symbol", market.Symbol), zap.String("id", od.ID), zap.String("err", err.Short()))
+		return od
+	}
+	if got.Average <= 0 || got.Filled < od.Filled {
+		return od
+	}
+	if got.Filled > od.Filled {
+		return got // later executions: the query is the newer state
+	}
+	od.Average, od.Cost = got.Average, got.Cost
+	return od
 }

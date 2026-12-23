@@ -28,6 +28,10 @@
 
 其余此前未核对的场所（okx、bitget、bingx、hyperliquid、kraken、aster、backpack、lighter、dydx、paradex、grvt、edgex）成交量与逐笔一致。
 
+### Binance 合约下单返回值
+
+- U 本位下单响应即使带 `newOrderRespType=RESULT`，已成交订单也只有 `executedQty`，没有 `avgPrice`/`cumQuote`，此前 `CreateOrder` 返回的市价单 `Average`、`Cost` 为 0。现在合约（U 本位、币本位）的 `CreateOrder`/`EditOrder`/`CancelOrder` 返回值有成交量而缺均价时，多一次订单查询补齐；查询失败不影响下单结果，此时两项仍为 0，可再 `FetchOrder`。手续费仍需 `FetchOrder` + `ParamCompleteOrder`。
+
 ### 合约订单手续费
 
 - deribit：订单对象没有手续费字段（buy/sell 结果里的即时成交除外）。`FetchOrder` 现支持 `ParamCompleteOrder`，读 `get_user_trades_by_order`（24 小时前的读历史记录）填 `Order.Fee` 与 `Trades`。未用真实账户验证。

@@ -514,9 +514,11 @@ func (e *Binance) EditOrder(symbol, orderId, side string, amount, price float64,
 		return market.Symbol
 	}
 	if method == MethodFapiPrivatePutOrder {
-		return parseOrder[*FutureOrder](mapSymbol, rsp)
+		od, err := parseOrder[*FutureOrder](mapSymbol, rsp)
+		return e.withFillPrice(market, od, params), err
 	} else if method == MethodDapiPrivatePutOrder {
-		return e.parseInverseOrder(mapSymbol, rsp)
+		od, err := e.parseInverseOrder(mapSymbol, rsp)
+		return e.withFillPrice(market, od, params), err
 	} else {
 		return nil, errs.NewMsg(errs.CodeRunTime, "invalid method for EditOrder: %s", method)
 	}
@@ -577,9 +579,11 @@ func (e *Binance) CancelOrder(id string, symbol string, params map[string]interf
 		return market.Symbol
 	}
 	if method == MethodFapiPrivateDeleteOrder {
-		return parseOrder[*FutureOrder](mapSymbol, rsp)
+		od, err := parseOrder[*FutureOrder](mapSymbol, rsp)
+		return e.withFillPrice(market, od, params), err
 	} else if method == MethodDapiPrivateDeleteOrder {
-		return e.parseInverseOrder(mapSymbol, rsp)
+		od, err := e.parseInverseOrder(mapSymbol, rsp)
+		return e.withFillPrice(market, od, params), err
 	} else if method == MethodEapiPrivateDeleteOrder {
 		return e.parseOptionOrder(mapSymbol, rsp)
 	} else {
