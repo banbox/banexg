@@ -1,7 +1,10 @@
 package bex
 
 import (
+	"io"
+	"net/http"
 	"strconv"
+	"strings"
 	"testing"
 	"time"
 
@@ -72,5 +75,52 @@ func TestDeribitBulkFundingRates(t *testing.T) {
 	}
 	if len(*sent) != 1 || (*sent)[0].Query().Get("currency") != "USDT" {
 		t.Errorf("requests: %v", *sent)
+	}
+}
+
+func TestOrderBookIsCutToTheLimit(t *testing.T) {
+	for name, body := range map[string]string{
+		"kucoin":  `{"code":"200000","data":{"sequence":1,"ts":1700000000000000000,"bids":[[5,1],[4,1],[3,1]],"asks":[[6,1],[7,1],[8,1]]}}`,
+		"deribit": `{"jsonrpc":"2.0","result":{"timestamp":1700000000000,"change_id":1,"bids":[[5,1],[4,1],[3,1]],"asks":[[6,1],[7,1],[8,1]]}}`,
+	} {
+		f, _ := wireVenue(t, name, "linear", body)
+		v := f.(interface {
+			FetchOrderBook(string, int, map[string]interface{}) (*banexg.OrderBook, *errs.Error)
+		})
+		book, err := v.FetchOrderBook("BTC/USDT:USDT", 2, nil)
+		if err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		if len(book.Bids.Price) != 2 || len(book.Asks.Price) != 2 || book.Bids.Price[0] != 5 {
+			t.Errorf("%s: %v %v", name, book.Bids.Price, book.Asks.Price)
+		}
+	}
+}
+
+// Crypto.com funding is read per instrument: a failure returns what was read together with the error.
+func TestCryptocomBulkFundingKeepsPartialResults(t *testing.T) {
+	f, _ := wireVenue(t, "cryptocom", "linear", "")
+	v := f.(interface {
+		GetExg() *banexg.Exchange
+		FetchFundingRates([]string, map[string]interface{}) ([]*banexg.FundingRateCur, *errs.Error)
+	})
+	exg := v.GetExg()
+	symbols := []string{"BTC/USDT:USDT", "ETH/USDT:USDT"}
+	eth := *exg.Markets[symbols[0]]
+	eth.ID, eth.Symbol = "ETH-USDT", symbols[1]
+	exg.Markets[symbols[1]] = &eth
+	for _, s := range symbols {
+		exg.Markets[s].Active = true
+	}
+	exg.HttpClient = &http.Client{Transport: wireFunc(func(r *http.Request) (*http.Response, error) {
+		status, body := 200, `{"code":0,"result":{"data":[{"v":"0.0001","t":1700000000000}]}}`
+		if r.URL.Query().Get("instrument_name") == "ETH-USDT" {
+			status, body = 400, `{"code":40004,"message":"Missing or invalid argument"}`
+		}
+		return &http.Response{StatusCode: status, Header: http.Header{}, Body: io.NopCloser(strings.NewReader(body)), Request: r}, nil
+	})}
+	rows, err := v.FetchFundingRates(symbols, map[string]interface{}{banexg.ParamMarket: banexg.MarketLinear})
+	if err == nil || len(rows) != 1 || rows[0].Symbol != symbols[0] {
+		t.Errorf("rows=%v err=%v", rows, err)
 	}
 }
