@@ -932,6 +932,7 @@ func (e *Bybit) CreateOrder(symbol, odType, side string, amount, price float64, 
 		return nil, err
 	}
 	args["side"] = bySide
+	side = strings.ToLower(bySide) // the trigger directions below compare it
 	if market.Option {
 		orderLinkId := utils.GetMapVal(args, "orderLinkId", "")
 		if strings.TrimSpace(orderLinkId) == "" {
@@ -946,6 +947,9 @@ func (e *Bybit) CreateOrder(symbol, odType, side string, amount, price float64, 
 		}
 		autoPositionIdx = !explicitPositionIdx && args["positionIdx"] != 0
 	}
+	// selling the long or buying the short side of a hedged position reduces it, with or without reduceOnly
+	closing := reduceOnly || o.PositionSide == banexg.PosSideLong && side == banexg.OdSideSell ||
+		o.PositionSide == banexg.PosSideShort && side == banexg.OdSideBuy
 	orderType := bybitOrderTypeFrom(odType, price)
 	args["orderType"] = orderType
 	if orderType == "Limit" && price <= 0 {
@@ -967,6 +971,11 @@ func (e *Bybit) CreateOrder(symbol, odType, side string, amount, price float64, 
 	triggerPrice, attachedStopLoss, attachedTakeProfit := o.TriggerPrice, o.StopLossPrice, o.TakeProfitPrice
 	isStopOdType := isBybitStopOrderType(odType)
 
+	// Bybit documents triggerPrice for spot, linear and inverse only; an option order carrying it could execute at once
+	if market.Option && (isStopOdType || triggerPrice > 0) {
+		return nil, errs.NewMsg(errs.CodeNotSupport, "bybit options have no conditional orders")
+	}
+
 	// Bybit creates conditional orders via triggerPrice (see Bybit V5 create-order docs).
 	// In banexg, stop/tp order types represent conditional orders; for those, do NOT send attached TP/SL fields.
 	if isStopOdType {
@@ -974,8 +983,8 @@ func (e *Bybit) CreateOrder(symbol, odType, side string, amount, price float64, 
 			return nil, err
 		}
 		attachedStopLoss, attachedTakeProfit = 0, 0
-	} else if reduceOnly && triggerPrice == 0 && market.Contract && (attachedStopLoss > 0) != (attachedTakeProfit > 0) {
-		// A reduce-only order cannot carry TP/SL (they attach to an opening order): as on other venues, a single
+	} else if closing && triggerPrice == 0 && market.Contract && !market.Option && (attachedStopLoss > 0) != (attachedTakeProfit > 0) {
+		// A reducing order cannot carry TP/SL (they attach to an opening order): as on other venues, a single
 		// stopLossPrice/takeProfitPrice on it makes the order itself conditional.
 		// https://bybit-exchange.github.io/docs/v5/order/create-order (triggerPrice, triggerDirection, reduceOnly)
 		if attachedTakeProfit > 0 {
@@ -1027,7 +1036,7 @@ func (e *Bybit) CreateOrder(symbol, odType, side string, amount, price float64, 
 		popAndSetBybitFloatArgs(args, true, "orderIv")
 	}
 	popAndSetBybitFloatArgs(args, false, "slippageTolerance")
-	if reduceOnly && hasAnyBybitArgs(args, bybitTpslKeys...) {
+	if closing && hasAnyBybitArgs(args, bybitTpslKeys...) {
 		return nil, errs.NewMsg(errs.CodeParamInvalid, "reduceOnly cannot be used with takeProfit/stopLoss")
 	}
 	if market.Spot && (isBybitStopOrderType(odType) || triggerPrice > 0) {
@@ -1085,8 +1094,12 @@ func (e *Bybit) CreateOrder(symbol, odType, side string, amount, price float64, 
 	}
 	tryNum := e.GetRetryNum("CreateOrder", 0)
 	res := requestRetry[OrderResult](e, MethodPrivatePostV5OrderCreate, args, tryNum)
-	if bybitPositionModeMismatch(res.Error) && autoPositionIdx {
+	// a reduceOnly order naming the side it would open must not be re-sent without that side: it would reduce the other
+	if bybitPositionModeMismatch(res.Error) && autoPositionIdx && banexg.CheckReduceSide(side, o) == nil {
 		args["positionIdx"] = 0
+		if closing {
+			args["reduceOnly"] = true // one-way mode: without it the order could open the opposite position
+		}
 		res = requestRetry[OrderResult](e, MethodPrivatePostV5OrderCreate, args, tryNum)
 	}
 	if res.Error != nil {
