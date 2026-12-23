@@ -5,7 +5,6 @@ import (
 	"math"
 	"slices"
 	"strings"
-	"sync"
 
 	"github.com/banbox/banexg"
 	"github.com/banbox/banexg/errs"
@@ -378,59 +377,32 @@ func (e *Paradex) FetchFundingRateHistory(symbol string, since int64, limit int,
 
 // fundingPeriods is the funding history from since. Paradex accrues funding continuously and publishes a sample every
 // few seconds, so one row per funding period is returned: the last sample before each period boundary (UTC multiples
-// of fundingPeriodMs), one request per period.
+// of fundingPeriodMs). The market summary history gives exactly those samples, many periods per request.
+// https://docs.paradex.trade/api/prod/markets-v-2/get-markets-summary-history
 func (e *Paradex) fundingPeriods(m *banexg.Market, since, until int64, limit int) ([]*banexg.FundingRate, *errs.Error) {
 	now := e.MilliSeconds()
 	if until <= 0 || until > now {
 		until = now
 	}
 	var res []*banexg.FundingRate
-	// one request per period: run a batch at a time under the rate limiter, keeping the periods in order
-	for end := (since/fundingPeriodMs + 1) * fundingPeriodMs; end <= until && (limit <= 0 || len(res) < limit); {
-		var ends []int64
-		for ; end <= until && len(ends) < fundingBatch && (limit <= 0 || len(res)+len(ends) < limit); end += fundingPeriodMs {
-			ends = append(ends, end)
+	last := until / fundingPeriodMs * fundingPeriodMs // the end of the newest complete period
+	for start := since / fundingPeriodMs * fundingPeriodMs; start < last && (limit <= 0 || len(res) < limit); {
+		end := min(last, start+summaryMaxPoints*fundingPeriodMs)
+		rows, infos, err := listOf[FundingRow](e, false, MethodSummaryHistory,
+			map[string]interface{}{"symbol": m.ID, "start": start, "end": end, "resolution": fundingResolution})
+		if err != nil {
+			return nil, err
 		}
-		rows := make([]*banexg.FundingRate, len(ends))
-		fails := make([]*errs.Error, len(ends))
-		var wg sync.WaitGroup
-		for i, at := range ends {
-			wg.Add(1)
-			go func() {
-				defer wg.Done()
-				rows[i], fails[i] = e.fundingSample(m, max(since, at-fundingPeriodMs), at-1)
-			}()
-		}
-		wg.Wait()
-		for i, row := range rows {
-			if fails[i] != nil {
-				return nil, fails[i]
-			}
-			if row != nil {
-				res = append(res, row)
+		for i, r := range rows {
+			if r.CreatedAt >= since && r.CreatedAt < end {
+				res = append(res, &banexg.FundingRate{Symbol: m.Symbol, FundingRate: float64(r.FundingRate),
+					Timestamp: r.CreatedAt, Info: infos[i]})
 			}
 		}
+		start = end
+	}
+	if limit > 0 && len(res) > limit {
+		res = res[:limit]
 	}
 	return res, nil
 }
-
-// fundingSample is one funding sample of [start, end], nil when there is none.
-func (e *Paradex) fundingSample(m *banexg.Market, start, end int64) (*banexg.FundingRate, *errs.Error) {
-	text, err := e.request(false, MethodFundingData, map[string]interface{}{"market": m.ID, "page_size": 1,
-		"start_at": start, "end_at": end})
-	if err != nil {
-		return nil, err
-	}
-	var p page
-	if err = utils.UnmarshalTo([]byte(text), &p); err != nil {
-		return nil, err
-	}
-	rows, infos, err := utils.DecodeList[FundingRow](p.Results)
-	if err != nil || len(rows) == 0 {
-		return nil, err
-	}
-	return &banexg.FundingRate{Symbol: m.Symbol, FundingRate: float64(rows[0].FundingRate),
-		Timestamp: rows[0].CreatedAt, Info: infos[0]}, nil
-}
-
-const fundingBatch = 16
