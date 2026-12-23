@@ -97,7 +97,8 @@ func (e *Binance) FetchPriceOHLCVArchive(ctx context.Context, priceType, symbol,
 	if ctx == nil {
 		ctx = context.Background()
 	}
-	normalizedPrice, err := normalizeBinancePriceType(priceType)
+	normalizedPrice, err := banexg.PopPriceType(e.Name, map[string]interface{}{banexg.ParamPriceType: priceType},
+		banexg.PriceTypeMark, banexg.PriceTypeIndex, banexg.PriceTypePremiumIndex)
 	if err != nil {
 		return nil, false, err
 	}

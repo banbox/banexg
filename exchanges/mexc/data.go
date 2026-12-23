@@ -58,6 +58,8 @@ const (
 	MethodFutGetTicker       = "futGetTicker"
 	MethodFutGetDepth        = "futGetDepth"
 	MethodFutGetKline        = "futGetKline"
+	MethodFutGetFairKline    = "futGetFairKline"
+	MethodFutGetIndexKline   = "futGetIndexKline"
 	MethodFutGetFunding      = "futGetFunding"
 	MethodFutGetFundings     = "futGetFundings"
 	MethodFutGetFundingHist  = "futGetFundingHist"

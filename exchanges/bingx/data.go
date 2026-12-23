@@ -25,6 +25,7 @@ const (
 	MethodLinGetContracts = "linGetContracts"
 	MethodLinGetTicker    = "linGetTicker"
 	MethodLinGetKline     = "linGetKline"
+	MethodLinGetMarkKline = "linGetMarkKline"
 	MethodLinGetDepth     = "linGetDepth"
 	MethodLinGetPremium   = "linGetPremiumIndex"
 	MethodLinGetFundHist  = "linGetFundingHistory"

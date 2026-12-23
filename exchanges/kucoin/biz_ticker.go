@@ -196,6 +196,9 @@ func (e *KuCoin) FetchOHLCV(symbol, timeframe string, since int64, limit int, pa
 	if err != nil {
 		return nil, err
 	}
+	if _, err = banexg.PopPriceType(e.Name, args); err != nil {
+		return nil, err
+	}
 	secs, err_ := utils.TFToSecSafe(timeframe)
 	if err_ != nil {
 		return nil, errs.New(errs.CodeInvalidTimeFrame, err_)

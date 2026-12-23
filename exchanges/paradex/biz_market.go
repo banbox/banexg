@@ -212,6 +212,11 @@ func (e *Paradex) FetchOHLCV(symbol, timeframe string, since int64, limit int, p
 	if terr != nil || tfSecs <= 0 {
 		return nil, errs.NewMsg(errs.CodeInvalidTimeFrame, "invalid timeframe: %s", timeframe)
 	}
+	price, err := banexg.PopPriceType(e.Name, args, banexg.PriceTypeMark, banexg.PriceTypeIndex)
+	if err != nil {
+		return nil, err
+	}
+	kind := map[string]string{"": "last", banexg.PriceTypeMark: "mark", banexg.PriceTypeIndex: "underlying"}[price]
 	tfMs := int64(tfSecs) * 1000
 	if limit <= 0 {
 		limit = defKlineLimit
@@ -231,7 +236,7 @@ func (e *Paradex) FetchOHLCV(symbol, timeframe string, since int64, limit int, p
 	// the endpoint caps the number of bars per request, so long ranges are read in windows
 	for from := start; from < end; from += int64(maxKlineBars) * tfMs {
 		to := min(from+int64(maxKlineBars)*tfMs, end)
-		rows, err := e.fetchKlines(m.ID, resolution, from, to-1)
+		rows, err := e.fetchKlines(m.ID, resolution, kind, from, to-1)
 		if err != nil {
 			return nil, err
 		}
@@ -250,12 +255,15 @@ func (e *Paradex) FetchOHLCV(symbol, timeframe string, since int64, limit int, p
 			res = res[len(res)-limit:]
 		}
 	}
+	if price != "" {
+		banexg.ClearVolume(res)
+	}
 	return res, nil
 }
 
-func (e *Paradex) fetchKlines(market, resolution string, start, end int64) ([]*banexg.Kline, *errs.Error) {
+func (e *Paradex) fetchKlines(market, resolution, priceKind string, start, end int64) ([]*banexg.Kline, *errs.Error) {
 	text, err := e.CallApi(MethodKlines, MethodKlines, map[string]interface{}{
-		"symbol": market, "resolution": resolution, "start_at": start, "end_at": end})
+		"symbol": market, "resolution": resolution, "price_kind": priceKind, "start_at": start, "end_at": end})
 	if err != nil {
 		return nil, err
 	}

@@ -185,18 +185,19 @@ func (e *Bitget) FetchOHLCV(symbol, timeframe string, since int64, limit int, pa
 	if market.Spot {
 		recent, history = MethodSpotGetCandles, MethodSpotGetHistoryCandles
 	}
-	switch price := utils.PopMapVal(args, banexg.ParamPriceType, ""); price {
-	case "":
-	case "mark", "index":
-		if !market.Contract {
-			return nil, errs.NewMsg(errs.CodeNotSupport, "spot market does not support %s klines", price)
-		}
+	var served []string
+	if market.Contract {
+		served = []string{banexg.PriceTypeMark, banexg.PriceTypeIndex}
+	}
+	price, err := banexg.PopPriceType(e.Name, args, served...)
+	if err != nil {
+		return nil, err
+	}
+	if price != "" {
 		recent, history = "", MethodMixGetHistoryMarkCandle
 		if price == "index" {
 			history = MethodMixGetHistoryIdxCandle
 		}
-	default:
-		return nil, errs.NewMsg(errs.CodeNotSupport, "bitget does not support %s klines", price)
 	}
 	args["symbol"] = market.ID
 	args["granularity"] = gran

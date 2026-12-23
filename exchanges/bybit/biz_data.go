@@ -16,13 +16,9 @@ func (e *Bybit) FetchOHLCV(symbol, timeframe string, since int64, limit int, par
 	if err != nil {
 		return nil, err
 	}
-	price := utils.PopMapVal(args, banexg.ParamPriceType, "")
-	switch price {
-	case "premium", "premium_index":
-		price = "premiumIndex"
-	case "", "mark", "index", "premiumIndex":
-	default:
-		return nil, errs.NewMsg(errs.CodeParamInvalid, "unsupported price kline type: %s", price)
+	price, err := banexg.PopPriceType(e.Name, args, banexg.PriceTypeMark, banexg.PriceTypeIndex, banexg.PriceTypePremiumIndex)
+	if err != nil {
+		return nil, err
 	}
 	if market.Option && price != "mark" {
 		return nil, errs.NewMsg(errs.CodeNotSupport, "option market only supports mark price kline")

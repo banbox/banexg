@@ -575,21 +575,6 @@ func parseBnbOHLCV(rsp *banexg.HttpRes, volIndex, buyVolIndex, quoteIndex int, q
 	return res, nil
 }
 
-func normalizeBinancePriceType(raw string) (string, *errs.Error) {
-	switch strings.TrimSpace(raw) {
-	case "":
-		return "", nil
-	case "mark":
-		return "mark", nil
-	case "index":
-		return "index", nil
-	case "premiumIndex", "premium", "premium_index":
-		return "premiumIndex", nil
-	default:
-		return "", errs.NewMsg(errs.CodeParamInvalid, "unsupported kline price type: %s", raw)
-	}
-}
-
 func binanceIndexPairID(market *banexg.Market) string {
 	if market == nil {
 		return ""
@@ -664,7 +649,7 @@ fetches historical candlestick data containing the open, high, low, and close pr
 :param int [since]: timestamp in ms of the earliest candle to fetch
 :param int [limit]: the maximum amount of candles to fetch
 :param dict [params]: extra parameters specific to the exchange API endpoint
-:param str [params.price]: "mark", "index", or "premiumIndex" ("premium") for mark/index/premium-index candles
+:param str [params.priceType]: "mark", "index", or "premiumIndex" ("premium") for mark/index/premium-index candles
 :param int [params.until]: timestamp in ms of the latest candle to fetch
 :param boolean [params.paginate]: default False, when True will automatically paginate by calling self endpoint multiple times. See in the docs all the [availble parameters](https://github.com/ccxt/ccxt/wiki/Manual#pagination-params)
 :returns int[][]: A list of candles ordered, open, high, low, close, volume
@@ -674,8 +659,7 @@ func (e *Binance) FetchOHLCV(symbol, timeframe string, since int64, limit int, p
 	if err != nil {
 		return nil, err
 	}
-	rawPriceType := utils.PopMapVal(args, banexg.ParamPriceType, "")
-	priceType, err := normalizeBinancePriceType(rawPriceType)
+	priceType, err := banexg.PopPriceType(e.Name, args, banexg.PriceTypeMark, banexg.PriceTypeIndex, banexg.PriceTypePremiumIndex)
 	if err != nil {
 		return nil, err
 	}

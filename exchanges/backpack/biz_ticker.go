@@ -148,11 +148,16 @@ func (e *Backpack) FetchOHLCV(symbol, timeframe string, since int64, limit int, 
 		return nil, err
 	}
 	req := map[string]interface{}{"symbol": market.ID, "interval": interval, "startTime": start, "endTime": end}
-	if price := utils.PopMapVal(args, banexg.ParamPriceType, ""); price != "" {
-		if market.Spot {
-			return nil, errs.NewMsg(errs.CodeNotSupport, "backpack mark/index klines are for perpetual markets only")
-		}
-		req["priceType"] = strings.ToUpper(price[:1]) + strings.ToLower(price[1:])
+	var served []string
+	if !market.Spot {
+		served = []string{banexg.PriceTypeMark, banexg.PriceTypeIndex}
+	}
+	price, err := banexg.PopPriceType(e.Name, args, served...)
+	if err != nil {
+		return nil, err
+	}
+	if price != "" {
+		req["priceType"] = strings.ToUpper(price[:1]) + price[1:]
 	}
 	items, _, err := banexg.RequestList[Kline](e.Exchange, "FetchOHLCV", MethodGetKlines, req)
 	if err != nil {
@@ -162,6 +167,9 @@ func (e *Backpack) FetchOHLCV(symbol, timeframe string, since int64, limit int, 
 	for _, it := range items {
 		res = append(res, &banexg.Kline{Time: parseTime(it.Start), Open: float64(it.Open), High: float64(it.High), Low: float64(it.Low),
 			Close: float64(it.Close), Volume: float64(it.Volume), Quote: float64(it.QuoteVolume), TradeNum: int64(it.Trades)})
+	}
+	if price != "" {
+		banexg.ClearVolume(res)
 	}
 	if len(res) > n {
 		if since > 0 {

@@ -232,6 +232,11 @@ func (e *Grvt) FetchOHLCV(symbol, timeframe string, since int64, limit int, para
 	if terr != nil || tfSecs <= 0 {
 		return nil, errs.NewMsg(errs.CodeInvalidTimeFrame, "invalid timeframe: %s", timeframe)
 	}
+	price, err := banexg.PopPriceType(e.Name, args, banexg.PriceTypeMark, banexg.PriceTypeIndex)
+	if err != nil {
+		return nil, err
+	}
+	kind := map[string]string{"": "TRADE", banexg.PriceTypeMark: "MARK", banexg.PriceTypeIndex: "INDEX"}[price]
 	tfMs := int64(tfSecs) * 1000
 	if limit <= 0 {
 		limit = 500
@@ -245,7 +250,7 @@ func (e *Grvt) FetchOHLCV(symbol, timeframe string, since int64, limit int, para
 	}
 	var res []*banexg.Kline
 	for len(res) < limit {
-		req := map[string]interface{}{"instrument": m.ID, "interval": interval, "type": "TRADE",
+		req := map[string]interface{}{"instrument": m.ID, "interval": interval, "type": kind,
 			"end_time": endNs(end), "limit": min(limit-len(res), 1000)}
 		if since > 0 {
 			req["start_time"] = msNs(since)
@@ -274,6 +279,9 @@ func (e *Grvt) FetchOHLCV(symbol, timeframe string, since int64, limit int, para
 	res = slices.CompactFunc(res, func(a, b *banexg.Kline) bool { return a.Time == b.Time })
 	if len(res) > limit {
 		res = res[len(res)-limit:]
+	}
+	if price != "" {
+		banexg.ClearVolume(res)
 	}
 	return res, nil
 }

@@ -59,7 +59,10 @@ func (e *OKX) FetchOHLCV(symbol, timeframe string, since int64, limit int, param
 	if err != nil {
 		return nil, err
 	}
-	price := strings.TrimSpace(utils.PopMapVal(args, banexg.ParamPriceType, ""))
+	price, err := banexg.PopPriceType(e.Name, args, banexg.PriceTypeMark, banexg.PriceTypeIndex)
+	if err != nil {
+		return nil, err
+	}
 	if price != "" {
 		return e.fetchPriceOHLCV(market, price, timeframe, since, limit, args)
 	}
@@ -111,13 +114,6 @@ func (e *OKX) FetchOHLCV(symbol, timeframe string, since int64, limit int, param
 }
 
 func (e *OKX) fetchPriceOHLCV(market *banexg.Market, price, timeframe string, since int64, limit int, args map[string]interface{}) ([]*banexg.Kline, *errs.Error) {
-	switch price {
-	case "premiumIndex", "premium", "premium_index":
-		return nil, errs.NewMsg(errs.CodeNotSupport, "okx does not support premiumIndex klines")
-	case "mark", "index":
-	default:
-		return nil, errs.NewMsg(errs.CodeParamInvalid, "unsupported price kline type: %s", price)
-	}
 	if market.Spot {
 		return nil, errs.NewMsg(errs.CodeNotSupport, "spot market does not support %s klines", price)
 	}

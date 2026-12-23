@@ -70,6 +70,8 @@ type swapKline struct {
 	Close  utils.Num `json:"close"`
 	Volume utils.Num `json:"volume"`
 	Time   int64     `json:"time"`
+	// mark price klines name the open time differently
+	OpenTime int64 `json:"openTime"`
 }
 
 // depth is the data of the spot v1 / swap v2 order book endpoints.

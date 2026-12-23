@@ -2,6 +2,7 @@ package htx
 
 import (
 	"encoding/json"
+	"math"
 	"slices"
 	"strings"
 
@@ -150,6 +151,17 @@ func (e *HTX) FetchOHLCV(symbol, timeframe string, since int64, limit int, param
 			return nil, errs.NewMsg(errs.CodeInvalidTimeFrame, "htx contracts do not support timeframe %s", timeframe)
 		}
 	}
+	var served []string
+	if market.Swap {
+		served = []string{banexg.PriceTypeMark, banexg.PriceTypeIndex, banexg.PriceTypePremiumIndex}
+	}
+	price, err := banexg.PopPriceType(e.Name, args, served...)
+	if err != nil {
+		return nil, err
+	}
+	if price != "" {
+		return e.fetchPriceOHLCV(market, price, period, int64(secs)*1000, since, until, limit)
+	}
 	args["period"] = period
 	n := min(limit, 2000)
 	if n <= 0 {
@@ -210,6 +222,61 @@ func (e *HTX) FetchOHLCV(symbol, timeframe string, since int64, limit int, param
 }
 
 // reqKlines returns the kline rows of a kline response (those carry `data` as a top-level array).
+// fetchPriceOHLCV reads mark, index or premium index klines of a swap. These endpoints only return the latest
+// `size` (at most 2000) bars, so a range is cut out of them and a start older than that is CodeDataNotFound.
+func (e *HTX) fetchPriceOHLCV(market *banexg.Market, price, period string, tfMS, since, until int64, limit int) ([]*banexg.Kline, *errs.Error) {
+	methods := map[string][2]string{
+		banexg.PriceTypeMark:         {MethodLinGetMarkKline, MethodInvGetMarkKline},
+		banexg.PriceTypePremiumIndex: {MethodLinGetPremiumKline, MethodInvGetPremiumKline},
+		banexg.PriceTypeIndex:        {MethodGetIndexKline, MethodGetIndexKline},
+	}
+	method, idKey := methods[price][0], "contract_code"
+	if market.Inverse {
+		method = methods[price][1]
+	}
+	if price == banexg.PriceTypeIndex {
+		idKey = "symbol"
+	}
+	size := limit
+	if size <= 0 {
+		size = 300
+	}
+	if since > 0 || until > 0 {
+		from := since
+		if from <= 0 {
+			from = until - int64(size)*tfMS
+		}
+		size = int((e.MilliSeconds()-from)/tfMS) + 1
+	}
+	size = max(1, min(size, 2000))
+	rows, err := reqKlines(e, method, map[string]interface{}{idKey: market.ID, "period": period, "size": size})
+	if err != nil {
+		return nil, err
+	}
+	res := make([]*banexg.Kline, 0, len(rows))
+	oldest := int64(math.MaxInt64)
+	for _, r := range rows {
+		t := r.Id * 1000
+		oldest = min(oldest, t)
+		if t >= since && (until <= 0 || t < until) {
+			res = append(res, &banexg.Kline{Time: t, Open: float64(r.Open), High: float64(r.High), Low: float64(r.Low),
+				Close: float64(r.Close)})
+		}
+	}
+	if since > 0 && len(rows) >= 2000 && oldest >= since+tfMS {
+		return nil, errs.NewMsg(errs.CodeDataNotFound, "htx serves only the latest 2000 %s klines, since %d is older", price, since)
+	}
+	slices.SortFunc(res, func(a, b *banexg.Kline) int { return int(a.Time - b.Time) })
+	if limit > 0 && len(res) > limit {
+		if since > 0 {
+			res = res[:limit]
+		} else {
+			res = res[len(res)-limit:]
+		}
+	}
+	return res, nil
+}
+
 func reqKlines(e *HTX, method string, args map[string]interface{}) ([]*kline, *errs.Error) {
 	items, _, err := reqList[kline](e, "FetchOHLCV", method, args)
 	return items, err

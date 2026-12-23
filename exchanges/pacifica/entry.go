@@ -50,6 +50,7 @@ func New(options map[string]interface{}) (*Pacifica, *errs.Error) {
 				MethodGetInfo:         get("info", 1, false),
 				MethodGetPrices:       get("info/prices", 1, false),
 				MethodGetKline:        get("kline", 3, false),
+				MethodGetMarkKline:    get("kline/mark", 3, false),
 				MethodGetBook:         get("book", 1, false),
 				MethodGetFundingRates: get("funding_rate/history", 1, false),
 

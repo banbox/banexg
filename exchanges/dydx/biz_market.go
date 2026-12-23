@@ -224,6 +224,9 @@ func (e *Dydx) FetchOHLCV(symbol, timeframe string, since int64, limit int, para
 	if err != nil {
 		return nil, err
 	}
+	if _, err = banexg.PopPriceType(e.Name, args); err != nil {
+		return nil, err
+	}
 	resolution, err := e.TimeFrame(timeframe)
 	if err != nil {
 		return nil, err

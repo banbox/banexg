@@ -62,6 +62,7 @@ func New(options map[string]interface{}) (*BingX, *errs.Error) {
 				MethodLinGetContracts:   pub("openApi/swap/v2/quote/contracts"),
 				MethodLinGetTicker:      pub("openApi/swap/v2/quote/ticker"),
 				MethodLinGetKline:       pub("openApi/swap/v3/quote/klines"),
+				MethodLinGetMarkKline:   pub("openApi/swap/v1/market/markPriceKlines"),
 				MethodLinGetDepth:       pub("openApi/swap/v2/quote/depth"),
 				MethodLinGetPremium:     pub("openApi/swap/v2/quote/premiumIndex"),
 				MethodLinGetFundHist:    pub("openApi/swap/v2/quote/fundingRate"),

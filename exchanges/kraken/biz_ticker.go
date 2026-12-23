@@ -174,12 +174,16 @@ func (e *Kraken) FetchOHLCV(symbol, timeframe string, since int64, limit int, pa
 		return nil, err
 	}
 	until := utils.PopMapVal(args, banexg.ParamUntil, int64(0))
-	price := utils.PopMapVal(args, banexg.ParamPriceType, "")
+	var served []string
+	if !market.Spot {
+		served = []string{banexg.PriceTypeMark, banexg.PriceTypeIndex}
+	}
+	price, err := banexg.PopPriceType(e.Name, args, served...)
+	if err != nil {
+		return nil, err
+	}
 	var klines []*banexg.Kline
 	if market.Spot {
-		if price != "" {
-			return nil, errs.NewMsg(errs.CodeNotSupport, "kraken spot has no mark/index candles")
-		}
 		klines, err = e.spotOHLC(market, timeframe, since, args)
 	} else {
 		klines, err = e.futOHLC(market, timeframe, since, until, limit, price, args)

@@ -287,6 +287,9 @@ func (e *Hyperliquid) FetchOHLCV(symbol, timeframe string, since int64, limit in
 	if err != nil {
 		return nil, err
 	}
+	if _, err = banexg.PopPriceType(e.Name, args); err != nil {
+		return nil, err
+	}
 	interval, err := e.TimeFrame(timeframe)
 	if err != nil {
 		return nil, err

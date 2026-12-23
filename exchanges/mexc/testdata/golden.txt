@@ -2,10 +2,12 @@ futGetAssets GET https://api.mexc.com/api/v1/private/account/assets?flag=true&li
 futGetDeals GET https://api.mexc.com/api/v1/private/order/list/order_deals/v3?flag=true&limit=10&price=0.000012&symbol=BTC+USDT [Accept=application/json Apikey=key Request-Time=1700000000000 Signature=82bdd4866008eaf096dbbf712c9e0292a8e768da8ae290c2545656ef22390d41]  private=true risky=false
 futGetDepth GET https://api.mexc.com/api/v1/contract/depth/a%20b?flag=true&limit=10&price=0.000012 [Accept=application/json]  private=false risky=false
 futGetDetail GET https://api.mexc.com/api/v1/contract/detail?flag=true&limit=10&price=0.000012&symbol=BTC+USDT [Accept=application/json]  private=false risky=false
+futGetFairKline GET https://api.mexc.com/api/v1/contract/kline/fair_price/a%20b?flag=true&limit=10&price=0.000012 [Accept=application/json]  private=false risky=false
 futGetFunding GET https://api.mexc.com/api/v1/contract/funding_rate/a%20b?flag=true&limit=10&price=0.000012 [Accept=application/json]  private=false risky=false
 futGetFundingHist GET https://api.mexc.com/api/v1/contract/funding_rate/history?flag=true&limit=10&price=0.000012&symbol=BTC+USDT [Accept=application/json]  private=false risky=false
 futGetFundings GET https://api.mexc.com/api/v1/contract/funding_rate?flag=true&limit=10&price=0.000012&symbol=BTC+USDT [Accept=application/json]  private=false risky=false
 futGetHistOrders GET https://api.mexc.com/api/v1/private/order/list/history_orders?flag=true&limit=10&price=0.000012&symbol=BTC+USDT [Accept=application/json Apikey=key Request-Time=1700000000000 Signature=82bdd4866008eaf096dbbf712c9e0292a8e768da8ae290c2545656ef22390d41]  private=true risky=false
+futGetIndexKline GET https://api.mexc.com/api/v1/contract/kline/index_price/a%20b?flag=true&limit=10&price=0.000012 [Accept=application/json]  private=false risky=false
 futGetKline GET https://api.mexc.com/api/v1/contract/kline/a%20b?flag=true&limit=10&price=0.000012 [Accept=application/json]  private=false risky=false
 futGetOpenOrders GET https://api.mexc.com/api/v1/private/order/list/open_orders?flag=true&limit=10&price=0.000012&symbol=BTC+USDT [Accept=application/json Apikey=key Request-Time=1700000000000 Signature=82bdd4866008eaf096dbbf712c9e0292a8e768da8ae290c2545656ef22390d41]  private=true risky=false
 futGetOrder GET https://api.mexc.com/api/v1/private/order/get/a%20b?flag=true&limit=10&price=0.000012&symbol=BTC+USDT [Accept=application/json Apikey=key Request-Time=1700000000000 Signature=82bdd4866008eaf096dbbf712c9e0292a8e768da8ae290c2545656ef22390d41]  private=true risky=false

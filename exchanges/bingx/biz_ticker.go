@@ -1,6 +1,7 @@
 package bingx
 
 import (
+	"cmp"
 	"encoding/json"
 	"slices"
 	"strings"
@@ -119,6 +120,14 @@ func (e *BingX) FetchOHLCV(symbol, timeframe string, since int64, limit int, par
 	if err != nil {
 		return nil, err
 	}
+	var served []string
+	if !market.Spot {
+		served = []string{banexg.PriceTypeMark}
+	}
+	price, err := banexg.PopPriceType(e.Name, args, served...)
+	if err != nil {
+		return nil, err
+	}
 	args["symbol"], args["interval"] = market.ID, interval
 	if since > 0 {
 		args["startTime"] = since
@@ -144,12 +153,16 @@ func (e *BingX) FetchOHLCV(symbol, timeframe string, since int64, limit int, par
 				Close: float64(r[4]), Volume: float64(r[5]), Quote: float64(r[7])})
 		}
 	} else {
-		rows, err := reqData[[]swapKline](e, "FetchOHLCV", MethodLinGetKline, args)
+		method := MethodLinGetKline
+		if price == banexg.PriceTypeMark {
+			method = MethodLinGetMarkKline
+		}
+		rows, err := reqData[[]swapKline](e, "FetchOHLCV", method, args)
 		if err != nil {
 			return nil, err
 		}
 		for _, r := range rows {
-			res = append(res, &banexg.Kline{Time: r.Time, Open: float64(r.Open), High: float64(r.High), Low: float64(r.Low),
+			res = append(res, &banexg.Kline{Time: cmp.Or(r.Time, r.OpenTime), Open: float64(r.Open), High: float64(r.High), Low: float64(r.Low),
 				Close: float64(r.Close), Volume: float64(r.Volume)})
 		}
 	}

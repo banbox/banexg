@@ -254,7 +254,12 @@ func (e *Edgex) FetchOHLCV(symbol, timeframe string, since int64, limit int, par
 	if limit <= 0 {
 		limit = 500
 	}
-	req := map[string]interface{}{"contractId": m.ID, "klineType": kt, "priceType": pricesLast}
+	price, err := banexg.PopPriceType(e.Name, args, banexg.PriceTypeMark, banexg.PriceTypeIndex)
+	if err != nil {
+		return nil, err
+	}
+	kind := map[string]string{"": pricesLast, banexg.PriceTypeMark: "MARK_PRICE", banexg.PriceTypeIndex: "INDEX_PRICE"}[price]
+	req := map[string]interface{}{"contractId": m.ID, "klineType": kt, "priceType": kind}
 	if since > 0 {
 		req["filterBeginKlineTimeInclusive"] = strconv.FormatInt(since, 10)
 	}

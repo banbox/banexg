@@ -123,7 +123,14 @@ func (e *Gate) FetchOHLCV(symbol, timeframe string, since int64, limit int, para
 		return nil, errs.New(errs.CodeInvalidTimeFrame, err_)
 	}
 	until := utils.PopMapVal(args, banexg.ParamUntil, int64(0))
-	price := utils.PopMapVal(args, banexg.ParamPriceType, "")
+	var served []string
+	if !market.Spot {
+		served = []string{banexg.PriceTypeMark, banexg.PriceTypeIndex}
+	}
+	price, err := banexg.PopPriceType(e.Name, args, served...)
+	if err != nil {
+		return nil, err
+	}
 	interval, err := e.TimeFrame(timeframe)
 	if err != nil {
 		return nil, err
@@ -131,9 +138,6 @@ func (e *Gate) FetchOHLCV(symbol, timeframe string, since int64, limit int, para
 	args["interval"] = interval
 	id := market.ID
 	if price != "" {
-		if price != "mark" && price != "index" || market.Spot {
-			return nil, errs.NewMsg(errs.CodeNotSupport, "gate supports mark/index klines for contracts only, got %q on %s", price, market.Type)
-		}
 		id = price + "_" + id
 	}
 	method, idKey := MethodSpotGetCandles, "currency_pair"

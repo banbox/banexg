@@ -164,6 +164,14 @@ func (e *MEXC) FetchOHLCV(symbol, timeframe string, since int64, limit int, para
 		return nil, errs.New(errs.CodeInvalidTimeFrame, err_)
 	}
 	until := utils.PopMapVal(args, banexg.ParamUntil, int64(0))
+	var served []string
+	if !market.Spot {
+		served = []string{banexg.PriceTypeMark, banexg.PriceTypeIndex}
+	}
+	price, err := banexg.PopPriceType(e.Name, args, served...)
+	if err != nil {
+		return nil, err
+	}
 	n := maxN
 	if limit > 0 {
 		n = min(limit, maxN)
@@ -195,7 +203,13 @@ func (e *MEXC) FetchOHLCV(symbol, timeframe string, since int64, limit int, para
 	if until > 0 {
 		args["end"] = until / 1000
 	}
-	raw, err := e.RequestData("FetchOHLCV", MethodFutGetKline, args)
+	method := MethodFutGetKline
+	if price == banexg.PriceTypeMark {
+		method = MethodFutGetFairKline
+	} else if price == banexg.PriceTypeIndex {
+		method = MethodFutGetIndexKline
+	}
+	raw, err := e.RequestData("FetchOHLCV", method, args)
 	if err != nil {
 		return nil, err
 	}

@@ -98,6 +98,9 @@ func (e *Cryptocom) FetchOHLCV(symbol, timeframe string, since int64, limit int,
 	if err != nil {
 		return nil, err
 	}
+	if _, err = banexg.PopPriceType(e.Name, args); err != nil {
+		return nil, err
+	}
 	period, err := e.TimeFrame(timeframe)
 	if err != nil {
 		return nil, err

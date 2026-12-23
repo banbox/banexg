@@ -168,14 +168,14 @@ func (e *Extended) FetchOrderBook(symbol string, limit int, params map[string]in
 }
 
 // candleTypes maps the params[banexg.ParamPriceType] option to the candle type of the API.
-var candleTypes = map[string]string{"": "trades", "last": "trades", "mark": "mark-prices", "index": "index-prices"}
+var candleTypes = map[string]string{"": "trades", banexg.PriceTypeMark: "mark-prices", banexg.PriceTypeIndex: "index-prices"}
 
 func (c *Candle) kline() *banexg.Kline {
 	return &banexg.Kline{Time: c.Time, Open: float64(c.Open), High: float64(c.High), Low: float64(c.Low),
 		Close: float64(c.Close), Volume: float64(c.Volume)}
 }
 
-// FetchOHLCV reads candles. params: banexg.ParamUntil is the end time in ms (exclusive), "price" selects
+// FetchOHLCV reads candles. params: banexg.ParamUntil is the end time in ms (exclusive), banexg.ParamPriceType selects
 // "mark" or "index" price candles (they carry no volume). Candles are served newest first, up to 2800 per request.
 func (e *Extended) FetchOHLCV(symbol, timeframe string, since int64, limit int, params map[string]interface{}) ([]*banexg.Kline, *errs.Error) {
 	args, m, err := e.LoadArgsMarket(symbol, params)
@@ -187,10 +187,14 @@ func (e *Extended) FetchOHLCV(symbol, timeframe string, since int64, limit int, 
 		return nil, err
 	}
 	tfSecs, terr := utils.TFToSecSafe(timeframe)
-	candleType, okType := candleTypes[utils.PopMapVal(args, banexg.ParamPriceType, "")]
-	if terr != nil || tfSecs <= 0 || !okType {
-		return nil, errs.NewMsg(errs.CodeInvalidTimeFrame, "invalid timeframe or price type: %s", timeframe)
+	if terr != nil || tfSecs <= 0 {
+		return nil, errs.NewMsg(errs.CodeInvalidTimeFrame, "invalid timeframe: %s", timeframe)
 	}
+	price, err := banexg.PopPriceType(e.Name, args, banexg.PriceTypeMark, banexg.PriceTypeIndex)
+	if err != nil {
+		return nil, err
+	}
+	candleType := candleTypes[price]
 	tfMs := int64(tfSecs) * 1000
 	if limit <= 0 {
 		limit = defKlineLimit

@@ -74,6 +74,8 @@ func New(options map[string]interface{}) (*MEXC, *errs.Error) {
 				MethodFutGetTicker:       pub(futPre+"contract/ticker", 3),
 				MethodFutGetDepth:        pub(futPre+"contract/depth/{symbol}", 4),
 				MethodFutGetKline:        pub(futPre+"contract/kline/{symbol}", 3),
+				MethodFutGetFairKline:    pub(futPre+"contract/kline/fair_price/{symbol}", 3), // mark price
+				MethodFutGetIndexKline:   pub(futPre+"contract/kline/index_price/{symbol}", 3),
 				MethodFutGetFunding:      pub(futPre+"contract/funding_rate/{symbol}", 3),
 				MethodFutGetFundings:     pub(futPre+"contract/funding_rate", 3),
 				MethodFutGetFundingHist:  pub(futPre+"contract/funding_rate/history", 3),

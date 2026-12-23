@@ -200,6 +200,18 @@ func (e *Pacifica) FetchOHLCV(symbol, timeframe string, since int64, limit int, 
 	if terr != nil || tfSecs <= 0 {
 		return nil, errs.NewMsg(errs.CodeInvalidTimeFrame, "invalid timeframe: %s", timeframe)
 	}
+	var served []string
+	if !market.Spot {
+		served = []string{banexg.PriceTypeMark}
+	}
+	price, err := banexg.PopPriceType(e.Name, args, served...)
+	if err != nil {
+		return nil, err
+	}
+	method := MethodGetKline
+	if price == banexg.PriceTypeMark {
+		method = MethodGetMarkKline
+	}
 	tfMS := int64(tfSecs) * 1000
 	if limit <= 0 {
 		limit = 500
@@ -216,7 +228,7 @@ func (e *Pacifica) FetchOHLCV(symbol, timeframe string, since int64, limit int, 
 	for cur := since; cur < end && len(res) < limit; {
 		n := min(limit-len(res), maxKlines)
 		pageEnd := min(end, cur+int64(n)*tfMS)
-		rows, _, err := getList[candle](e, "FetchOHLCV", MethodGetKline, map[string]interface{}{
+		rows, _, err := getList[candle](e, "FetchOHLCV", method, map[string]interface{}{
 			"symbol": market.ID, "interval": interval, "start_time": cur, "end_time": pageEnd, "limit": n})
 		if err != nil {
 			return nil, err
@@ -230,6 +242,9 @@ func (e *Pacifica) FetchOHLCV(symbol, timeframe string, since int64, limit int, 
 		if len(rows) > 0 {
 			cur = max(cur, rows[len(rows)-1].Start+tfMS)
 		}
+	}
+	if price != "" {
+		banexg.ClearVolume(res)
 	}
 	return res, nil
 }

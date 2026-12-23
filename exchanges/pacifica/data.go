@@ -61,6 +61,7 @@ const (
 	MethodGetInfo         = "getInfo"
 	MethodGetPrices       = "getPrices"
 	MethodGetKline        = "getKline"
+	MethodGetMarkKline    = "getMarkKline"
 	MethodGetBook         = "getBook"
 	MethodGetFundingRates = "getFundingRateHistory"
 
