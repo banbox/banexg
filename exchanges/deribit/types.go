@@ -84,6 +84,7 @@ type TickerRsp struct {
 	AskPrice       utils.Num `json:"ask_price"`
 	MarkPrice      utils.Num `json:"mark_price"`
 	IndexPrice     utils.Num `json:"index_price"`
+	Delivery       utils.Num `json:"estimated_delivery_price"`
 	CurrentFunding utils.Num `json:"current_funding"`
 	Funding8h      utils.Num `json:"funding_8h"`
 	High           utils.Num `json:"high"`

@@ -239,7 +239,9 @@ func bookDepth(limit int) int {
 }
 
 func newBook(market *banexg.Market, ts, changeID int64, asks, bids [][2]float64, limit int) *banexg.OrderBook {
-	return banexg.NewOrderBook(market.Symbol, ts, changeID, asks, bids, limit, limit)
+	res := banexg.NewOrderBook(market.Symbol, ts, changeID, asks, bids, limit, limit)
+	res.Trim(limit) // the venue serves fixed depth sizes only
+	return res
 }
 
 func (e *Deribit) FetchOrderBook(symbol string, limit int, params map[string]interface{}) (*banexg.OrderBook, *errs.Error) {
@@ -284,23 +286,40 @@ func (e *Deribit) FetchFundingRate(symbol string, params map[string]interface{})
 	return e.fundingOf(t, info), nil
 }
 
-// FetchFundingRates covers the given perpetuals, or every active perpetual of the market type.
+// FetchFundingRates covers the given perpetuals, or every active perpetual of the market type, with one book
+// summary request per settlement currency.
 func (e *Deribit) FetchFundingRates(symbols []string, params map[string]interface{}) ([]*banexg.FundingRateCur, *errs.Error) {
 	args := utils.SafeParams(params)
 	marketType, _, err := e.LoadArgsMarketType(args, symbols...)
 	if err != nil {
 		return nil, err
 	}
+	delete(args, banexg.ParamMarket)
 	set := banexg.BuildSymbolSet(symbols)
-	var res []*banexg.FundingRateCur
+	wanted := make(map[string]*banexg.Market) // by venue id
+	currencies := make(map[string]bool)
 	for _, m := range e.allMarkets() {
-		_, wanted := set[m.Symbol]
-		if m.Swap && m.Active && (set == nil && m.Type == marketType || wanted) {
-			cur, err := e.FetchFundingRate(m.Symbol, args)
-			if err != nil {
-				return nil, err
+		if _, ok := set[m.Symbol]; m.Swap && m.Active && (ok || set == nil && m.Type == marketType) {
+			wanted[m.ID] = m
+			currencies[m.Settle] = true
+		}
+	}
+	var res []*banexg.FundingRateCur
+	for currency := range currencies {
+		req := utils.SafeParams(args)
+		req["currency"], req["kind"] = currency, "future"
+		items, infos, err := utils.ListOf[TickerRsp](e.RequestData("FetchFundingRates", MethodGetBookSummary, req))
+		if err != nil {
+			return nil, err
+		}
+		for i, it := range items {
+			if m := wanted[it.InstrumentName]; m != nil {
+				// summary rows carry their time as creation_timestamp; a perpetual's estimated delivery price is its index
+				it.Timestamp, it.IndexPrice = it.Creation, it.Delivery
+				cur := e.fundingOf(it, infos[i])
+				cur.Symbol = m.Symbol
+				res = append(res, cur)
 			}
-			res = append(res, cur)
 		}
 	}
 	sort.Slice(res, func(i, j int) bool { return res[i].Symbol < res[j].Symbol })

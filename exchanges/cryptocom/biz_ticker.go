@@ -4,6 +4,7 @@ import (
 	"math"
 	"slices"
 	"sort"
+	"sync"
 
 	"github.com/banbox/banexg"
 	"github.com/banbox/banexg/errs"
@@ -253,7 +254,9 @@ func (e *Cryptocom) FetchFundingRate(symbol string, params map[string]interface{
 	return res, nil
 }
 
-// FetchFundingRates covers the given perpetuals, or every active perpetual of the market type (two requests each).
+// FetchFundingRates covers the given perpetuals, or every active perpetual of the market type. The venue has no
+// bulk endpoint (two requests per instrument), so they run fundingWorkers at a time under the rate limiter. On a
+// failure no further instrument is started and the rates read so far are returned with the error.
 func (e *Cryptocom) FetchFundingRates(symbols []string, params map[string]interface{}) ([]*banexg.FundingRateCur, *errs.Error) {
 	args := utils.SafeParams(params)
 	marketType, _, err := e.LoadArgsMarketType(args, symbols...)
@@ -261,20 +264,44 @@ func (e *Cryptocom) FetchFundingRates(symbols []string, params map[string]interf
 		return nil, err
 	}
 	set := banexg.BuildSymbolSet(symbols)
-	var res []*banexg.FundingRateCur
+	var (
+		res    []*banexg.FundingRateCur
+		failed *errs.Error
+		lock   sync.Mutex
+		wg     sync.WaitGroup
+	)
+	slots := make(chan struct{}, fundingWorkers)
 	for _, m := range e.allMarkets() {
 		_, wanted := set[m.Symbol]
-		if m.Swap && m.Active && (set == nil && m.Type == marketType || wanted) {
-			cur, err := e.FetchFundingRate(m.Symbol, args)
-			if err != nil {
-				return nil, err
-			}
-			res = append(res, cur)
+		if !m.Swap || !m.Active || !(set == nil && m.Type == marketType || wanted) {
+			continue
 		}
+		slots <- struct{}{}
+		lock.Lock()
+		stop := failed != nil
+		lock.Unlock()
+		if stop {
+			break
+		}
+		wg.Add(1)
+		go func(symbol string) {
+			defer func() { <-slots; wg.Done() }()
+			cur, err := e.FetchFundingRate(symbol, utils.SafeParams(args))
+			lock.Lock()
+			defer lock.Unlock()
+			if err == nil {
+				res = append(res, cur)
+			} else if err.Code != errs.CodeDataNotFound && failed == nil {
+				failed = err
+			}
+		}(m.Symbol)
 	}
+	wg.Wait()
 	sort.Slice(res, func(i, j int) bool { return res[i].Symbol < res[j].Symbol })
-	return res, nil
+	return res, failed
 }
+
+const fundingWorkers = 8
 
 // FetchFundingRateHistory returns the hourly settled rates ascending (funding_hist, newest first on the wire).
 // With since the oldest limit rows from since are returned, otherwise the newest limit rows.

@@ -162,6 +162,13 @@ func (e *Gate) FetchOHLCV(symbol, timeframe string, since int64, limit int, para
 	}
 	if since > 0 || until > 0 {
 		from, to := since/1000, until/1000
+		// only the latest 10000 points are served and older requests are refused: start at the oldest one instead
+		if oldest := e.MilliSeconds()/1000 - candleHistory*int64(secs); from > 0 && from < oldest || from <= 0 && to-int64(n-1)*int64(secs) < oldest {
+			if to > 0 && to < oldest {
+				return []*banexg.Kline{}, nil
+			}
+			from = oldest
+		}
 		if from > 0 && (to <= 0 || to > from+int64(n-1)*int64(secs)) {
 			to = from + int64(n-1)*int64(secs)
 		} else if from <= 0 {
@@ -369,6 +376,11 @@ func (e *Gate) FetchFundingRateHistory(symbol string, since int64, limit int, pa
 	}
 	args["limit"] = pageLimit
 	if since > 0 {
+		// a from older than 180 days is refused: start at the oldest served record instead
+		since = max(since, e.MilliSeconds()-fundingHistoryMs)
+		if until > 0 && until < since {
+			return []*banexg.FundingRate{}, nil
+		}
 		args["from"] = since / 1000
 	}
 	if until > 0 {
@@ -399,3 +411,8 @@ func (e *Gate) FetchFundingRateHistory(symbol string, since int64, limit int, pa
 	}
 	return res, nil
 }
+
+const (
+	candleHistory    = 9990                                // venue limit is 10000 points; the margin covers the request delay
+	fundingHistoryMs = int64(180*24*3600*1000 - 3600*1000) // 180 days, less an hour of margin
+)

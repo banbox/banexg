@@ -307,7 +307,8 @@ func (e *Hyperliquid) FetchOHLCV(symbol, timeframe string, since int64, limit in
 	if end <= 0 {
 		end = now
 	}
-	if since <= 0 {
+	latest := since <= 0
+	if latest {
 		since = end - int64(limit)*tfMS
 	}
 	// data older than the latest 5000 candles is not served
@@ -329,6 +330,14 @@ func (e *Hyperliquid) FetchOHLCV(symbol, timeframe string, since int64, limit in
 		cur = pageEnd
 		if len(rows) > 0 {
 			cur = max(cur, rows[len(rows)-1].T+tfMS)
+		}
+	}
+	// both ends of a window are inclusive, so it can hold one candle more than asked
+	if extra := len(res) - limit; extra > 0 {
+		if latest {
+			res = res[extra:]
+		} else {
+			res = res[:limit]
 		}
 	}
 	return res, nil

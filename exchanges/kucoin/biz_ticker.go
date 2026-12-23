@@ -307,6 +307,7 @@ func (e *KuCoin) FetchOrderBook(symbol string, limit int, params map[string]inte
 		return nil, err
 	}
 	res := parseBook(market, book, limit)
+	res.Trim(limit) // the venue serves fixed depth sizes only
 	return res, nil
 }
 
