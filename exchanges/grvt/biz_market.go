@@ -335,29 +335,28 @@ func (e *Grvt) FetchFundingRateHistory(symbol string, since int64, limit int, pa
 	if err != nil {
 		return nil, err
 	}
-	if limit <= 0 {
-		limit = 100
-	}
-	req := map[string]interface{}{"instrument": m.ID, "limit": min(limit, 1000)}
-	if since > 0 {
-		req["start_time"] = msNs(since)
-	}
-	if until := utils.GetMapVal(args, banexg.ParamUntil, int64(0)); until > 0 {
-		req["end_time"] = msNs(until)
-	}
-	raw, err := e.request(false, MethodFunding, req)
-	if err != nil {
-		return nil, err
-	}
-	rows, infos, err := utils.DecodeList[FundingRow](raw)
-	if err != nil {
-		return nil, err
-	}
-	res := make([]*banexg.FundingRate, 0, len(rows))
-	for i, r := range rows {
-		res = append(res, &banexg.FundingRate{Symbol: m.Symbol, FundingRate: fundingFraction(r.FundingRate),
-			Timestamp: nsMs(r.FundingTime), Info: infos[i]})
-	}
-	slices.SortFunc(res, func(a, b *banexg.FundingRate) int { return int(a.Timestamp - b.Timestamp) })
-	return res, nil
+	until := utils.GetMapVal(args, banexg.ParamUntil, int64(0))
+	return banexg.FundingBackward(since, until, limit, 100, func(end int64) ([]*banexg.FundingRate, *errs.Error) {
+		req := map[string]interface{}{"instrument": m.ID, "limit": 1000}
+		if since > 0 {
+			req["start_time"] = msNs(since)
+		}
+		if end > 0 {
+			req["end_time"] = msNs(end)
+		}
+		raw, err := e.request(false, MethodFunding, req)
+		if err != nil {
+			return nil, err
+		}
+		rows, infos, err := utils.DecodeList[FundingRow](raw)
+		if err != nil {
+			return nil, err
+		}
+		res := make([]*banexg.FundingRate, 0, len(rows))
+		for i, r := range rows {
+			res = append(res, &banexg.FundingRate{Symbol: m.Symbol, FundingRate: fundingFraction(r.FundingRate),
+				Timestamp: nsMs(r.FundingTime), Info: infos[i]})
+		}
+		return res, nil
+	})
 }

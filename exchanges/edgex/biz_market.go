@@ -359,9 +359,7 @@ func (e *Edgex) FetchFundingRateHistory(symbol string, since int64, limit int, p
 	if err != nil {
 		return nil, err
 	}
-	if limit <= 0 {
-		limit = 100
-	}
+	want := banexg.FundingWant(since, limit, 100)
 	req := map[string]interface{}{"contractId": m.ID, "filterSettlementFundingRate": "true"}
 	if since > 0 {
 		req["filterBeginTimeInclusive"] = strconv.FormatInt(since, 10)
@@ -371,7 +369,10 @@ func (e *Edgex) FetchFundingRateHistory(symbol string, since int64, limit int, p
 	}
 	// pages come newest first: with since the whole window is read so that the earliest rows are kept
 	var res []*banexg.FundingRate
-	for pages := 0; (len(res) < limit || since > 0) && pages < maxFundingPages; pages++ {
+	for pages := 0; len(res) < want || since > 0; pages++ {
+		if pages == maxFundingPages {
+			return nil, errs.NewMsg(errs.CodeRunTime, "funding history did not reach since=%d in %d pages, narrow the range", since, pages)
+		}
 		req["size"] = 100
 		rows, next, err := e.pageOf(MethodFundingPage, req)
 		if err != nil {
@@ -389,13 +390,5 @@ func (e *Edgex) FetchFundingRateHistory(symbol string, since int64, limit int, p
 		}
 		req["offsetData"] = next
 	}
-	slices.SortFunc(res, func(a, b *banexg.FundingRate) int { return int(a.Timestamp - b.Timestamp) })
-	if len(res) > limit {
-		if since > 0 {
-			res = res[:limit]
-		} else {
-			res = res[len(res)-limit:]
-		}
-	}
-	return res, nil
+	return banexg.TrimFunding(res, since, limit, 100), nil
 }

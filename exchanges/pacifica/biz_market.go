@@ -296,9 +296,7 @@ func (e *Pacifica) FetchFundingRateHistory(symbol string, since int64, limit int
 	if !market.Contract {
 		return nil, errs.NewMsg(errs.CodeUnsupportMarket, "funding rates only exist for perpetual markets")
 	}
-	if limit <= 0 {
-		limit = 100
-	}
+	limit = banexg.FundingWant(since, limit, 100)
 	end := utils.GetMapVal(args, banexg.ParamUntil, int64(0))
 	maxRows := 0
 	if since <= 0 {

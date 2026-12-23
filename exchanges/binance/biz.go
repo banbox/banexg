@@ -1305,7 +1305,7 @@ func (e *Binance) FetchFundingRateHistory(symbol string, since int64, limit int,
 	if since > 0 && until > 0 && since > until {
 		return []*banexg.FundingRate{}, nil
 	}
-	unlimited := limit <= 0 && since > 0 && until > 0
+	unlimited := limit <= 0 && since > 0
 	maxItems := limit
 	if !unlimited && maxItems <= 0 {
 		maxItems = maxFundRateBatch

@@ -48,7 +48,7 @@ const (
 	signerTTLMs     = int64(30 * 24 * 3600 * 1000) // l2 signature window of an order
 	l1OffsetMs      = int64(8 * 24 * 3600 * 1000)  // expireTime = l2ExpireTime - 8 days (the api requires l2 >= expire + 8d)
 	maxOdBook       = 200
-	maxFundingPages = 100
+	maxFundingPages = 2000
 )
 
 // timeFrameMap maps the standard timeframes to edgeX kline types.

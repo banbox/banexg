@@ -346,34 +346,21 @@ func (e *Dydx) FetchFundingRateHistory(symbol string, since int64, limit int, pa
 	if err != nil {
 		return nil, err
 	}
-	if limit <= 0 {
-		limit = fundingCap
-	}
-	cursor := utils.GetMapVal(args, banexg.ParamUntil, int64(0))
-	var res []*banexg.FundingRate
-	for len(res) < limit {
-		req := map[string]interface{}{"ticker": m.ID, "limit": min(limit-len(res), fundingCap)}
-		if cursor > 0 {
-			req["effectiveBeforeOrAt"] = isoOf(cursor)
+	until := utils.GetMapVal(args, banexg.ParamUntil, int64(0))
+	return banexg.FundingBackward(since, until, limit, fundingCap, func(before int64) ([]*banexg.FundingRate, *errs.Error) {
+		req := map[string]interface{}{"ticker": m.ID, "limit": fundingCap}
+		if before > 0 {
+			req["effectiveBeforeOrAt"] = isoOf(before)
 		}
 		rows, infos, err := getList[fundingRow](e, MethodFunding, "historicalFunding", req)
 		if err != nil {
 			return nil, err
 		}
-		done := len(rows) < req["limit"].(int)
+		res := make([]*banexg.FundingRate, 0, len(rows))
 		for i, r := range rows {
-			ts := utils.ParseTimeMs(r.EffectiveAt)
-			if since > 0 && ts < since {
-				done = true
-				continue
-			}
-			res = append(res, &banexg.FundingRate{Symbol: m.Symbol, FundingRate: float64(r.Rate), Timestamp: ts, Info: infos[i]})
-			cursor = ts - 1
+			res = append(res, &banexg.FundingRate{Symbol: m.Symbol, FundingRate: float64(r.Rate),
+				Timestamp: utils.ParseTimeMs(r.EffectiveAt), Info: infos[i]})
 		}
-		if done {
-			break
-		}
-	}
-	slices.SortFunc(res, func(a, b *banexg.FundingRate) int { return int(a.Timestamp - b.Timestamp) })
-	return res, nil
+		return res, nil
+	})
 }

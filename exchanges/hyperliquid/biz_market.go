@@ -384,14 +384,12 @@ func (e *Hyperliquid) FetchFundingRateHistory(symbol string, since int64, limit 
 	if err != nil {
 		return nil, err
 	}
-	if limit <= 0 {
-		limit = 100
-	}
+	limit = banexg.FundingWant(since, limit, 100)
 	end := utils.GetMapVal(args, banexg.ParamUntil, int64(0))
 	if since <= 0 {
 		since = e.MilliSeconds() - int64(limit)*hourMS
 	}
-	res := make([]*banexg.FundingRate, 0, limit)
+	res := make([]*banexg.FundingRate, 0, min(limit, fundingPageCap))
 	for cur := since; len(res) < limit; {
 		req := map[string]interface{}{"coin": market.ID, "startTime": cur}
 		if end > 0 {

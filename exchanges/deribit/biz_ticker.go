@@ -316,34 +316,23 @@ func (e *Deribit) FetchFundingRateHistory(symbol string, since int64, limit int,
 		return nil, errs.NewMsg(errs.CodeParamInvalid, "funding rate only supports perpetual contracts")
 	}
 	const hourMs = int64(3600 * 1000)
-	end := utils.PopMapVal(args, banexg.ParamUntil, int64(0))
-	if end <= 0 {
-		end = e.MilliSeconds()
-	}
-	all := limit <= 0 && since > 0 // a since without limit means everything from since
-	if limit <= 0 {
-		limit = 100
-	}
-	start := since
-	if start <= 0 {
-		start = end - int64(limit)*hourMs
-	}
-	args["instrument_name"], args["start_timestamp"], args["end_timestamp"] = market.ID, start, end
-	items, infos, err := utils.ListOf[FundingItem](e.RequestData("FetchFundingRateHistory", MethodGetFundingHistory, args))
-	if err != nil {
-		return nil, err
-	}
-	res := make([]*banexg.FundingRate, 0, len(items))
-	for i, it := range items {
-		res = append(res, &banexg.FundingRate{Symbol: market.Symbol, FundingRate: float64(it.Interest8h),
-			Timestamp: int64(it.Timestamp), Info: infos[i]})
-	}
-	sort.Slice(res, func(i, j int) bool { return res[i].Timestamp < res[j].Timestamp })
-	if all || len(res) <= limit {
+	until := utils.PopMapVal(args, banexg.ParamUntil, int64(0))
+	args["instrument_name"] = market.ID
+	return banexg.FundingBackward(since, until, limit, 100, func(end int64) ([]*banexg.FundingRate, *errs.Error) {
+		if end <= 0 {
+			end = e.MilliSeconds()
+		}
+		req := utils.SafeParams(args)
+		req["start_timestamp"], req["end_timestamp"] = max(since, end-700*hourMs), end
+		items, infos, err := utils.ListOf[FundingItem](e.RequestData("FetchFundingRateHistory", MethodGetFundingHistory, req))
+		if err != nil {
+			return nil, err
+		}
+		res := make([]*banexg.FundingRate, 0, len(items))
+		for i, it := range items {
+			res = append(res, &banexg.FundingRate{Symbol: market.Symbol, FundingRate: float64(it.Interest8h),
+				Timestamp: int64(it.Timestamp), Info: infos[i]})
+		}
 		return res, nil
-	}
-	if since > 0 {
-		return res[:limit], nil
-	}
-	return res[len(res)-limit:], nil
+	})
 }

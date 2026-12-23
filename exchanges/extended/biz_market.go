@@ -295,19 +295,23 @@ func (e *Extended) FetchFundingRateHistory(symbol string, since int64, limit int
 	if err != nil {
 		return nil, err
 	}
-	if limit <= 0 {
-		limit = defPageLimit
-	}
+	want := banexg.FundingWant(since, limit, defPageLimit)
 	end := utils.GetMapVal(args, banexg.ParamUntil, int64(0))
 	if end <= 0 {
 		end = e.MilliSeconds()
 	}
+	ranged := since > 0
 	if since <= 0 {
-		since = end - int64(limit+2)*3600*1000
+		since = end - int64(want+2)*3600*1000
 	}
 	base := map[string]interface{}{"market": m.ID, "startTime": since, "endTime": end}
 	var res []*banexg.FundingRate
-	err = e.pagedRows(MethodFunding, base, limit, func(text string) (int, bool, *errs.Error) {
+	// rows come newest first: with a start the whole range is read so that its first rows are kept
+	read := want
+	if ranged {
+		read = banexg.FundingAll
+	}
+	err = e.pagedRows(MethodFunding, base, read, func(text string) (int, bool, *errs.Error) {
 		rows, infos, err := decodeList[FundingRow](text)
 		if err != nil {
 			return 0, false, err
@@ -320,9 +324,8 @@ func (e *Extended) FetchFundingRateHistory(symbol string, since int64, limit int
 	if err != nil {
 		return nil, err
 	}
-	sortBy(res, func(r *banexg.FundingRate) int64 { return r.Timestamp })
-	if len(res) > limit {
-		res = res[len(res)-limit:]
+	if !ranged {
+		since = 0
 	}
-	return res, nil
+	return banexg.TrimFunding(res, since, limit, defPageLimit), nil
 }

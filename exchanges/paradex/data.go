@@ -56,6 +56,8 @@ const (
 	defKlineLimit = 500
 	defPageSize   = 100
 	maxPageSize   = 1000
+	// funding_period_hours of the perpetuals
+	fundingPeriodMs = int64(8 * 3600 * 1000)
 )
 
 // timeFrameMap maps the standard timeframes to the kline resolution in minutes.

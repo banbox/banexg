@@ -347,14 +347,15 @@ func (e *Paradex) FetchFundingRateHistory(symbol string, since int64, limit int,
 	if err != nil {
 		return nil, err
 	}
+	until := utils.GetMapVal(args, banexg.ParamUntil, int64(0))
+	if since > 0 {
+		return e.fundingPeriods(m, since, until, limit)
+	}
 	if limit <= 0 {
 		limit = defPageSize
 	}
 	base := map[string]interface{}{"market": m.ID}
-	if since > 0 {
-		base["start_at"] = since
-	}
-	if until := utils.GetMapVal(args, banexg.ParamUntil, int64(0)); until > 0 {
+	if until > 0 {
 		base["end_at"] = until
 	}
 	var res []*banexg.FundingRate
@@ -371,9 +372,36 @@ func (e *Paradex) FetchFundingRateHistory(symbol string, since int64, limit int,
 	if err != nil {
 		return nil, err
 	}
-	slices.SortFunc(res, func(a, b *banexg.FundingRate) int { return int(a.Timestamp - b.Timestamp) })
-	if len(res) > limit {
-		res = res[len(res)-limit:]
+	return banexg.TrimFunding(res, 0, limit, defPageSize), nil
+}
+
+// fundingPeriods is the funding history from since. Paradex accrues funding continuously and publishes a sample every
+// few seconds, so one row per funding period is returned: the last sample before each period boundary (UTC multiples
+// of fundingPeriodMs), one request per period.
+func (e *Paradex) fundingPeriods(m *banexg.Market, since, until int64, limit int) ([]*banexg.FundingRate, *errs.Error) {
+	now := e.MilliSeconds()
+	if until <= 0 || until > now {
+		until = now
+	}
+	var res []*banexg.FundingRate
+	for end := (since/fundingPeriodMs + 1) * fundingPeriodMs; end <= until && (limit <= 0 || len(res) < limit); end += fundingPeriodMs {
+		text, err := e.request(false, MethodFundingData, map[string]interface{}{"market": m.ID, "page_size": 1,
+			"start_at": max(since, end-fundingPeriodMs), "end_at": end - 1})
+		if err != nil {
+			return nil, err
+		}
+		var p page
+		if err = utils.UnmarshalTo([]byte(text), &p); err != nil {
+			return nil, err
+		}
+		rows, infos, err := utils.DecodeList[FundingRow](p.Results)
+		if err != nil {
+			return nil, err
+		}
+		if len(rows) > 0 {
+			res = append(res, &banexg.FundingRate{Symbol: m.Symbol, FundingRate: float64(rows[0].FundingRate),
+				Timestamp: rows[0].CreatedAt, Info: infos[0]})
+		}
 	}
 	return res, nil
 }

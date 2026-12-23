@@ -337,40 +337,33 @@ func (e *Lighter) FetchFundingRateHistory(symbol string, since int64, limit int,
 	if err != nil {
 		return nil, err
 	}
-	if limit <= 0 {
-		limit = 100
-	}
-	end := utils.GetMapVal(args, banexg.ParamUntil, int64(0))
-	if end <= 0 {
-		end = e.MilliSeconds()
-	}
-	if since <= 0 {
-		since = end - int64(limit)*fundingTickMs
-	}
-	raw, err := e.RequestData("FetchFundingRateHistory", MethodFundings, map[string]interface{}{"market_id": market.ID, "resolution": "1h",
-		"start_timestamp": since, "end_timestamp": end, "count_back": 0})
-	if err != nil {
-		return nil, err
-	}
-	var rsp struct {
-		Fundings []fundingRow `json:"fundings"`
-	}
-	if err = decode(raw, &rsp); err != nil {
-		return nil, err
-	}
-	res := make([]*banexg.FundingRate, 0, len(rsp.Fundings))
-	for _, r := range rsp.Fundings {
-		rate := fnum(r.Rate) / 100
-		if r.Direction == "short" {
-			rate = -rate
+	until := utils.GetMapVal(args, banexg.ParamUntil, int64(0))
+	return banexg.FundingBackward(since, until, limit, 100, func(end int64) ([]*banexg.FundingRate, *errs.Error) {
+		if end <= 0 {
+			end = e.MilliSeconds()
 		}
-		res = append(res, &banexg.FundingRate{Symbol: market.Symbol, FundingRate: rate, Timestamp: r.Timestamp * 1000})
-	}
-	slices.SortStableFunc(res, func(a, b *banexg.FundingRate) int { return int(a.Timestamp - b.Timestamp) })
-	if len(res) > limit {
-		res = res[:limit]
-	}
-	return res, nil
+		start := max(since, end-700*fundingTickMs)
+		raw, err := e.RequestData("FetchFundingRateHistory", MethodFundings, map[string]interface{}{"market_id": market.ID, "resolution": "1h",
+			"start_timestamp": start, "end_timestamp": end, "count_back": 0})
+		if err != nil {
+			return nil, err
+		}
+		var rsp struct {
+			Fundings []fundingRow `json:"fundings"`
+		}
+		if err = decode(raw, &rsp); err != nil {
+			return nil, err
+		}
+		res := make([]*banexg.FundingRate, 0, len(rsp.Fundings))
+		for _, r := range rsp.Fundings {
+			rate := fnum(r.Rate) / 100
+			if r.Direction == "short" {
+				rate = -rate
+			}
+			res = append(res, &banexg.FundingRate{Symbol: market.Symbol, FundingRate: rate, Timestamp: r.Timestamp * 1000})
+		}
+		return res, nil
+	})
 }
 
 // LoadLeverageBrackets only loads the markets: Lighter has one margin tier per market.

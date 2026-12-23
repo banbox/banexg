@@ -433,21 +433,21 @@ func (e *HTX) FetchFundingRateHistory(symbol string, since int64, limit int, par
 	if since > 0 {
 		args["start_time"] = since
 	}
-	if until := utils.PopMapVal(args, banexg.ParamUntil, int64(0)); until > 0 {
-		args["end_time"] = until
-	}
+	until := utils.PopMapVal(args, banexg.ParamUntil, int64(0))
 	args["limit"] = 100
-	if limit > 0 {
-		args["limit"] = min(limit, 100)
-	}
-	items, infos, err := reqList[fundingItem](e, "FetchFundingRateHistory", MethodLinGetFundHist, args)
-	if err != nil {
-		return nil, err
-	}
-	res := make([]*banexg.FundingRate, 0, len(items))
-	for i, it := range items {
-		res = append(res, &banexg.FundingRate{Symbol: market.Symbol, FundingRate: float64(it.Rate), Timestamp: int64(it.Time), Info: infos[i]})
-	}
-	slices.SortFunc(res, func(a, b *banexg.FundingRate) int { return int(a.Timestamp - b.Timestamp) })
-	return res, nil
+	return banexg.FundingBackward(since, until, limit, 100, func(before int64) ([]*banexg.FundingRate, *errs.Error) {
+		req := utils.SafeParams(args)
+		if before > 0 {
+			req["end_time"] = before
+		}
+		items, infos, err := reqList[fundingItem](e, "FetchFundingRateHistory", MethodLinGetFundHist, req)
+		if err != nil {
+			return nil, err
+		}
+		res := make([]*banexg.FundingRate, 0, len(items))
+		for i, it := range items {
+			res = append(res, &banexg.FundingRate{Symbol: market.Symbol, FundingRate: float64(it.Rate), Timestamp: int64(it.Time), Info: infos[i]})
+		}
+		return res, nil
+	})
 }

@@ -411,23 +411,25 @@ func (e *KuCoin) FetchFundingRateHistory(symbol string, since int64, limit int, 
 	if !market.Swap {
 		return nil, errs.NewMsg(errs.CodeParamInvalid, "funding rate only supports perpetual contracts")
 	}
-	to := utils.PopMapVal(args, banexg.ParamUntil, e.MilliSeconds())
-	from := since
-	if from <= 0 {
-		from = to - 7*24*3600*1000
-	}
-	args["symbol"], args["from"], args["to"] = market.ID, from, to
-	items, infos, err := banexg.RequestList[FundingHist](e.Exchange, "FetchFundingRateHistory", MethodFutGetFundHist, args)
-	if err != nil {
-		return nil, err
-	}
-	res := make([]*banexg.FundingRate, 0, len(items))
-	for i, it := range items {
-		res = append(res, &banexg.FundingRate{Symbol: market.Symbol, FundingRate: float64(it.FundingRate), Timestamp: int64(it.Timepoint), Info: infos[i]})
-	}
-	slices.SortFunc(res, func(a, b *banexg.FundingRate) int { return int(a.Timestamp - b.Timestamp) })
-	if limit > 0 && len(res) > limit {
-		res = res[len(res)-limit:]
-	}
-	return res, nil
+	until := utils.PopMapVal(args, banexg.ParamUntil, int64(0))
+	args["symbol"] = market.ID
+	return banexg.FundingBackward(since, until, limit, 100, func(to int64) ([]*banexg.FundingRate, *errs.Error) {
+		if to <= 0 {
+			to = e.MilliSeconds()
+		}
+		req := utils.SafeParams(args)
+		req["from"], req["to"] = since, to
+		if since <= 0 {
+			req["from"] = to - 30*24*3600*1000
+		}
+		items, infos, err := banexg.RequestList[FundingHist](e.Exchange, "FetchFundingRateHistory", MethodFutGetFundHist, req)
+		if err != nil {
+			return nil, err
+		}
+		res := make([]*banexg.FundingRate, 0, len(items))
+		for i, it := range items {
+			res = append(res, &banexg.FundingRate{Symbol: market.Symbol, FundingRate: float64(it.FundingRate), Timestamp: int64(it.Timepoint), Info: infos[i]})
+		}
+		return res, nil
+	})
 }

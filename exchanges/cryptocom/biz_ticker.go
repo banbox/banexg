@@ -281,30 +281,23 @@ func (e *Cryptocom) FetchFundingRateHistory(symbol string, since int64, limit in
 		return nil, errs.NewMsg(errs.CodeParamInvalid, "funding rate only supports perpetual contracts")
 	}
 	until := utils.PopMapVal(args, banexg.ParamUntil, int64(0))
-	if limit <= 0 {
-		limit = 100
-	}
-	args["instrument_name"], args["valuation_type"], args["count"] = market.ID, "funding_hist", limit
+	args["instrument_name"], args["valuation_type"], args["count"] = market.ID, "funding_hist", 1000
 	if since > 0 {
 		args["start_ts"] = since
 	}
-	if until > 0 {
-		args["end_ts"] = until
-	}
-	items, infos, err := requestList[ValueRsp](e, "FetchFundingRateHistory", MethodGetValuations, args)
-	if err != nil {
-		return nil, err
-	}
-	res := make([]*banexg.FundingRate, 0, len(items))
-	for i, it := range items {
-		res = append(res, &banexg.FundingRate{Symbol: market.Symbol, FundingRate: float64(it.Value), Timestamp: int64(it.Time), Info: infos[i]})
-	}
-	sort.Slice(res, func(i, j int) bool { return res[i].Timestamp < res[j].Timestamp })
-	if len(res) > limit {
-		if since > 0 {
-			return res[:limit], nil
+	return banexg.FundingBackward(since, until, limit, 100, func(before int64) ([]*banexg.FundingRate, *errs.Error) {
+		req := utils.SafeParams(args)
+		if before > 0 {
+			req["end_ts"] = before
 		}
-		return res[len(res)-limit:], nil
-	}
-	return res, nil
+		items, infos, err := requestList[ValueRsp](e, "FetchFundingRateHistory", MethodGetValuations, req)
+		if err != nil {
+			return nil, err
+		}
+		res := make([]*banexg.FundingRate, 0, len(items))
+		for i, it := range items {
+			res = append(res, &banexg.FundingRate{Symbol: market.Symbol, FundingRate: float64(it.Value), Timestamp: int64(it.Time), Info: infos[i]})
+		}
+		return res, nil
+	})
 }
