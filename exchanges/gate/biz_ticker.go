@@ -112,10 +112,10 @@ func parseTicker(e *Gate, t *Ticker, info *banexg.Info, marketType string) *bane
 	}
 }
 
-// FetchOHLCV supports params[banexg.ParamPriceType] = "mark" | "index" for futures price klines.
 // maxHistoryPoints is how far back gate serves candles of one interval, counted in points from now.
 const maxHistoryPoints = 10000
 
+// FetchOHLCV supports params[banexg.ParamPriceType] = "mark" | "index" for futures price klines.
 func (e *Gate) FetchOHLCV(symbol, timeframe string, since int64, limit int, params map[string]interface{}) ([]*banexg.Kline, *errs.Error) {
 	args, market, err := e.LoadArgsMarket(symbol, params)
 	if err != nil {
