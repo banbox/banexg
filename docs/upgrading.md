@@ -199,3 +199,30 @@
 - 修复：macOS 上 `utils.GetSystemProxy` 的 AppleScript 无效导致恒报错，改读 `scutil --proxy`；`docs` 包的生成脚本测试在缺少（未入库的）`docs/okx.md` 时跳过。
 - 仍为未知：A 股 ETF 的 T+N 与涨跌幅（tushare `fund_basic` 无法可靠区分基金类别）；tushare `.CSI` 等指数公司指数的 `ExgReal`/`Calendar`。
 
+
+## 9. 公共行情与下单的口径
+
+### K 线价格类型（破坏性）
+
+- 唯一参数名是 `params["priceType"]`（`banexg.ParamPriceType`），取值 `mark`、`index`、`premiumIndex`（别名 `premium`、`premium_index`）；空或 `last` 为成交 K 线。
+- 旧键 `price` 返回 `CodeParamInvalid`，不会被静默忽略。
+- 场所没有对应序列时返回 `CodeNotSupport` 且不发请求；成交 K 线不会冒充其他序列。价格类 K 线的 `Volume`/`Quote` 恒为 0。
+
+### 资金费历史
+
+- 结果按时间升序。`since>0`：从第一条 `>= since` 的记录开始；`limit<=0` 取到 `until`（缺省当前）的全部记录，`limit>0` 取最早的 `limit` 条。`since<=0`：最新的 `limit` 条。
+- Paradex 带 `since` 时每个 8 小时结算周期取一条。
+
+### 历史数据的保留期
+
+场所只保留有限历史时，早于保留期的 `since` 返回保留范围内最早的数据而不是报错（回补不中断），调用方按首条时间判断缺口：Kraken 现货 720 根、HTX 现货 2000 根（合约价格类 K 线仅最新 2000 根，更早返回 `CodeDataNotFound`）、Hyperliquid 5000 根、Gate 10000 根 K 线与 180 天资金费、OKX/Bitget 资金费约 3 个月。
+
+### 日线起点
+
+Bitget 的 `6h` 及以上、HTX 的 `1d` 及以上周期使用 UTC 00:00 起点（场所的 `utc` 粒度）；Deribit 的 `3h` 及以上与 BingX 现货历史的长周期由更小周期合成。此前按 UTC+8 或 08:00 起点存下的 K 线需要重新下载。
+
+### 下单与推送
+
+- Binance/Aster 期权订单走 eapi；期权不支持的参数返回 `CodeNotSupport`。
+- Bybit 合约的 reduce-only 订单带单个 `stopLossPrice`/`takeProfitPrice` 时成为条件单本身，两者同时给出仍拒绝。
+- Bybit 期权没有 K 线推送（`CodeNotSupport`）；成交推送只含已订阅的合约。
