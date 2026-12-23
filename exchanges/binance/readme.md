@@ -36,6 +36,10 @@
 - `cost` 仅现货市价单。另支持 `reduceOnly`、`closePosition`、`positionSide`、`goodTillDate`、`selfTradePrevention`（原生值）。
 - 旧键 `workingType` 改用 `triggerBy`；合约上的 `trailingDelta` 改用 `callbackRate`。
 
+## 期权单位
+
+Binance 期权按张（`Market.ContractSize` 个标的，DOGE 1000、XRP 100、其余 1）下单、按张报价。适配器统一换成基础币数量与每 1 基础币的权利金（下单、订单、盘口、K 线、ticker、逐笔、标记价、精度与限额），`ws` 标记价按标的订阅。私有接口未实测。
+
 ## 期权希腊值（`FetchGreeks`）
 
 不传 symbols 返回全部已加载期权。Delta/Gamma/Vega/Theta 为 Binance 原值；IV 为小数（0.97=97%），无报价记 0；无 Rho；`Underlying` 为指数价。期权 `Market.Underlying` 如 `BTCUSDT`，`OptionType` 为 `call`/`put`。
