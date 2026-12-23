@@ -2,6 +2,7 @@ package binance
 
 import (
 	"sync"
+	"time"
 
 	"github.com/banbox/banexg"
 	"github.com/banbox/banexg/errs"
@@ -21,6 +22,7 @@ type Binance struct {
 	banexg.LeverageTiers                   // by symbol; "*" is the offline fallback
 	algoOrderIDs         map[string]string // ws client + actual order ID: algo ID
 	algoOrderLock        sync.Mutex
+	newAlgoOrders        map[string]time.Time    // algo id and client id of the orders created here just now
 	balanceSyncs         map[string]*balanceSync // by balance chanKey
 	balanceSyncLock      sync.Mutex
 }

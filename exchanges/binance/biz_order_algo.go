@@ -3,7 +3,9 @@ package binance
 import (
 	"context"
 	"fmt"
+	"maps"
 	"strings"
+	"time"
 
 	"github.com/banbox/banexg"
 	"github.com/banbox/banexg/errs"
@@ -73,7 +75,36 @@ func (e *Binance) createAlgoOrder(market *banexg.Market, args map[string]interfa
 	var mapSymbol = func(mid string) string {
 		return market.Symbol
 	}
-	return parseOrder[*AlgoOrder](mapSymbol, rsp)
+	od, err := parseOrder[*AlgoOrder](mapSymbol, rsp)
+	if err == nil {
+		e.addNewAlgoOrder(od.ID, od.ClientOrderID)
+	}
+	return od, err
+}
+
+// algoVisibleDelay bounds how long after its creation the venue may still answer "does not exist" for an algo order
+// (seen up to 1.4s).
+const algoVisibleDelay = 10 * time.Second
+
+func (e *Binance) addNewAlgoOrder(keys ...string) {
+	e.algoOrderLock.Lock()
+	defer e.algoOrderLock.Unlock()
+	if e.newAlgoOrders == nil {
+		e.newAlgoOrders = map[string]time.Time{}
+	}
+	maps.DeleteFunc(e.newAlgoOrders, func(_ string, at time.Time) bool { return time.Since(at) > algoVisibleDelay })
+	for _, key := range keys {
+		if key != "" {
+			e.newAlgoOrders[key] = time.Now()
+		}
+	}
+}
+
+func (e *Binance) isNewAlgoOrder(key string) bool {
+	e.algoOrderLock.Lock()
+	defer e.algoOrderLock.Unlock()
+	at, ok := e.newAlgoOrders[key]
+	return ok && time.Since(at) <= algoVisibleDelay
 }
 
 func (e *Binance) fetchAlgoOrder(market *banexg.Market, id, clientOrderId string, args map[string]interface{}) (*banexg.Order, *errs.Error) {
@@ -92,8 +123,16 @@ func (e *Binance) fetchAlgoOrder(market *banexg.Market, id, clientOrderId string
 		args["algoId"] = id
 	}
 	tryNum := e.GetRetryNum("FetchOrder", 1)
+	// the request consumes args
+	key := clientOrderId
+	if key == "" {
+		key = "algo:" + id
+	}
 	rsp := e.RequestApiRetry(context.Background(), MethodFapiPrivateGetAlgoOrder, args, tryNum)
 	if rsp.Error != nil {
+		if rsp.Error.Code == errs.CodeOrderNotFound && e.isNewAlgoOrder(key) {
+			return nil, errs.NewMsg(errs.CodeExecutionUnknown, "binance does not show the new algo order %s yet, query again later: %s", key, rsp.Error.Message())
+		}
 		return nil, rsp.Error
 	}
 	var mapSymbol = func(mid string) string {

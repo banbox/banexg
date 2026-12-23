@@ -54,6 +54,10 @@ binance 私有推送的余额也满足同一恒等式（原来合约只把钱包
 - binance `FetchOrder` + `ParamCompleteOrder`：手续费币种不是结算币（BNB 抵扣）时原来返回 `CodeInvalidData`，现在按成交的 `commissionAsset` 返回。
 - binance 现货下单返回的 `Fee`：多币种成交不再相加；BNB 等第三种币的 `QuoteCost` 现为 0（原来、以及 ws 成交推送原来，都误填了 BNB 数量）。
 
+### binance 新建算法单的查询
+
+场所在接受算法单后约 1 秒内查询返回“订单不存在”（最终一致性）。同一实例创建后 10 秒内的这类应答，`FetchOrder` 现返回 `CodeExecutionUnknown`（原为 `CodeOrderNotFound`，易被当成未下单）；稍后再查即可，适配器不在内部等待重试。其他实例或进程查询仍得到 `CodeOrderNotFound`。
+
 ### 合约订单手续费
 
 - deribit：订单对象没有手续费字段（buy/sell 结果里的即时成交除外）。`FetchOrder` 现支持 `ParamCompleteOrder`，读 `get_user_trades_by_order`（24 小时前的读历史记录）填 `Order.Fee` 与 `Trades`。未用真实账户验证。

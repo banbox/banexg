@@ -31,7 +31,7 @@
 ## 订单说明
 
 - 类型：`market`、`limit`、`stop_market`、`stop_limit`、`take_profit_market`、`take_profit_limit`、`trailing_stop_market`。只做挂单用 `postOnly`（现货限 limit 单；合约发送 GTX）。
-- 每单只能带一个触发价（`triggerPrice`/`stopLossPrice`/`takeProfitPrice`）。`take_profit_*` 下的 `triggerPrice` 是止盈触发价。U 本位触发单走算法单接口。
+- 每单只能带一个触发价（`triggerPrice`/`stopLossPrice`/`takeProfitPrice`）。`take_profit_*` 下的 `triggerPrice` 是止盈触发价。U 本位触发单走算法单接口；该接口最终一致，新单约 1 秒内查不到，本实例创建后 10 秒内 `FetchOrder` 返回 `CodeExecutionUnknown`（稍后再查），不代表未下单。
 - 追踪止损只支持 `callbackRate`（百分比；现货换算为 trailingDelta 基点）和 `activationPrice`，不支持 `trailingDistance`。
 - `cost` 仅现货市价单。另支持 `reduceOnly`、`closePosition`、`positionSide`、`goodTillDate`、`selfTradePrevention`（原生值）。
 - 旧键 `workingType` 改用 `triggerBy`；合约上的 `trailingDelta` 改用 `callbackRate`。
