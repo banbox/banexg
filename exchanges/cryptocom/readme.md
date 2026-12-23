@@ -9,7 +9,7 @@
 | `BTCUSD-PERP` | `BTC/USD:USD` (linear perpetual) |
 | `BTCUSD-261225` | `BTC/USD:USD-261225` (future) |
 
-Non-crypto underlyings (e.g. `TSLAUSD-PERP`) have `Asset=cfd`.
+Non-crypto underlyings (e.g. `TSLAUSD-PERP`) have `Asset=cfd`: like other lot-quoted instruments their amounts stay in contracts of `ContractSize` units (every `contract_size` is 1 today).
 
 ## Features
 Market data, funding rates, create/edit/cancel/query orders, my trades, balance, positions; websocket order books (depth 10/50), trades, klines, mark price, my trades, balance. Not supported: leverage or margin-mode management, income history, position stream, options/warrants, OTO/OCO/list orders, transfers.

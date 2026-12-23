@@ -31,9 +31,18 @@ func orderStatus(status string, filled float64) string {
 	return status
 }
 
+// amountMul converts contracts to the banexg amount unit: base units for crypto perpetuals and futures; the
+// non-crypto (CFD) ones are lot-quoted, their amounts stay in contracts of ContractSize units.
+func amountMul(m *banexg.Market) float64 {
+	if m != nil && m.Asset != "" {
+		return 1
+	}
+	return banexg.SizeMul(m)
+}
+
 func (e *Cryptocom) parseOrder(o *OrderRsp, info *banexg.Info) *banexg.Order {
 	m := e.MarketByID(o.Instrument, "")
-	mul := banexg.SizeMul(m) // contracts -> base units
+	mul := amountMul(m) // contracts -> base units
 	filled, amount := float64(o.CumQuantity)*mul, float64(o.Quantity)*mul
 	created, updated := int64(o.CreateTime), int64(o.UpdateTime)
 	od := &banexg.Order{
@@ -78,7 +87,7 @@ func (e *Cryptocom) parseOrder(o *OrderRsp, info *banexg.Info) *banexg.Order {
 
 func (e *Cryptocom) parseMyTrade(t *MyTradeRsp, info *banexg.Info) *banexg.MyTrade {
 	m := e.MarketByID(t.Instrument, "")
-	amount, price := float64(t.Quantity)*banexg.SizeMul(m), float64(t.Price)
+	amount, price := float64(t.Quantity)*amountMul(m), float64(t.Price)
 	maker := strings.EqualFold(t.TakerSide, "MAKER")
 	tr := banexg.Trade{
 		ID: string(t.TradeID), Symbol: e.SymbolByID(t.Instrument, ""), Side: strings.ToLower(t.Side), Amount: amount,
@@ -179,7 +188,7 @@ func (e *Cryptocom) CreateOrder(symbol, odType, side string, amount, price float
 		if amt <= 0 {
 			return nil, errs.NewMsg(errs.CodeParamInvalid, "amount %v is below the minimum order size (%v)", amount, market.Precision.Amount)
 		}
-		req["quantity"] = utils.FmtFloat(amt / banexg.SizeMul(market))
+		req["quantity"] = utils.FmtFloat(amt / amountMul(market))
 	}
 	limit := !market_ && price > 0
 	if !market_ && price <= 0 {
@@ -276,7 +285,7 @@ func (e *Cryptocom) EditOrder(symbol, orderId, side string, amount, price float6
 	} else {
 		args["order_id"] = orderId
 	}
-	args["new_quantity"], args["new_price"] = utils.FmtFloat(amt/banexg.SizeMul(market)), utils.FmtFloat(px)
+	args["new_quantity"], args["new_price"] = utils.FmtFloat(amt/amountMul(market)), utils.FmtFloat(px)
 	ack, info, err := banexg.RequestItem[OrderAck](e.Exchange, "EditOrder", MethodAmendOrder, args)
 	if err != nil {
 		return nil, err
