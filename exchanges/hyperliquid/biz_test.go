@@ -273,3 +273,22 @@ func TestClientOrderID(t *testing.T) {
 		}
 	}
 }
+
+// The venue answers with the candle containing startTime; the first bar returned opens at or after since.
+func TestFetchOHLCVUnalignedSince(t *testing.T) {
+	var reqs int
+	const tf = int64(3600000)
+	since := time.Now().UnixMilli()/tf*tf - 10*tf + 1234
+	srv := newPageServer(t, func(start, end int64) string {
+		var rows []string
+		for ts := start / tf * tf; ts <= end; ts += tf {
+			rows = append(rows, fmt.Sprintf(`{"t":%d,"o":"1","c":"2","h":"3","l":"0.5","v":"10","n":7}`, ts))
+		}
+		return "[" + strings.Join(rows, ",") + "]"
+	}, &reqs)
+	exg := newTestExg(t, &fakeServer{srv: srv, info: map[string]string{}}, nil)
+	kl, err := exg.FetchOHLCV("BTC/USDC:USDC", "1h", since, 3, nil)
+	if err != nil || len(kl) != 3 || kl[0].Time != since-1234+tf || kl[2].Time != kl[0].Time+2*tf {
+		t.Fatalf("%v %v", kl, err)
+	}
+}

@@ -307,7 +307,8 @@ func (e *Hyperliquid) FetchOHLCV(symbol, timeframe string, since int64, limit in
 	if end <= 0 {
 		end = now
 	}
-	latest := since <= 0
+	// the venue answers with the candle that contains startTime; the first bar asked for opens at or after since
+	latest, minOpen := since <= 0, since
 	if latest {
 		since = end - int64(limit)*tfMS
 	}
@@ -322,7 +323,7 @@ func (e *Hyperliquid) FetchOHLCV(symbol, timeframe string, since int64, limit in
 			return nil, err
 		}
 		for _, r := range rows {
-			if len(res) == 0 || r.T > res[len(res)-1].Time {
+			if r.T >= minOpen && (len(res) == 0 || r.T > res[len(res)-1].Time) {
 				res = append(res, &banexg.Kline{Time: r.T, Open: pf(r.O), High: pf(r.H), Low: pf(r.L),
 					Close: pf(r.C), Volume: pf(r.V), TradeNum: r.N})
 			}
