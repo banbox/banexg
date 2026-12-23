@@ -227,21 +227,23 @@ func (t *InverseTicker24hr) ToStdTicker(e *Binance, marketType string, info *ban
 }
 
 func (t *OptionTicker) ToStdTicker(e *Binance, marketType string, info *banexg.Info) *banexg.Ticker {
+	market := e.MarketByID(t.Symbol, marketType)
+	unit := optUnit(market)
 	ticker := &banexg.Ticker{
-		Symbol:        e.MarketByID(t.Symbol, marketType).SymbolOrEmpty(),
+		Symbol:        market.SymbolOrEmpty(),
 		TimeStamp:     t.CloseTime,
-		Change:        t.PriceChange,
+		Change:        optDiv(t.PriceChange, unit),
 		Percentage:    t.PriceChangePercent * 100, // option priceChangePercent is a fraction (0.333 = 33.3%)
-		PreviousClose: t.Open,
-		Last:          t.LastPrice,
-		Close:         t.LastPrice,
-		Open:          t.Open,
-		High:          t.High,
-		Low:           t.Low,
-		BaseVolume:    t.Volume,
+		PreviousClose: optDiv(t.Open, unit),
+		Last:          optDiv(t.LastPrice, unit),
+		Close:         optDiv(t.LastPrice, unit),
+		Open:          optDiv(t.Open, unit),
+		High:          optDiv(t.High, unit),
+		Low:           optDiv(t.Low, unit),
+		BaseVolume:    optQty(t.Volume, unit),
 		QuoteVolume:   t.Amount,
-		Bid:           t.BidPrice,
-		Ask:           t.AskPrice,
+		Bid:           optDiv(t.BidPrice, unit),
+		Ask:           optDiv(t.AskPrice, unit),
 	}
 	return ticker
 }

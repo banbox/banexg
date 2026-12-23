@@ -517,10 +517,21 @@ func (e *Binance) prepareMarkPrices(isSub bool, symbols []string, params map[str
 	if err != nil {
 		return "", nil, err
 	}
+	option := marketType == banexg.MarketOption
 	if len(symbols) == 0 {
+		if option {
+			return "", nil, errs.NewMsg(errs.CodeParamRequired, "WatchMarkPrices requires symbols for options")
+		}
 		symbols = []string{"!markPrice@arr" + intv}
 	}
+	if option && intv != "" {
+		return "", nil, errs.NewMsg(errs.CodeNotSupport, "option mark prices have a fixed push speed")
+	}
 	err = e.WriteWSMsg(client, 0, isSub, symbols, func(m *banexg.Market, _ int) string {
+		if m.Option { // options push the whole chain of an underlying
+			under, _ := m.Info.Get("underlying").(string)
+			return strings.ToLower(under) + "@optionMarkPrice"
+		}
 		return m.LowercaseID + "@markPrice" + intv
 	}, nil)
 	if err != nil {
@@ -541,12 +552,16 @@ func (e *Binance) handleMarkPrices(client *banexg.WsClient, msgList []map[string
 	var marketId string
 	for _, msg := range msgList {
 		marketId, _ = utils.SafeMapVal(msg, "s", "")
-		markPrice, _ := utils.SafeMapVal(msg, "p", float64(0))
-		symbol := e.MarketByID(marketId, client.MarketType).SymbolOrEmpty()
-		if symbol == "" {
+		priceKey := "p"
+		if client.MarketType == banexg.MarketOption {
+			priceKey = "mp"
+		}
+		markPrice, _ := utils.SafeMapVal(msg, priceKey, float64(0))
+		market := e.MarketByID(marketId, client.MarketType)
+		if market.SymbolOrEmpty() == "" {
 			continue
 		}
-		res[symbol] = markPrice
+		res[market.Symbol] = optDiv(markPrice, optUnit(market))
 	}
 	maps.Copy(data, res)
 	e.MarkPriceLock.Unlock()
@@ -564,9 +579,11 @@ func (e *Binance) handleMarkPrices(client *banexg.WsClient, msgList []map[string
 		marketId = strings.Split(marketId, "_")[0]
 		subsKey = marketId + "@markPrice"
 	} else {
-		// 期权，使用-隔开的第一个
-		marketId = strings.Split(marketId, "-")[0]
-		subsKey = marketId + "@markPrice"
+		// options are subscribed per underlying, e.g. BTC-... -> btcusdt@optionMarkPrice
+		if market := e.MarketByID(strings.ToUpper(marketId), client.MarketType); market != nil {
+			under, _ := market.Info.Get("underlying").(string)
+			subsKey = strings.ToLower(under) + "@optionMarkPrice"
+		}
 	}
 	client.SetSubsKeyStamp(subsKey, bntp.UTCStamp())
 	chanKey := client.Prefix(client.MarketType + "@markPrice")
@@ -577,10 +594,14 @@ func (e *Binance) handleTrade(client *banexg.WsClient, msg map[string]string) {
 	// event: aggTrade/trade
 	event, _ := utils.SafeMapVal(msg, "e", "trade")
 	var isAggTrade = event == "aggTrade"
-	var chanKey = client.Prefix(client.MarketType + "@" + event)
+	stream := event
+	if client.MarketType == banexg.MarketOption && event == "trade" {
+		stream = "optionTrade" // the option trade stream is subscribed by this name but pushes "trade" events
+	}
+	var chanKey = client.Prefix(client.MarketType + "@" + stream)
 	marketId, _ := utils.SafeMapVal(msg, "s", "")
 	var symbol = e.MarketByID(marketId, client.MarketType).SymbolOrEmpty()
-	client.SetSubsKeyStamp(strings.ToLower(marketId)+"@"+event, bntp.UTCStamp())
+	client.SetSubsKeyStamp(strings.ToLower(marketId)+"@"+stream, bntp.UTCStamp())
 	var tradeId string
 	if isAggTrade {
 		tradeId, _ = utils.SafeMapVal(msg, "a", "")
@@ -591,12 +612,15 @@ func (e *Binance) handleTrade(client *banexg.WsClient, msg map[string]string) {
 	quality, _ := utils.SafeMapVal(msg, "q", float64(0))
 	price, _ := utils.SafeMapVal(msg, "p", float64(0))
 	tradeTime, _ := utils.SafeMapVal(msg, "T", int64(0))
+	market := e.MarketByID(marketId, client.MarketType)
+	unit := optUnit(market)
+	quality, price = optQty(quality, unit), optDiv(price, unit)
 	var trade = &banexg.Trade{
 		ID:        tradeId,
 		Symbol:    symbol,
 		Amount:    quality,
 		Price:     price,
-		Cost:      banexg.FillCost(e.MarketByID(marketId, client.MarketType), quality, price),
+		Cost:      banexg.FillCost(market, quality, price),
 		Timestamp: tradeTime,
 		Maker:     maker,
 		Info:      banexg.InfoOf(utils.ToStdMap(msg)),
@@ -688,6 +712,7 @@ func (e *Binance) handleOHLCV(client *banexg.WsClient, msg map[string]string) {
 			TradeNum:  k.TradeNum,
 		},
 	}
+	scaleOptionKlines(market, &kline.Kline)
 	banexg.WriteOutChan(e.Exchange, chanKey, kline, true)
 }
 
@@ -967,6 +992,10 @@ func (e *Binance) handleOrderUpdate(client *banexg.WsClient, msg map[string]stri
 		return
 	}
 	trade.Symbol = market.Symbol
+	if unit := optUnit(market); unit != 1 { // contracts and premiums per contract, like the REST orders
+		trade.Amount, trade.Filled = optQty(trade.Amount, unit), optQty(trade.Filled, unit)
+		trade.Price, trade.Average = optDiv(trade.Price, unit), optDiv(trade.Average, unit)
+	}
 	if market.Inverse {
 		trade.Cost = banexg.FillCost(market, trade.Amount, trade.Price) // the push has no quote amount for contracts
 	}

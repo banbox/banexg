@@ -306,7 +306,7 @@ func parseTicker(e *OKX, item *Ticker, info map[string]interface{}, marketType s
 		// derivatives: vol24h is in contracts and volCcy24h in base coins
 		baseVol := quoteVol
 		quoteVol = baseVol * last
-		if market != nil && market.Inverse {
+		if market != nil && market.Inverse && !market.Option {
 			quoteVol = vol * market.ContractSize
 		}
 		vol = baseVol

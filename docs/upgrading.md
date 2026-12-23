@@ -1,7 +1,26 @@
 # 升级指南
 
+- [从 v1.0.2 升级](#从-v102-升级)
 - [从 v1.0.1 升级](#从-v101-升级)
 - 更早版本升级到 v1.0 系列：另读第 1–8 节（文中“上一发布版本”指 v1.0 之前的版本）。
+
+## 从 v1.0.2 升级
+
+### 期权口径（破坏性）
+
+所有场所的加密期权（含币本位）统一为：数量是**基础币数量**，价格是**每 1 基础币的权利金**，`Cost = Filled × Average`。调用方不需要乘任何乘数（与 U 本位合约同一条规则，与 `Market.Inverse` 无关）。`Market.ContractSize` 只是场所一张对应的基础币数量。
+
+| 场所 | 旧 | 新 |
+|---|---|---|
+| binance | 数量为张、价格为每张权利金（DOGE 一张 1000、XRP 100，其余 1） | 数量 × unit、价格 ÷ unit：下单、订单、盘口、K 线、ticker、逐笔、标记价、精度与限额 |
+| okx | 数量为张，`ContractSize` 忽略 `ctMult`（恒为 1，实际一张 0.01 BTC 等） | `ContractSize = ctVal × ctMult`，数量换算为币（BTC-USD 币本位族同样换算） |
+| bybit、deribit | 已是基础币 | 不变 |
+
+- `banexg.SizeMul`、`FillCost`、`FillTracker` 不再把 `Inverse` 的期权当反向合约（deribit、okx 币本位期权）。
+- binance 期权此前下单发往 U 本位合约端点、客户端订单号参数名错误、订单响应无法解析，现已修复；`WatchTrades` 原先订到无数据的路由且推送进错通道，`WatchMarkPrices` 原先订不到数据，现改按标的订阅（须传 symbols）。下单与订单解析未用真实账户验证。
+- bybit 期权 ticker 的 `QuoteVolume`、deribit 币本位期权 ticker 的 `QuoteVolume` 现为 0（场所只给标的名义价值 / USD 额，不是权利金成交额）。
+- okx 币本位期权 ticker 的 `QuoteVolume` 原为张数，现为币数 × 最新价。
+- **需重下**：binance unit≠1 期权（DOGE、XRP）的 K 线（价格与成交量都变）；okx 期权 K 线不受影响（原本就按币）。
 
 ## 从 v1.0.1 升级
 
@@ -58,7 +77,7 @@ ticker 同样改正：binance 币本位原来 `QuoteVolume` = 0；bybit、mexc �
 - cryptocom 带 `since` 时从 `since` 起连续返回。
 - gate 早于 10000 根历史上限、bingx 现货 1m 早于 7 天保留期的部分按历史起点处理：截断或返回空列表，不再报错。
 - hyperliquid、lighter、pacifica 在小 `limit` 遇到长段无数据时放宽请求窗口，请求数大幅减少。
-- binance 期权 K 线原先解码失败，现可用（`Volume` 为张数，每张一单位标的）。
+- binance 期权 K 线原先解码失败，现可用。
 
 ### 市场与币种元数据
 

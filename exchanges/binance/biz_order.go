@@ -71,7 +71,7 @@ func (e *Binance) FetchOrder(symbol, orderId string, params map[string]interface
 	case MethodPrivateGetOrder:
 		return parseOrder[*SpotOrder](mapSymbol, rsp)
 	case MethodEapiPrivateGetOrder:
-		return parseOrder[*OptionOrder](mapSymbol, rsp)
+		return e.parseOptionOrder(mapSymbol, rsp)
 	case MethodFapiPrivateGetOrder:
 		order, err := parseOrder[*FutureOrder](mapSymbol, rsp)
 		if err != nil || !complete {
@@ -309,7 +309,7 @@ func (e *Binance) doFetchOrders(args map[string]interface{}, method string, mark
 	case MethodPrivateGetAllOrders:
 		return parseOrders[*SpotOrder](mapSymbol, rsp)
 	case MethodEapiPrivateGetHistoryOrders:
-		return parseOrders[*OptionOrder](mapSymbol, rsp)
+		return e.parseOptionOrders(mapSymbol, rsp)
 	case MethodFapiPrivateGetAllOrders:
 		return parseOrders[*FutureOrder](mapSymbol, rsp)
 	case MethodDapiPrivateGetAllOrders:
@@ -409,7 +409,7 @@ func (e *Binance) FetchOpenOrders(symbol string, since int64, limit int, params 
 	case MethodPrivateGetOpenOrders:
 		return parseOrders[*SpotOrder](mapSymbol, rsp)
 	case MethodEapiPrivateGetOpenOrders:
-		return parseOrders[*OptionOrder](mapSymbol, rsp)
+		return e.parseOptionOrders(mapSymbol, rsp)
 	case MethodFapiPrivateGetOpenOrders:
 		return parseOrders[*FutureOrder](mapSymbol, rsp)
 	case MethodDapiPrivateGetOpenOrders:
@@ -581,7 +581,7 @@ func (e *Binance) CancelOrder(id string, symbol string, params map[string]interf
 	} else if method == MethodDapiPrivateDeleteOrder {
 		return e.parseInverseOrder(mapSymbol, rsp)
 	} else if method == MethodEapiPrivateDeleteOrder {
-		return parseOrder[*OptionOrder](mapSymbol, rsp)
+		return e.parseOptionOrder(mapSymbol, rsp)
 	} else {
 		// spot margin sor
 		return parseOrder[*SpotOrder](mapSymbol, rsp)
@@ -761,8 +761,8 @@ func (o *OptionOrder) ToStdOrder(mapSymbol func(string) string, info *banexg.Inf
 	result.Datetime = utils.ISO8601(timeStamp)
 	result.ReduceOnly = o.ReduceOnly
 	result.Average = avgPrice
-	result.Amount = o.Quantity
-	result.Fee = &banexg.Fee{Currency: o.QuoteAsset, Cost: o.Fee, QuoteCost: o.Fee}
+	result.Amount = float64(o.Quantity)
+	result.Fee = &banexg.Fee{Currency: o.QuoteAsset, Cost: float64(o.Fee), QuoteCost: float64(o.Fee)}
 	result.PostOnly = o.PostOnly
 	return result
 }

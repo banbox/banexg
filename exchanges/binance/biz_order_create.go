@@ -237,7 +237,11 @@ func (e *Binance) CreateOrder(symbol, odType, side string, amount float64, price
 		brokerId := utils.GetMapVal(params, banexg.ParamBrokerId, "")
 		clientOrderId = brokerId + utils.UUID(22)
 	}
-	args["newClientOrderId"] = clientOrderId
+	if market.Option {
+		args["clientOrderId"] = clientOrderId // the options API has its own name and ignores newClientOrderId
+	} else {
+		args["newClientOrderId"] = clientOrderId
+	}
 	odRspType := "RESULT"
 	if market.Spot || market.Type == banexg.MarketMargin {
 		if rspType, ok := e.newOrderRespType[odType]; ok {
@@ -330,7 +334,7 @@ func (e *Binance) CreateOrder(symbol, odType, side string, amount float64, price
 		if err != nil {
 			return nil, err
 		}
-		args["quantity"] = amtStr
+		args["quantity"] = optDiv(amtStr, optUnit(market))
 	}
 	if priceRequired {
 		if price == 0 {
@@ -340,7 +344,7 @@ func (e *Binance) CreateOrder(symbol, odType, side string, amount float64, price
 		if err != nil {
 			return nil, err
 		}
-		args["price"] = priceStr
+		args["price"] = optQty(priceStr, optUnit(market)) // the venue premium is per contract
 	}
 	// futures stop / take profit limit orders take GTX too
 	if postOnly && market.Contract && (odType == bnStop || odType == bnTakeProfit) {
@@ -378,7 +382,9 @@ func (e *Binance) CreateOrder(symbol, odType, side string, amount float64, price
 		}
 	}
 	method := MethodPrivatePostOrder
-	if sor {
+	if market.Option { // option markets are Linear too: decide them first
+		method = MethodEapiPrivatePostOrder
+	} else if sor {
 		method = MethodPrivatePostSorOrder
 	} else if market.Linear {
 		method = MethodFapiPrivatePostOrder
@@ -386,8 +392,6 @@ func (e *Binance) CreateOrder(symbol, odType, side string, amount float64, price
 		method = MethodDapiPrivatePostOrder
 	} else if market.Type == banexg.MarketMargin || marginMode != "" {
 		method = MethodSapiPostMarginOrder
-	} else if market.Option {
-		method = MethodEapiPrivatePostOrder
 	}
 	if market.Spot || market.Type == banexg.MarketMargin {
 		test := utils.GetMapVal(args, ParamTest, false)
@@ -425,7 +429,7 @@ func (e *Binance) CreateOrder(symbol, odType, side string, amount float64, price
 	} else if method == MethodDapiPrivatePostOrder {
 		return e.parseInverseOrder(mapSymbol, rsp)
 	} else if method == MethodEapiPrivatePostOrder {
-		return parseOrder[*OptionOrder](mapSymbol, rsp)
+		return e.parseOptionOrder(mapSymbol, rsp)
 	} else {
 		// spot margin sor
 		return parseOrder[*SpotOrder](mapSymbol, rsp)

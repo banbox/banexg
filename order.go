@@ -32,15 +32,16 @@ func (e *Exchange) PopTif(args map[string]interface{}, m *Market) string {
 
 // Order quantities and cost. Amount, Filled and Remaining (and Trade/MyTrade.Amount, Position.Contracts, order book
 // sizes, ticker volumes) are in base-asset units for crypto spot and contract markets: the adapter converts to and
-// from the venue's contracts with Market.ContractSize (SizeMul) on both the order and the response side. Two
-// exceptions keep the venue's unit, with Market.ContractSize telling what one unit is worth: inverse contracts
-// (Market.Inverse) count contracts whose face value is ContractSize in the quote currency, and lot-quoted
+// from the venue's contracts with Market.ContractSize (SizeMul) on both the order and the response side; options
+// follow this rule on every venue, coin-settled ones included, their price being the premium per base unit. Two
+// exceptions keep the venue's unit, with Market.ContractSize telling what one unit is worth: inverse futures and
+// swaps (Market.Inverse) count contracts whose face value is ContractSize in the quote currency, and lot-quoted
 // instruments (Market.Asset set: futures, CFDs, shares, FX lots) count lots/shares/units, their notional being
 // quantity x ContractSize x price. Cost is the quote-currency value of the fills, Filled x Average in
 // that same unit: NO contract multiplier is added on top, so Cost/Filled is always the fill price and
 // Cost-delta/Filled-delta the price of a partial fill (FillTracker relies on this). The notional of a lot-quoted
 // market is Cost x SizeMul(market). Trade.Cost follows the same rule (Amount x Price). The exception is inverse
-// contracts (Market.Inverse): their Order/Trade/MyTrade Cost is the quote-currency face value of the fills,
+// futures and swaps: their Order/Trade/MyTrade Cost is the quote-currency face value of the fills,
 // Filled x ContractSize (0 while nothing is filled), independent of the price; use banexg.FillCost. FillTracker
 // therefore takes the price of an inverse fill from Average, not from Cost.
 type Order struct {

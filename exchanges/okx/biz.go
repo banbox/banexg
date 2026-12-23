@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"maps"
+	"math"
 	"net/http"
 	"slices"
 	"strings"
@@ -193,6 +194,9 @@ func parseInstrument(e *OKX, inst *Instrument) *banexg.Market {
 	lotSz := parseFloat(inst.LotSz)
 	minSz := parseFloat(inst.MinSz)
 	ctVal := parseFloat(inst.CtVal)
+	if ctMult := parseFloat(inst.CtMult); ctMult > 0 { // one contract is ctVal x ctMult (BTC options: 1 x 0.01 BTC)
+		ctVal = math.Round(ctVal*ctMult*1e10) / 1e10
+	}
 	created := parseInt(inst.ListTime)
 
 	mktType := parseMarketType(inst.InstType, inst.CtType)

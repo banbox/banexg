@@ -154,6 +154,9 @@ func (t *BaseTicker) ToStdTicker(e *Bybit, marketType string, info map[string]in
 	high := parseBybitNum(t.HighPrice24h)
 	low := parseBybitNum(t.LowPrice24h)
 	vol, quoteVol := bybitVolumes(marketType == banexg.MarketInverse, parseBybitNum(t.Volume24h), parseBybitNum(t.Turnover24h))
+	if marketType == banexg.MarketOption {
+		quoteVol = 0 // option turnover24h is the underlying notional at the index price, no premium turnover is served
+	}
 	lastPrice := parseBybitNum(t.LastPrice)
 	return &banexg.Ticker{
 		Symbol:      symbol,

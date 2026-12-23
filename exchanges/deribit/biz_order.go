@@ -28,15 +28,6 @@ var orderTypeBack = map[string]string{
 	"trailing_stop": banexg.OdTypeTrailingStopMarket,
 }
 
-// quoteCost is the traded value in the quote currency: inverse futures amounts are USD (ContractSize 1 per
-// unit), options are priced in coin.
-func quoteCost(m *banexg.Market, amount, price float64) float64 {
-	if m != nil && m.Option {
-		return amount * price
-	}
-	return banexg.FillCost(m, amount, price)
-}
-
 func orderStatus(state string, filled, amount float64) string {
 	switch state {
 	case "open", "untriggered":
@@ -93,7 +84,7 @@ func (e *Deribit) parseOrder(o *OrderRsp, info *banexg.Info) *banexg.Order {
 		Remaining:           math.Max(amount-filled, 0),
 		PositionSide:        posSideOf(market),
 		TriggerPrice:        float64(o.TriggerPrice),
-		Cost:                quoteCost(market, filled, avg),
+		Cost:                banexg.FillCost(market, filled, avg),
 		PostOnly:            o.PostOnly,
 		ReduceOnly:          o.ReduceOnly,
 	}
@@ -115,7 +106,7 @@ func (e *Deribit) parseTrade(t *TradeRsp, info *banexg.Info) *banexg.Trade {
 	amount, price := float64(t.Amount), float64(t.Price)
 	tr := &banexg.Trade{
 		ID: t.TradeID, Symbol: symbol, Side: strings.ToLower(t.Direction), Type: orderTypeBack[t.OrderType],
-		Amount: amount, Price: price, Cost: quoteCost(market, amount, price), Order: t.OrderID,
+		Amount: amount, Price: price, Cost: banexg.FillCost(market, amount, price), Order: t.OrderID,
 		Timestamp: int64(t.Timestamp), Maker: t.Liquidity == "M", Info: info,
 	}
 	if t.Fee != 0 {

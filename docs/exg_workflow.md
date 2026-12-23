@@ -86,8 +86,8 @@
 
 ## 字段语义口径（上层不分场所使用，所有适配器必须一致）
 
-1. **数量单位**：`Order.Amount/Filled/Remaining`、`Trade/MyTrade.Amount`、`Position.Contracts`、订单簿档位数量、`Ticker.BidVolume/AskVolume`，在数字货币现货与合约市场一律是**基础资产单位**。`Market.ContractSize` 表示“一张=多少基础资产”，适配器下单时把基础单位换成张数（`PrecAmount` 取整，用 `banexg.SizeMul`），解析响应与推送时换回来，下单与查回必须对称。两类例外保持场所自身的数量单位：
-   - **反向合约**（`Market.Inverse`，面值以计价币计）：数量是张数，`ContractSize` 是每张的计价币面值，名义价值（计价币）= 张数 × `ContractSize`。
+1. **数量单位**：`Order.Amount/Filled/Remaining`、`Trade/MyTrade.Amount`、`Position.Contracts`、订单簿档位数量、`Ticker.BidVolume/AskVolume`，在数字货币现货与合约市场一律是**基础资产单位**。`Market.ContractSize` 表示“一张=多少基础资产”，适配器下单时把基础单位换成张数（`PrecAmount` 取整，用 `banexg.SizeMul`），解析响应与推送时换回来，下单与查回必须对称。**期权同样适用，且所有场所一致**（含币本位期权）：数量是标的基础币数量，价格是**每 1 基础币**的权利金（按张报价的场所要同时换算价格，如 binance DOGE 期权一张 1000 DOGE），`Cost = 数量 × 价格`，`ContractSize` 是场所一张对应的基础币数量（原生就按币下单的场所为 1），只供适配器换算，调用方不再乘。两类例外保持场所自身的数量单位（期权不属于任一类）：
+   - **反向合约**（`Market.Inverse` 的期货与永续，面值以计价币计）：数量是张数，`ContractSize` 是每张的计价币面值，名义价值（计价币）= 张数 × `ContractSize`。
    - **手/股/份计价的品种**（`Market.Asset` 非空：国内期货、tradovate、zerodha F&O、ig CFD、股票、外汇手数等）：数量就是手/股/份/场所单位，不换算；`ContractSize` 是合约乘数（一手对应多少基础单位，股票为 1），名义价值 = 数量 × `ContractSize` × 价格。
    **成交量统计**（`Kline`、`Ticker.BaseVolume/QuoteVolume`，REST/推送/归档同一口径）不适用上述反向合约例外：
    - `Kline.Volume/BuyVolume`、`Ticker.BaseVolume` 是**基础资产数量**（币数），反向合约也是币数而非张数；合约张数按 `ContractSize` 换算。手数计价品种保持场所单位。

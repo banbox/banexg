@@ -80,7 +80,7 @@ func (e *Binance) FetchGreeks(symbols []string, params map[string]interface{}) (
 		res = append(res, &banexg.OptionGreeks{
 			Symbol: market.Symbol, TimeStamp: idx.Time, Underlying: idx.IndexPrice, Info: infos[i],
 			Delta: row.Delta, Gamma: row.Gamma, Vega: row.Vega, Theta: row.Theta,
-			MarkIV: row.MarkIV, BidIV: max(row.BidIV, 0), AskIV: max(row.AskIV, 0), MarkPrice: row.MarkPrice,
+			MarkIV: row.MarkIV, BidIV: max(row.BidIV, 0), AskIV: max(row.AskIV, 0), MarkPrice: optDiv(row.MarkPrice, optUnit(market)),
 		})
 	}
 	return res, nil

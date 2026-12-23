@@ -206,20 +206,27 @@ type FeeTierItem struct {
 	Rate   float64
 }
 
+// faceValued reports an inverse future or swap: its amounts count contracts whose ContractSize is a face value in the
+// quote currency. Options are never face valued, coin-settled ones included: their amounts are base units.
+func faceValued(m *Market) bool {
+	return m != nil && m.Inverse && !m.Option
+}
+
 // SizeMul converts contracts to base units: the contract size for contract markets and lot-quoted instruments
 // (Asset set, e.g. an IG CFD whose amounts are contracts of ContractSize underlying units), 1 otherwise (inverse
-// contracts keep counting contracts, their ContractSize is a quote-currency face value, see FillCost).
+// futures and swaps keep counting contracts, their ContractSize is a quote-currency face value, see FillCost).
 func SizeMul(m *Market) float64 {
-	if m != nil && (m.Contract || m.Asset != "") && !m.Inverse && m.ContractSize > 0 {
+	if m != nil && (m.Contract || m.Asset != "") && !faceValued(m) && m.ContractSize > 0 {
 		return m.ContractSize
 	}
 	return 1
 }
 
-// FillCost is the Cost of a fill of amount at price: amount x price, or for an inverse contract (amount counts
-// contracts) the quote-currency face value amount x ContractSize, which does not depend on the price.
+// FillCost is the Cost of a fill of amount at price: amount x price (for an option the premium), or for an inverse
+// future or swap (amount counts contracts) the quote-currency face value amount x ContractSize, which does not
+// depend on the price.
 func FillCost(m *Market, amount, price float64) float64 {
-	if m != nil && m.Inverse && m.ContractSize > 0 {
+	if faceValued(m) && m.ContractSize > 0 {
 		return amount * m.ContractSize
 	}
 	return amount * price

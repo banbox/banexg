@@ -75,16 +75,19 @@ func parseOrderBook[T IBnbOrderBook](m *banexg.Market, rsp *banexg.HttpRes) (*ba
 func (o BaseOrderBook) ToStdOrderBook(market *banexg.Market) *banexg.OrderBook {
 	var asks = make([][2]float64, len(o.Asks))
 	var bids = make([][2]float64, len(o.Bids))
+	unit := optUnit(market)
 	for i, it := range o.Asks {
 		item := [2]float64{}
 		item[0], _ = strconv.ParseFloat(it[0], 64)
 		item[1], _ = strconv.ParseFloat(it[1], 64)
+		item[0], item[1] = optDiv(item[0], unit), optQty(item[1], unit)
 		asks[i] = item
 	}
 	for i, it := range o.Bids {
 		item := [2]float64{}
 		item[0], _ = strconv.ParseFloat(it[0], 64)
 		item[1], _ = strconv.ParseFloat(it[1], 64)
+		item[0], item[1] = optDiv(item[0], unit), optQty(item[1], unit)
 		bids[i] = item
 	}
 	return banexg.NewOrderBook(market.Symbol, 0, 0, asks, bids, 0, 0)

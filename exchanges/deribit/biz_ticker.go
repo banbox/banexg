@@ -31,6 +31,10 @@ func (e *Deribit) parseTicker(t *TickerRsp, info *banexg.Info) *banexg.Ticker {
 		open = last / (1 + pct/100)
 	}
 	ts := firstNum(t.Timestamp, t.Creation)
+	quoteVol := firstNum(t.Stats.VolumeNotional, t.VolumeNotional, t.Stats.VolumeUsd, t.VolumeUsd)
+	if m := e.MarketByID(t.InstrumentName, ""); m != nil && m.Option && m.Inverse {
+		quoteVol = 0 // coin-settled premiums are priced in coin, the ticker only states the turnover in USD
+	}
 	return &banexg.Ticker{
 		Symbol:        e.SymbolByID(t.InstrumentName, ""),
 		TimeStamp:     int64(ts),
@@ -47,7 +51,7 @@ func (e *Deribit) parseTicker(t *TickerRsp, info *banexg.Info) *banexg.Ticker {
 		Change:        last - open,
 		Percentage:    pct,
 		BaseVolume:    firstNum(t.Stats.Volume, t.Volume),
-		QuoteVolume:   firstNum(t.Stats.VolumeNotional, t.VolumeNotional, t.Stats.VolumeUsd, t.VolumeUsd),
+		QuoteVolume:   quoteVol,
 		MarkPrice:     float64(t.MarkPrice),
 		IndexPrice:    float64(t.IndexPrice),
 		OpenInterest:  float64(t.OpenInterest),

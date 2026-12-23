@@ -122,7 +122,7 @@ func (t *FillTracker) MyTrade(exg interface{}, o *Order, seed bool) *MyTrade {
 	}
 	amount, price, cost := delta, o.Average, o.Cost-prev.cost
 	market := marketOfOrder(exg, o)
-	if delta > 0 && cost > 0 && (market == nil || !market.Inverse) {
+	if delta > 0 && cost > 0 && !faceValued(market) {
 		price = cost / delta
 	} else if delta <= 0 {
 		amount, price = o.Amount, o.Price // terminal order without new fill

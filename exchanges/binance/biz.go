@@ -409,6 +409,7 @@ func (e *Binance) mapMarket(mar *BnbMarket, info *banexg.Info) *banexg.Market {
 	if isOption {
 		market.Exercise = banexg.ExerciseEuropean // Binance options are European style and cash settled
 		market.Rules = &banexg.TradeRules{Delivery: banexg.DeliveryCash}
+		scaleOptionMarket(&market)
 	}
 	return &market
 }
@@ -759,12 +760,14 @@ func (e *Binance) FetchOHLCV(symbol, timeframe string, since int64, limit int, p
 		return parseBnbPriceOHLCV(rsp)
 	}
 	volIndex, buyVolIdx, quoteIdx, quoteMul := klineColumns(market)
-	return parseBnbOHLCV(rsp, volIndex, buyVolIdx, quoteIdx, quoteMul)
+	klines, err := parseBnbOHLCV(rsp, volIndex, buyVolIdx, quoteIdx, quoteMul)
+	scaleOptionKlines(market, klines...)
+	return klines, err
 }
 
 // klineColumns locates volume, taker buy volume and quote volume in a kline row (REST array or Vision CSV); quote
 // values are scaled by quoteMul. dapi has no quote volume: columns 5/9 count contracts, each worth ContractSize
-// quote units, and 7/10 are base coin amounts. Options share the spot layout (volume in contracts of one unit).
+// quote units, and 7/10 are base coin amounts. Options share the spot layout, volume in contracts (scaleOptionKlines).
 func klineColumns(market *banexg.Market) (volIndex, buyVolIndex, quoteIndex int, quoteMul float64) {
 	if market == nil || !market.Inverse {
 		return 5, 9, 7, 1
