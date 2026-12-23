@@ -215,7 +215,11 @@ func (e *Edgex) FetchOrderBook(symbol string, limit int, params map[string]inter
 	if err != nil {
 		return nil, err
 	}
-	raw, err := e.request(MethodDepth, map[string]interface{}{"contractId": m.ID, "level": bookLevel(limit)})
+	text, err := e.CallApi(MethodDepth, MethodDepth, map[string]interface{}{"contractId": m.ID, "level": bookLevel(limit)})
+	if err != nil {
+		return nil, err
+	}
+	raw, err := envelope(text)
 	if err != nil {
 		return nil, err
 	}
@@ -226,7 +230,17 @@ func (e *Edgex) FetchOrderBook(symbol string, limit int, params map[string]inter
 	if len(rows) == 0 {
 		return nil, errs.NewMsg(errs.CodeDataNotFound, "edgex returned no depth for %s", m.Symbol)
 	}
-	return parseBook(m.Symbol, rows[0], limit), nil
+	book := parseBook(m.Symbol, rows[0], limit)
+	// the book itself carries no time; the response envelope has the venue's clock at the moment it answered
+	var rsp struct {
+		ResponseTime utils.Num `json:"responseTime"`
+	}
+	if err := utils.UnmarshalTo([]byte(text), &rsp); err == nil && rsp.ResponseTime > 0 {
+		book.TimeStamp = int64(rsp.ResponseTime)
+	} else {
+		book.TimeStamp, book.LocalStamp = e.MilliSeconds(), true
+	}
+	return book, nil
 }
 
 func parseKline(k *Kline) *banexg.Kline {

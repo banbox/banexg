@@ -199,6 +199,15 @@ func TestPublicRest(t *testing.T) {
 	if len(ob.Asks.Price) != 1 || ob.Asks.Price[0] != 101 || ob.Bids.Size[0] != 1 || ob.Nonce != 7 {
 		t.Fatalf("book %+v %+v", ob, ob.Asks)
 	}
+	// no time in the envelope: the receive time, marked as local
+	if !ob.LocalStamp || ob.TimeStamp <= 0 {
+		t.Fatalf("stamp %d local %v", ob.TimeStamp, ob.LocalStamp)
+	}
+	// the envelope recorded from the venue (getDepth of BTCUSDC, 2026-12-23)
+	s.set("/api/v2/public/quote/getDepth", `{"code":"SUCCESS","data":[{"asks":[{"price":"47083.2","size":"1.786"}],"bids":[{"price":"47082.5","size":"1.435"}],"contractId":"30000001","contractName":"BTCUSDC","depthType":"SNAPSHOT","endVersion":"3809622361","level":15,"startVersion":"3809622360"}],"errorParam":null,"msg":null,"requestTime":"1798057234997","responseTime":"1798057234998","traceId":""}`)
+	if stamped, err := exg.FetchOrderBook(sym, 15, nil); err != nil || stamped.TimeStamp != 1798057234998 || stamped.LocalStamp {
+		t.Fatalf("venue stamp: %+v %v", stamped, err)
+	}
 	if rq := s.reqsOf("/api/v2/public/quote/getDepth"); !strings.Contains(rq[0].Query, "level=15") {
 		t.Fatalf("depth query %s", rq[0].Query)
 	}
