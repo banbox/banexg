@@ -170,10 +170,15 @@ func (e *HTX) FetchOHLCV(symbol, timeframe string, since int64, limit int, param
 	method := MethodSpotGetKline
 	if market.Spot {
 		args["symbol"] = market.ID
-		if since > 0 { // spot klines are always the latest `size` bars, so size must reach back to since
-			n = int(min(2000, max(int64(n), (e.MilliSeconds()-since)/1000/int64(secs)+1)))
+		// spot klines are always the latest `size` bars, so size must reach back to the start of the range
+		size, start := n, since
+		if start <= 0 && until > 0 {
+			start = until - int64(n)*int64(secs)*1000
 		}
-		args["size"] = n
+		if start > 0 {
+			size = int(min(2000, max(int64(n), (e.MilliSeconds()-start)/1000/int64(secs)+1)))
+		}
+		args["size"] = size
 	} else {
 		method = MethodLinGetKline
 		if market.Inverse {
@@ -182,11 +187,12 @@ func (e *HTX) FetchOHLCV(symbol, timeframe string, since int64, limit int, param
 		args["contract_code"] = market.ID
 		if since > 0 || until > 0 {
 			from, to := since/1000, until/1000
-			if to <= 0 || (limit > 0 && to > from+int64(n)*int64(secs)) {
-				to = from + int64(n)*int64(secs)
-			}
+			// from and to are inclusive and may span at most 2000 bars
+			span := int64(min(n, 1999)) * int64(secs)
 			if from <= 0 {
-				from = to - int64(n)*int64(secs)
+				from = to - span
+			} else if to <= 0 || to > from+span {
+				to = from + span
 			}
 			args["from"], args["to"] = from, min(to, e.MilliSeconds()/1000)
 		} else {
@@ -206,7 +212,7 @@ func (e *HTX) FetchOHLCV(symbol, timeframe string, since int64, limit int, param
 		} else if market.Inverse { // volume counts contracts, quote is their USD face value
 			k.Volume, k.Quote = float64(r.Vol), banexg.FillCost(market, float64(r.Vol), 0)
 		}
-		if k.Time >= since {
+		if k.Time >= since && (until <= 0 || k.Time <= until) {
 			res = append(res, k)
 		}
 	}

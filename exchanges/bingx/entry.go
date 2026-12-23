@@ -51,6 +51,7 @@ func New(options map[string]interface{}) (*BingX, *errs.Error) {
 				MethodSpotGetSymbols:    pub("openApi/spot/v1/common/symbols"),
 				MethodSpotGetTicker:     pub("openApi/spot/v2/quote/ticker"),
 				MethodSpotGetKline:      pub("openApi/spot/v2/quote/klines"),
+				MethodSpotGetHisKline:   pub("openApi/market/his/v1/kline"),
 				MethodSpotGetDepth:      pub("openApi/spot/v1/market/depth"),
 				MethodSpotGetBalance:    priv("GET", "openApi/spot/v1/account/balance"),
 				MethodSpotPostOrder:     priv("POST", "openApi/spot/v1/trade/order"),

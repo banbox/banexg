@@ -129,19 +129,83 @@ func (e *BingX) FetchOHLCV(symbol, timeframe string, since int64, limit int, par
 		return nil, err
 	}
 	args["symbol"], args["interval"] = market.ID, interval
-	if since > 0 {
-		args["startTime"] = since
+	until := utils.PopMapVal(args, banexg.ParamUntil, int64(0))
+	secs, err_ := utils.TFToSecSafe(timeframe)
+	if err_ != nil {
+		return nil, errs.New(errs.CodeInvalidTimeFrame, err_)
 	}
-	if until := utils.PopMapVal(args, banexg.ParamUntil, int64(0)); until > 0 {
-		args["endTime"] = until
+	tfMS, now := int64(secs)*1000, e.MilliSeconds()
+	n := limit
+	if n <= 0 && since > 0 {
+		n = 500
 	}
-	if limit > 0 {
-		args["limit"] = min(limit, 1440)
+	// the spot endpoint refuses starts older than a few days (7 for 1m), those are read from the history endpoint
+	recent := now - spotRecentMS
+	if market.Spot && since <= 0 && until > 0 && until < recent {
+		if n <= 0 {
+			n = 500
+		}
+		since = max(1, until-int64(n-1)*tfMS)
 	}
+	if since <= 0 {
+		if until > 0 {
+			args["endTime"] = until
+		}
+		if n > 0 {
+			args["limit"] = min(n, maxKlineRows)
+		}
+		res, err := e.klinePage(market, price, MethodSpotGetKline, args)
+		if err == nil && price != "" {
+			banexg.ClearVolume(res)
+		}
+		return res, err
+	}
+	// the history endpoint opens days (and everything above 4h) at UTC+8: build those from 4h candles
+	if market.Spot && since < recent && tfMS > 4*hourMS && tfMS < 28*24*hourMS {
+		return e.mergedSpotOHLCV(market, tfMS, since, until, n, args)
+	}
+	// forward: the venue answers with the newest rows of a range, so every request ends `count` bars after its start
+	end := now
+	if until > 0 {
+		end = min(until, now)
+	}
+	var res []*banexg.Kline
+	for cur := since; cur <= end && len(res) < n; {
+		method, maxRows := MethodSpotGetKline, maxKlineRows
+		pageEnd := end
+		if market.Spot && cur < recent {
+			method, maxRows, pageEnd = MethodSpotGetHisKline, maxHisKlineRows, min(end, recent-1)
+		}
+		count := min(n-len(res), maxRows)
+		pageEnd = min(pageEnd, cur+int64(count)*tfMS-1)
+		req := utils.SafeParams(args)
+		req["startTime"], req["endTime"], req["limit"] = cur, pageEnd, count
+		rows, err := e.klinePage(market, price, method, req)
+		if err != nil {
+			return nil, err
+		}
+		for _, k := range rows {
+			if k.Time >= cur && k.Time <= pageEnd {
+				res = append(res, k)
+			}
+		}
+		cur = pageEnd + 1
+	}
+	if price != "" {
+		banexg.ClearVolume(res)
+	}
+	if len(res) > n {
+		res = res[:n]
+	}
+	return res, nil
+}
+
+// klinePage requests and parses one kline page; spotMethod is used for spot markets only.
+func (e *BingX) klinePage(market *banexg.Market, price, spotMethod string, args map[string]interface{}) ([]*banexg.Kline, *errs.Error) {
 	var res []*banexg.Kline
 	if market.Spot {
 		spotKlineZone(args)
-		rows, err := reqData[[][]utils.Num](e, "FetchOHLCV", MethodSpotGetKline, args)
+		rows, err := reqData[[][]utils.Num](e, "FetchOHLCV", spotMethod, args)
 		if err != nil {
 			return nil, err
 		}
@@ -162,8 +226,8 @@ func (e *BingX) FetchOHLCV(symbol, timeframe string, since int64, limit int, par
 			return nil, err
 		}
 		for _, r := range rows {
-			res = append(res, &banexg.Kline{Time: cmp.Or(r.Time, r.OpenTime), Open: float64(r.Open), High: float64(r.High), Low: float64(r.Low),
-				Close: float64(r.Close), Volume: float64(r.Volume)})
+			res = append(res, &banexg.Kline{Time: cmp.Or(r.Time, r.OpenTime), Open: float64(r.Open), High: float64(r.High),
+				Low: float64(r.Low), Close: float64(r.Close), Volume: float64(r.Volume)})
 		}
 	}
 	slices.SortFunc(res, func(a, b *banexg.Kline) int { return int(a.Time - b.Time) })
@@ -300,4 +364,28 @@ func (e *BingX) FetchFundingRateHistory(symbol string, since int64, limit int, p
 		}
 		return res, nil
 	})
+}
+
+func (e *BingX) mergedSpotOHLCV(market *banexg.Market, tfMS, since, until int64, limit int, args map[string]interface{}) ([]*banexg.Kline, *errs.Error) {
+	const baseMS = 4 * hourMS
+	start := utils.AlignTfMSecs(since+tfMS-1, tfMS)
+	req := utils.SafeParams(args)
+	delete(req, "symbol")
+	delete(req, "interval")
+	req[banexg.ParamMarket] = market.Type
+	if until > 0 {
+		req[banexg.ParamUntil] = utils.AlignTfMSecs(until, tfMS) + tfMS - 1
+	}
+	rows, err := e.FetchOHLCV(market.Symbol, "4h", start, limit*int(tfMS/baseMS), req)
+	if err != nil {
+		return nil, err
+	}
+	res := banexg.MergeKlines(rows, tfMS)
+	if until > 0 {
+		res = slices.DeleteFunc(res, func(k *banexg.Kline) bool { return k.Time > until })
+	}
+	if len(res) > limit {
+		res = res[:limit]
+	}
+	return res, nil
 }

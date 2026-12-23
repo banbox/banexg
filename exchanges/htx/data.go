@@ -92,13 +92,14 @@ const (
 
 var (
 	// timeFrameMap maps banexg timeframes to HTX periods; spot and contracts share them except 1w/1M.
+	// The plain day/week/month periods open at UTC+8 midnight, the utc ones at UTC midnight.
 	timeFrameMap = map[string]string{
 		"1m": "1min", "5m": "5min", "15m": "15min", "30m": "30min", "1h": "60min",
-		"4h": "4hour", "1d": "1day", "1w": "1week", "1M": "1mon",
+		"4h": "4hour", "1d": "1dayutc", "1w": "1weekutc", "1M": "1monutc",
 	}
 	// linTimeFrames are the periods accepted by contract kline endpoints (no 1week).
 	linTimeFrames = map[string]string{
 		"1m": "1min", "5m": "5min", "15m": "15min", "30m": "30min", "1h": "60min",
-		"4h": "4hour", "1d": "1day", "1M": "1mon",
+		"4h": "4hour", "1d": "1dayutc", "1M": "1monutc",
 	}
 )

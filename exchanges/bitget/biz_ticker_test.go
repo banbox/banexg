@@ -202,10 +202,10 @@ func TestFetchOHLCVRejectsBadInput(t *testing.T) {
 	if _, err := exg.FetchOHLCV("BTC/USDT:USDT", "1h", 0, 5, map[string]interface{}{banexg.ParamPriceType: "premiumIndex"}); err == nil || err.Code != errs.CodeNotSupport {
 		t.Fatalf("premiumIndex must be unsupported, got %v", err)
 	}
-	if got, _ := granularity(exg.Markets["BTC/USDT"], "1d"); got != "1day" {
+	if got, _ := granularity(exg.Markets["BTC/USDT"], "1d"); got != "1Dutc" {
 		t.Fatalf("spot granularity: %s", got)
 	}
-	if got, _ := granularity(exg.Markets["BTC/USDT:USDT"], "1d"); got != "1D" {
+	if got, _ := granularity(exg.Markets["BTC/USDT:USDT"], "1d"); got != "1Dutc" {
 		t.Fatalf("mix granularity: %s", got)
 	}
 }

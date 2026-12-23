@@ -1,6 +1,7 @@
 package deribit
 
 import (
+	"slices"
 	"sort"
 
 	"github.com/banbox/banexg"
@@ -178,6 +179,10 @@ func (e *Deribit) FetchOHLCV(symbol, timeframe string, since int64, limit int, p
 	secs := utils.TFToSecs(timeframe)
 	tfMs := int64(secs) * 1000
 	until := utils.PopMapVal(args, banexg.ParamUntil, int64(0))
+	// deribit anchors its 3h and longer candles at 08:00 UTC: build those from hours to open at 00:00 UTC
+	if secs >= 3*3600 {
+		return e.mergedOHLCV(market, tfMs, since, until, limit, args)
+	}
 	if limit <= 0 || limit > maxCandles {
 		limit = min(maxCandles, 500)
 		if since > 0 && until > since {
@@ -335,4 +340,41 @@ func (e *Deribit) FetchFundingRateHistory(symbol string, since int64, limit int,
 		}
 		return res, nil
 	})
+}
+
+// mergedOHLCV serves a long timeframe out of 1h candles; since/until/limit mean the same as in FetchOHLCV.
+func (e *Deribit) mergedOHLCV(market *banexg.Market, tfMs, since, until int64, limit int, args map[string]interface{}) ([]*banexg.Kline, *errs.Error) {
+	const hourMs = int64(3600 * 1000)
+	if limit <= 0 {
+		limit = 500
+	}
+	end := until
+	if now := e.MilliSeconds(); end <= 0 || end > now {
+		end = now
+	}
+	var start int64
+	if since > 0 {
+		start = utils.AlignTfMSecs(since+tfMs-1, tfMs)
+		end = min(end, start+int64(limit)*tfMs-1)
+	} else {
+		start = utils.AlignTfMSecs(end, tfMs) - int64(limit-1)*tfMs
+	}
+	last := utils.AlignTfMSecs(end, tfMs) + tfMs - 1 // the last candle is built from all its hours
+	var hours []*banexg.Kline
+	for from := start; from <= last; from += maxCandles * hourMs {
+		req := utils.SafeParams(args)
+		req[banexg.ParamUntil] = min(last, from+maxCandles*hourMs-1)
+		req[banexg.ParamMarket] = market.Type
+		rows, err := e.FetchOHLCV(market.Symbol, "1h", from, maxCandles, req)
+		if err != nil {
+			return nil, err
+		}
+		hours = append(hours, rows...)
+	}
+	res := banexg.MergeKlines(hours, tfMs)
+	res = slices.DeleteFunc(res, func(k *banexg.Kline) bool { return k.Time < start || k.Time > end })
+	if len(res) > limit {
+		res = res[:limit]
+	}
+	return res, nil
 }

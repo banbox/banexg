@@ -119,11 +119,17 @@ func (e *Cryptocom) FetchOHLCV(symbol, timeframe string, since int64, limit int,
 	var res []*banexg.Kline
 	for len(res) < limit {
 		req := utils.SafeParams(args)
-		req["count"] = min(maxCandles, limit-len(res))
+		count := min(maxCandles, limit-len(res))
+		req["count"] = count
+		// the venue answers with the NEWEST `count` candles of the range, so a forward page needs its own end
+		var pageEnd int64
 		if forward {
-			req["start_ts"] = since
-		}
-		if until > 0 {
+			pageEnd = since + int64(count)*tfMs - 1
+			if until > 0 {
+				pageEnd = min(pageEnd, until)
+			}
+			req["start_ts"], req["end_ts"] = since, pageEnd
+		} else if until > 0 {
 			req["end_ts"] = until
 		}
 		raw, err := e.RequestData("FetchOHLCV", MethodGetCandles, req)
@@ -141,17 +147,20 @@ func (e *Cryptocom) FetchOHLCV(symbol, timeframe string, since int64, limit int,
 			page = append(page, newKline(c))
 		}
 		slices.SortFunc(page, func(a, b *banexg.Kline) int { return int(a.Time - b.Time) })
+		if forward {
+			res = append(res, page...)
+			since = pageEnd + 1 // a window without trades does not end the range
+			if since > e.MilliSeconds() || until > 0 && since > until {
+				break
+			}
+			continue
+		}
 		if len(page) == 0 {
 			break
 		}
-		if forward {
-			res = append(res, page...)
-			since = page[len(page)-1].Time + tfMs
-		} else {
-			res = append(page, res...)
-			until = page[0].Time
-		}
-		if len(page) < min(maxCandles, limit) {
+		res = append(page, res...)
+		until = page[0].Time
+		if len(page) < count {
 			break
 		}
 	}

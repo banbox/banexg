@@ -44,13 +44,14 @@ var (
 	// timeFrameMap are the futures granularity names; spot differs for minutes/hours/days
 	timeFrameMap = map[string]string{
 		"1m": "1m", "3m": "3m", "5m": "5m", "15m": "15m", "30m": "30m",
-		"1h": "1H", "4h": "4H", "6h": "6H", "12h": "12H",
-		"1d": "1D", "3d": "3D", "1w": "1W", "1M": "1M",
+		"1h": "1H", "4h": "4H", "6h": "6Hutc", "12h": "12Hutc",
+		// the plain day/week/month names open at UTC+8 midnight, the utc ones at UTC midnight
+		"1d": "1Dutc", "3d": "3Dutc", "1w": "1Wutc", "1M": "1Mutc",
 	}
 	spotTimeFrameMap = map[string]string{
 		"1m": "1min", "5m": "5min", "15m": "15min", "30m": "30min",
-		"1h": "1h", "4h": "4h", "6h": "6h", "12h": "12h",
-		"1d": "1day", "3d": "3day", "1w": "1week", "1M": "1M",
+		"1h": "1h", "4h": "4h", "6h": "6Hutc", "12h": "12Hutc",
+		"1d": "1Dutc", "3d": "3Dutc", "1w": "1Wutc", "1M": "1Mutc",
 	}
 
 	orderStatusMap = map[string]string{

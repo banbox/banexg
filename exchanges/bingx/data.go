@@ -12,6 +12,7 @@ const (
 const (
 	MethodSpotGetSymbols    = "spotGetSymbols"
 	MethodSpotGetTicker     = "spotGetTicker"
+	MethodSpotGetHisKline   = "spotGetHisKline"
 	MethodSpotGetKline      = "spotGetKline"
 	MethodSpotGetDepth      = "spotGetDepth"
 	MethodSpotGetBalance    = "spotGetBalance"
@@ -83,3 +84,10 @@ var (
 
 // workingTypes maps ParamTriggerBy to BingX workingType.
 var workingTypes = map[string]string{banexg.TriggerByLast: "CONTRACT_PRICE", banexg.TriggerByMark: "MARK_PRICE", banexg.TriggerByIndex: "INDEX_PRICE"}
+
+const (
+	maxKlineRows    = 1000 // swap and spot v2 klines: 1h and longer are cut to 1000 rows
+	maxHisKlineRows = 1000 // spot history klines
+	hourMS          = int64(3600 * 1000)
+	spotRecentMS    = int64(5 * 24 * 3600 * 1000)
+)

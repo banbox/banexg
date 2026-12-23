@@ -255,7 +255,8 @@ func (e *Bitget) fetchKlines(recent, history string, args map[string]interface{}
 	var out []*banexg.Kline
 	for cur := since; cur < until && len(out) < limit; {
 		method, maxN := pick(cur)
-		n := min(limit-len(out), maxN)
+		// bitget refuses a startTime/endTime interval above 90 days
+		n := min(limit-len(out), maxN, max(1, int(90*24*3600*1000/tfMS)))
 		end := min(cur+int64(n)*tfMS, until)
 		rows, err := query(cur, end, n, method)
 		if err != nil {
