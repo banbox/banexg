@@ -1,6 +1,79 @@
-# 升级指南（相对上一发布版本）
+# 升级指南
 
-本次重构**不保留向后兼容**。各场所的完整选项、参数、凭证字段与能力，用 `bex.Describe(name)`（无需凭证）查询。
+- [从 v1.0.1 升级](#从-v101-升级)
+- 更早版本升级到 v1.0 系列：另读第 1–8 节（文中“上一发布版本”指 v1.0 之前的版本）。
+
+## 从 v1.0.1 升级
+
+### 成交量单位（破坏性）
+
+口径见 [exg_workflow.md](exg_workflow.md)“字段语义口径”第 1 条：`Kline.Volume/BuyVolume`、`Ticker.BaseVolume` 为基础币数量（反向合约也是币数，不是张数），`Quote`、`Ticker.QuoteVolume` 为计价币成交额。订单、成交与盘口数量不变。
+
+### 需重新下载的历史数据
+
+已落库的数据不会自动改正，需删除后重新下载。“旧值”指 v1.0.1 返回的值。
+
+| 场所 / 数据 | 旧值 | 受影响路径 |
+|---|---|---|
+| binance 币本位 K 线 | `Quote` = 币数 | Vision 归档下载（`FetchOHLCVArchive`）；REST 下载的正确 |
+| binance 币本位 K 线 | `Volume` = 张数；`Quote`、`BuyVolume`、`TradeNum` = 0 | 实时 K 线 |
+| binance 现货、U 本位 K 线 | `Quote`、`BuyVolume`、`TradeNum` = 0 | 实时 K 线 |
+| bybit、mexc 反向 K 线 | `Volume` 与 `Quote` 对调（张数 / 币数） | REST、实时 K 线 |
+| htx 反向 K 线 | `Volume` = 张数 | REST、实时 K 线 |
+| gate 反向 K 线 | `Volume` = 张数（现为估算的币数） | REST、实时 K 线 |
+| gate 合约 K 线（正向与反向） | `Quote` = 0 | 实时 K 线 |
+| kucoin 反向 K 线 | `Volume` = 张数（现为估算的币数）；`Quote` = 0（REST）或张数（实时） | REST、实时 K 线 |
+| bitget 6h、12h、1d、3d、1w、1M K 线（现货与合约） | 按 UTC+8 切分（现按 UTC） | REST |
+| cryptocom K 线 | 带 `since` 的请求在其后超过一页（`min(300, limit)` 根）时只返回靠后的数据，可能有缺口 | REST 向后翻页 |
+| paradex 资金费历史 | 每几秒一条的 8 小时费率采样（现为每小时结算费率） | `FetchFundingRateHistory` |
+| backpack 资金费历史 | 含尚未结束周期的预估值 | `FetchFundingRateHistory` |
+
+ticker 同样改正：binance 币本位原来 `QuoteVolume` = 0；bybit、mexc 反向原来 `BaseVolume` 与 `QuoteVolume` 对调；htx 反向原来 `BaseVolume` 为面值成交额、`QuoteVolume` 再乘了一次面值。
+
+### 资金费
+
+- paradex `FetchFundingRateHistory` 改为**每小时结算**：`Timestamp` 是整点，`FundingRate` 是该小时实付费率（`Info.fundingIntervalHours` = 1），区间内求和即持仓实际支付。每条结算需一次请求；不带 `since` 默认最近 100 条，带 `since` 而 `limit <= 0` 则一直读到当前。`FetchFundingRate` 仍返回 8 小时费率。
+- backpack 不再返回进行中的周期。lighter 在所请求区间尚无结算时返回空列表而不是报错。
+- binance 币本位 `FetchFundingRate` 修复解码失败。
+
+### 资金流水（`FetchIncomeHistory`）分页
+
+统一约定（见 `IncomeFetcher`）：结果按时间**升序**；`since > 0` 返回自 `since`（含）起最早的 `limit` 条，用末条时间继续向后翻页（同一毫秒的行会重复，按 `TranID`/`TradeID` 去重）；`since <= 0` 返回最新的 `limit` 条。
+
+| 场所 | 旧行为 |
+|---|---|
+| okx、bitget | 降序（新到旧），带 `since` 时返回区间内最新的 `limit` 条 |
+| bybit | 降序；只带 `since` 时只覆盖其后 24 小时 |
+| hyperliquid | 升序但返回最新的 `limit` 条，且每类只读一页 |
+
+带 `since` 时，okx、bitget 需读完整个区间，bybit 按 7 天窗口逐段读到 `until` 或当前，请求数随跨度增加。binance 新增支持 `ParamUntil`。
+
+### 币本位订单与手续费（binance）
+
+`ParamCompleteOrder` 现支持币本位永续（原返回 `CodeNotSupport`）：手续费来自逐笔成交，币种为保证金币，`Fee.QuoteCost` = 手续费 × 成交价，`Cost` 为合约面值。普通订单查询仍不含手续费；`VerifyExecution` 仍只支持 U 本位。未用真实账户验证。
+
+### K 线
+
+- paradex 新增 `4h`、`1d`（由 1h 按 UTC 聚合）。场所省略的无成交周期，在结束 1 秒后以前收盘价补为零成交量的平线，序列连续。
+- cryptocom 带 `since` 时从 `since` 起连续返回。
+- gate 早于 10000 根历史上限、bingx 现货 1m 早于 7 天保留期的部分按历史起点处理：截断或返回空列表，不再报错。
+- hyperliquid、lighter、pacifica 在小 `limit` 遇到长段无数据时放宽请求窗口，请求数大幅减少。
+- binance 期权 K 线原先解码失败，现可用（`Volume` 为张数，每张一单位标的）。
+
+### 市场与币种元数据
+
+- okx 衍生品的 `Market.Base/Quote/Settle` 原为空，现按统一 symbol 填充。
+- 从市场推断币种时（场所不提供币种列表），结算币与 base/quote 不同也会列出；精度取各市场中最细的步长，不再受市场遍历顺序影响。
+- grvt `Market.Created` 恒为 0（未知）：原值是合约创建时间，早于它仍有 K 线。
+
+### 时间
+
+- `FetchServerTime`（`ServerClockFetcher`）：除 binance 外，新增 backpack、bingx、bitget、bybit、coinbase、deribit、dydx、gate、htx、hyperliquid、kraken、kucoin、mexc、okx、paradex。
+- 用本地时钟打时间戳的订单簿现标记 `OrderBook.LocalStamp`：dydx、edgex，以及 bybit、coinbase、kraken 在场所未给时间时。edgex REST 订单簿的 `TimeStamp` 原为 0。
+
+### Go API
+
+新增 `banexg.PageIncomes`、`AggKlines`、`EstBaseVolume`、`(*Exchange).RequestServerTime`；删除 `binance.BnbOptionKline`。
 
 ## 1. 包路径与构造
 
@@ -125,7 +198,7 @@
 
 ### 数据口径
 
-- 数字货币数量一律为基础资产单位（反向合约为张数；手/股计价品种为场所单位）。okx 线性合约与期权的数量精度和最小量随之换算。
+- 数字货币的订单、成交与盘口数量一律为基础资产单位（反向合约为张数；手/股计价品种为场所单位）；K 线与 ticker 成交量见“成交量单位”。okx 线性合约与期权的数量精度和最小量随之换算。
 - `Order.Cost = Filled × Average`（不含合约乘数）；反向合约为计价币面值 `Filled × ContractSize`。
 - `Fee.Cost` 正数为支付，负数为返佣。
 - 单向持仓的 `PositionSide` 统一为 `both`。
@@ -198,21 +271,3 @@
 - 新增：ctrader 的 `FeeSpec`（品种佣金设置）；tqsdk 在 `china` 规则没有手续费表的品种上用合约列表的每手手续费；`Market.BoardLot()`、`Market.CheckBoardLot()`。
 - 修复：macOS 上 `utils.GetSystemProxy` 的 AppleScript 无效导致恒报错，改读 `scutil --proxy`；`docs` 包的生成脚本测试在缺少（未入库的）`docs/okx.md` 时跳过。
 - 仍为未知：A 股 ETF 的 T+N 与涨跌幅（tushare `fund_basic` 无法可靠区分基金类别）；tushare `.CSI` 等指数公司指数的 `ExgReal`/`Calendar`。
-
-
-## 9. K 线与 ticker 成交量单位（破坏性）
-
-口径见 `exg_workflow.md`“字段语义口径”第 1 条：`Volume` 为基础币数量，`Quote` 为计价币成交额。下列旧值不符合口径，**已落库的历史数据不会自动改正，需删除后重新下载**：
-
-| 场所 / 市场 | 旧值 | 受影响路径 |
-|---|---|---|
-| binance 币本位 | `Quote`=币数 | Vision 归档下载（`FetchOHLCVArchive`）；REST 下载的正确 |
-| binance 币本位 | `Volume`=张数，`Quote`=主动买入币数，`BuyVolume`=主动买入张数 | 实时 K 线 |
-| binance 现货、U 本位 | `Quote`=主动买入成交额 | 实时 K 线 |
-| bybit、mexc 反向 | `Volume` 与 `Quote` 对调（按张/USD 与币） | REST、实时 K 线、ticker |
-| htx 反向 | `Volume`=张数 | REST、实时 K 线 |
-| gate 反向 | `Volume`=张数（现为估算的币数） | REST、实时 K 线 |
-| gate 合约（正向与反向） | `Quote`=0 | 实时 K 线 |
-| kucoin 反向 | `Volume`=张数（现为估算的币数），`Quote`=0（REST）/张数（实时） | REST、实时 K 线 |
-
-binance 币本位与 htx 反向 ticker 的 `QuoteVolume`/`BaseVolume` 一并改正。期权 REST K 线原先解码失败，现按现货列序解码（`Volume`=张数，每张一单位标的）。
