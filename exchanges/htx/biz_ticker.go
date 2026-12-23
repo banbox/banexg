@@ -127,6 +127,8 @@ func (e *HTX) FetchTickers(symbols []string, params map[string]interface{}) ([]*
 		if err != nil {
 			return nil, err
 		}
+		// the lists carry test and delisted contract codes that are not loaded markets
+		tickers = banexg.FilterByMarketType(e.Exchange, tickers, mt, func(t *banexg.Ticker) string { return t.Symbol })
 		res = append(res, banexg.FilterTickers(tickers, banexg.BuildSymbolSet(symbols))...)
 	}
 	return res, nil

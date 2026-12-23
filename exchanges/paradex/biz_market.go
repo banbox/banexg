@@ -5,6 +5,7 @@ import (
 	"math"
 	"slices"
 	"strings"
+	"sync"
 
 	"github.com/banbox/banexg"
 	"github.com/banbox/banexg/errs"
@@ -384,24 +385,52 @@ func (e *Paradex) fundingPeriods(m *banexg.Market, since, until int64, limit int
 		until = now
 	}
 	var res []*banexg.FundingRate
-	for end := (since/fundingPeriodMs + 1) * fundingPeriodMs; end <= until && (limit <= 0 || len(res) < limit); end += fundingPeriodMs {
-		text, err := e.request(false, MethodFundingData, map[string]interface{}{"market": m.ID, "page_size": 1,
-			"start_at": max(since, end-fundingPeriodMs), "end_at": end - 1})
-		if err != nil {
-			return nil, err
+	// one request per period: run a batch at a time under the rate limiter, keeping the periods in order
+	for end := (since/fundingPeriodMs + 1) * fundingPeriodMs; end <= until && (limit <= 0 || len(res) < limit); {
+		var ends []int64
+		for ; end <= until && len(ends) < fundingBatch && (limit <= 0 || len(res)+len(ends) < limit); end += fundingPeriodMs {
+			ends = append(ends, end)
 		}
-		var p page
-		if err = utils.UnmarshalTo([]byte(text), &p); err != nil {
-			return nil, err
+		rows := make([]*banexg.FundingRate, len(ends))
+		fails := make([]*errs.Error, len(ends))
+		var wg sync.WaitGroup
+		for i, at := range ends {
+			wg.Add(1)
+			go func() {
+				defer wg.Done()
+				rows[i], fails[i] = e.fundingSample(m, max(since, at-fundingPeriodMs), at-1)
+			}()
 		}
-		rows, infos, err := utils.DecodeList[FundingRow](p.Results)
-		if err != nil {
-			return nil, err
-		}
-		if len(rows) > 0 {
-			res = append(res, &banexg.FundingRate{Symbol: m.Symbol, FundingRate: float64(rows[0].FundingRate),
-				Timestamp: rows[0].CreatedAt, Info: infos[0]})
+		wg.Wait()
+		for i, row := range rows {
+			if fails[i] != nil {
+				return nil, fails[i]
+			}
+			if row != nil {
+				res = append(res, row)
+			}
 		}
 	}
 	return res, nil
 }
+
+// fundingSample is one funding sample of [start, end], nil when there is none.
+func (e *Paradex) fundingSample(m *banexg.Market, start, end int64) (*banexg.FundingRate, *errs.Error) {
+	text, err := e.request(false, MethodFundingData, map[string]interface{}{"market": m.ID, "page_size": 1,
+		"start_at": start, "end_at": end})
+	if err != nil {
+		return nil, err
+	}
+	var p page
+	if err = utils.UnmarshalTo([]byte(text), &p); err != nil {
+		return nil, err
+	}
+	rows, infos, err := utils.DecodeList[FundingRow](p.Results)
+	if err != nil || len(rows) == 0 {
+		return nil, err
+	}
+	return &banexg.FundingRate{Symbol: m.Symbol, FundingRate: float64(rows[0].FundingRate),
+		Timestamp: rows[0].CreatedAt, Info: infos[0]}, nil
+}
+
+const fundingBatch = 16

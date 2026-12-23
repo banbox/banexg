@@ -342,7 +342,9 @@ func (e *Lighter) FetchFundingRateHistory(symbol string, since int64, limit int,
 		if end <= 0 {
 			end = e.MilliSeconds()
 		}
-		start := max(since, end-700*fundingTickMs)
+		// rows are hourly and the venue refuses a window without an hour boundary: ask at least two hours back
+		// (rows before since are trimmed)
+		start := min(max(since, end-700*fundingTickMs), end-2*fundingTickMs)
 		raw, err := e.RequestData("FetchFundingRateHistory", MethodFundings, map[string]interface{}{"market_id": market.ID, "resolution": "1h",
 			"start_timestamp": start, "end_timestamp": end, "count_back": 0})
 		if err != nil {
