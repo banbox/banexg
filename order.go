@@ -2,13 +2,13 @@ package banexg
 
 import (
 	"fmt"
-	"github.com/shopspring/decimal"
 	"slices"
 	"sort"
 	"strings"
 
 	"github.com/banbox/banexg/errs"
 	"github.com/banbox/banexg/utils"
+	"github.com/shopspring/decimal"
 )
 
 // DefaultTif is the time in force of an order that sets none: the option TimeInForce when configured, else DAY for
