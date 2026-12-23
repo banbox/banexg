@@ -1,10 +1,10 @@
 package bybit
 
 import (
-	"slices"
 	"encoding/json"
 	"fmt"
 	"math"
+	"slices"
 	"strconv"
 	"strings"
 
