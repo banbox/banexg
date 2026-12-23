@@ -2,7 +2,9 @@ package utils
 
 import (
 	"fmt"
+	"strconv"
 	"testing"
+	"unsafe"
 )
 
 func TestAlignTfSecsOffset(t *testing.T) {
@@ -31,4 +33,20 @@ func TestAlignTfSecsOffset(t *testing.T) {
 	// 2025-03-06T14:00:00.000Z ->  2025-03-07T00:00:00.000Z
 	out := AlignTfSecs(1741269600+50400, 86400)
 	fmt.Println(out)
+}
+
+// A web server passes strings that alias its request buffer; the cache must not keep them.
+func TestTFToSecsCacheDoesNotAliasCallerMemory(t *testing.T) {
+	buf := []byte("9w")
+	if got := TFToSecs(unsafe.String(&buf[0], len(buf))); got != 9*SecsWeek {
+		t.Fatalf("9w = %d", got)
+	}
+	copy(buf, "9m") // the buffer is reused by the next request
+	// growing the map re-hashes the stored keys by their current bytes
+	for i := 1; i <= 500; i++ {
+		TFToSecs(strconv.Itoa(i) + "s")
+	}
+	if got := TFToSecs("9m"); got != 9*SecsMin {
+		t.Fatalf("9m = %d after the buffer of an earlier call was reused", got)
+	}
 }

@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"strconv"
+	"strings"
 	"sync"
 )
 
@@ -103,6 +104,8 @@ func TFToSecSafe(timeFrame string) (int, error) {
 	if !ok {
 		secs, err = parseTimeFrame(timeFrame)
 		if err == nil {
+			// The cache outlives the call: a caller's string may alias a reused buffer (e.g. an HTTP request).
+			timeFrame = strings.Clone(timeFrame)
 			tfSecsMap[timeFrame] = secs
 			secsTfMap[secs] = timeFrame
 		}
