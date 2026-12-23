@@ -258,7 +258,7 @@ func (e *Binance) FetchOrders(symbol string, since int64, limit int, params map[
 	if loopArgNum == 0 {
 		return nil, errs.NewMsg(errs.CodeParamInvalid, "one of since/limit/until is required")
 	}
-	if until == 0 && since == 0 {
+	if until == 0 {
 		until = bntp.UTCStamp()
 	}
 
