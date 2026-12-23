@@ -54,6 +54,13 @@ request is never re-sent, unless the adapter can prove from the response that it
 did not execute. Reconcile order state before submitting again. Non-trading 5xx
 responses map to `CodeServerError`.
 
+### Rate limit waits
+
+On HTTP 429/418 `err.Data` is an `int64`: the seconds to wait (`Retry-After`, else the adapter's reading of other
+response headers, else 30). Every later request to the same host, from any instance in the process, blocks for that long
+plus up to 10s of jitter; cancel `ParamContext` to stop waiting. A rate limit reported in a response body does not set
+this wait, and `Data` may then be empty or adapter specific (tradovate carries its time penalty).
+
 Callers should compare only `err.Code`, for example:
 
 ```go
