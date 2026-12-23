@@ -240,10 +240,18 @@ func (e *Bybit) unwatchWsPublicSymbols(
 	if err != nil {
 		return err
 	}
+	// one topic may serve several symbols (option trades come per base coin): keep it while another symbol of the
+	// channel still needs it
+	chanKey := client.Prefix(chanPrefix)
+	others := slices.DeleteFunc(e.WsChanRefKeys(chanKey), func(ref string) bool { return slices.Contains(refKeys, ref) })
+	held, err := topicFn(e, others)
+	if err != nil {
+		return err
+	}
+	keys = slices.DeleteFunc(keys, func(key string) bool { return slices.Contains(held, key) })
 	if err := e.writeWsTopics(client, 0, false, keys); err != nil {
 		return err
 	}
-	chanKey := client.Prefix(chanPrefix)
 	e.DelWsChanRefs(chanKey, refKeys...)
 	return nil
 }

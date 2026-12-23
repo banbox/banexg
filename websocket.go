@@ -830,6 +830,13 @@ func (e *Exchange) HasWsChanRef(chanKey, key string) bool {
 	return ok
 }
 
+// WsChanRefKeys lists the references the channel holds.
+func (e *Exchange) WsChanRefKeys(chanKey string) []string {
+	e.lockWsRef.Lock()
+	defer e.lockWsRef.Unlock()
+	return slices.Collect(maps.Keys(e.WsChanRefs[chanKey]))
+}
+
 func (e *Exchange) DelWsChanRefs(chanKey string, keys ...string) int {
 	e.lockWsRef.Lock()
 	data, ok := e.WsChanRefs[chanKey]
