@@ -49,7 +49,7 @@ func (e *Bybit) fetchTickersWithArgs(opName string, symbols []string, params map
 	if err != nil {
 		return nil, nil, err
 	}
-	if marketType == banexg.MarketOption && len(symbols) > 1 {
+	if marketType == banexg.MarketOption && len(symbols) != 1 {
 		if _, ok := args["symbol"]; !ok {
 			if _, ok := args["baseCoin"]; !ok {
 				tickers, err := e.fetchOptionTickersBySymbols(opName, symbols, args)
@@ -71,6 +71,15 @@ func (e *Bybit) fetchTickersWithArgs(opName string, symbols []string, params map
 
 func (e *Bybit) fetchOptionTickersBySymbols(opName string, symbols []string, args map[string]interface{}) ([]*banexg.Ticker, *errs.Error) {
 	baseGroups := make(map[string][]string)
+	if len(symbols) == 0 { // the venue lists options per base coin: cover every base with a loaded option market
+		e.MarketsLock.Lock()
+		for _, m := range e.Markets {
+			if m.Option && m.Active && m.Base != "" {
+				baseGroups[m.Base] = nil
+			}
+		}
+		e.MarketsLock.Unlock()
+	}
 	for _, sym := range symbols {
 		market, err := e.GetMarket(sym)
 		if err != nil {
@@ -90,7 +99,10 @@ func (e *Bybit) fetchOptionTickersBySymbols(opName string, symbols []string, arg
 		if err != nil {
 			return nil, err
 		}
-		result = append(result, banexg.FilterTickers(tickers, banexg.BuildSymbolSet(group))...)
+		if group != nil {
+			tickers = banexg.FilterTickers(tickers, banexg.BuildSymbolSet(group))
+		}
+		result = append(result, tickers...)
 	}
 	return result, nil
 }
@@ -243,6 +255,9 @@ func (t *OptionTicker) ToStdTicker(e *Bybit, marketType string, info map[string]
 func (e *Bybit) FetchGreeks(symbols []string, params map[string]interface{}) ([]*banexg.OptionGreeks, *errs.Error) {
 	args := utils.SafeParams(params)
 	args[banexg.ParamMarket] = banexg.MarketOption
+	if len(symbols) == 0 && args["baseCoin"] == nil && args["symbol"] == nil {
+		return nil, errs.NewMsg(errs.CodeParamRequired, "option greeks require symbols or baseCoin")
+	}
 	tickers, err := e.FetchTickers(symbols, args)
 	if err != nil {
 		return nil, err

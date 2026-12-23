@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/banbox/banexg"
+	"github.com/banbox/banexg/errs"
 	"github.com/banbox/banexg/log"
 )
 
@@ -91,4 +92,32 @@ func TestLive_Greeks(t *testing.T) {
 		t.Fatalf("symbol scoped greeks %s: %v %v", gs[0].Symbol, one, gerr)
 	}
 	t.Logf("%d options, %d with greeks, e.g. %+v", len(gs), withDelta, *gs[0])
+}
+
+func TestFetchTickersCoversEveryOptionBaseCoin(t *testing.T) {
+	exg := newBybitWithMarket("BTC-10DEC26-42000-P-USDT", "BTC/USDT:USDT-10DEC26-42000-P", banexg.MarketOption)
+	m := exg.Markets["BTC/USDT:USDT-10DEC26-42000-P"]
+	m.Base, m.Active, m.Option = "BTC", true, true
+	var bases []interface{}
+	setBybitTestRequest(t, func(_ context.Context, _ string, params map[string]interface{}, _ int, _ bool, _ bool) *banexg.HttpRes {
+		bases = append(bases, params["baseCoin"])
+		return &banexg.HttpRes{Status: 200, Content: `{"retCode":0,"result":{"category":"option","list":[{"symbol":"BTC-10DEC26-42000-P-USDT","lastPrice":"120"}]}}`}
+	})
+	rows, err := exg.FetchTickers(nil, map[string]interface{}{banexg.ParamMarket: banexg.MarketOption})
+	if err != nil || len(rows) != 1 || len(bases) != 1 || bases[0] != "BTC" {
+		t.Fatalf("%v %v %v", rows, err, bases)
+	}
+}
+
+func TestOptionStreamsAreLimitedToSubscribedContracts(t *testing.T) {
+	exg := newBybitWithMarket("BTC-10DEC26-42000-P-USDT", "BTC/USDT:USDT-10DEC26-42000-P", banexg.MarketOption)
+	exg.Markets["BTC/USDT:USDT-10DEC26-42000-P"].Option = true
+	_, _, err := bybitWsKlineTopics(exg, [][2]string{{"BTC/USDT:USDT-10DEC26-42000-P", "1m"}})
+	if err == nil || err.Code != errs.CodeNotSupport {
+		t.Errorf("option klines: %v", err)
+	}
+	exg.AddWsChanRefs("k", "BTC/USDT:USDT-10DEC26-42000-P")
+	if !exg.HasWsChanRef("k", "BTC/USDT:USDT-10DEC26-42000-P") || exg.HasWsChanRef("k", "BTC/USDT:USDT-10DEC26-54000-C") {
+		t.Error("channel reference lookup")
+	}
 }

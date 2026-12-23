@@ -245,6 +245,10 @@ func (e *Bybit) handleWsTrades(client *banexg.WsClient, base *wsBaseMsg) {
 		if trade == nil {
 			continue
 		}
+		// option trades come per base coin: deliver the subscribed contracts only
+		if client.MarketType == banexg.MarketOption && !e.HasWsChanRef(chanKey, trade.Symbol) {
+			continue
+		}
 		banexg.WriteOutChan(e.Exchange, chanKey, trade, true)
 	}
 }

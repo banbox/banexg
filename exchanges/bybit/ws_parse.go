@@ -256,6 +256,9 @@ func bybitWsKlineTopics(e *Bybit, jobs [][2]string) ([]string, []string, *errs.E
 		if err != nil {
 			return nil, nil, err
 		}
+		if market.Option {
+			return nil, nil, errs.NewMsg(errs.CodeNotSupport, "bybit has no option kline stream")
+		}
 		tf, err := e.TimeFrame(timeframe)
 		if err != nil {
 			return nil, nil, err

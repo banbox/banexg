@@ -974,6 +974,19 @@ func (e *Bybit) CreateOrder(symbol, odType, side string, amount, price float64, 
 			return nil, err
 		}
 		attachedStopLoss, attachedTakeProfit = 0, 0
+	} else if reduceOnly && triggerPrice == 0 && market.Contract && (attachedStopLoss > 0) != (attachedTakeProfit > 0) {
+		// A reduce-only order cannot carry TP/SL (they attach to an opening order): as on other venues, a single
+		// stopLossPrice/takeProfitPrice on it makes the order itself conditional.
+		// https://bybit-exchange.github.io/docs/v5/order/create-order (triggerPrice, triggerDirection, reduceOnly)
+		if attachedTakeProfit > 0 {
+			triggerPrice = attachedTakeProfit
+			if _, ok := args["triggerDirection"]; !ok {
+				args["triggerDirection"] = map[string]int{banexg.OdSideBuy: 2, banexg.OdSideSell: 1}[side]
+			}
+		} else {
+			triggerPrice = attachedStopLoss // the default direction below is the stop one
+		}
+		attachedStopLoss, attachedTakeProfit = 0, 0
 	}
 	// For linear/inverse markets, set triggerDirection when triggerPrice is used
 	if triggerPrice > 0 && (market.Linear || market.Inverse) {

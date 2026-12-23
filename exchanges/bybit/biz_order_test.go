@@ -1015,8 +1015,9 @@ func TestCreateOrderReduceOnlyRejectsTpsl(t *testing.T) {
 	exg := newBybitWithMarket("BTCUSDT", "BTC/USDT:USDT", banexg.MarketLinear)
 	ensureBybitMarketPrecision(exg, "BTC/USDT:USDT")
 	_, err := exg.CreateOrder("BTC/USDT:USDT", banexg.OdTypeLimit, banexg.OdSideSell, 1, 100, map[string]interface{}{
-		banexg.ParamReduceOnly:    true,
-		banexg.ParamStopLossPrice: 95.0,
+		banexg.ParamReduceOnly:      true,
+		banexg.ParamStopLossPrice:   95.0,
+		banexg.ParamTakeProfitPrice: 120.0,
 	})
 	if err == nil || err.Code != errs.CodeParamInvalid {
 		t.Fatalf("expected reduceOnly with tpsl error, got %v", err)
@@ -3938,5 +3939,36 @@ func TestParseBybitInverseCostIsFaceValue(t *testing.T) {
 	ws := parseBybitWsMyTrade(exg, map[string]interface{}{"symbol": "BTCUSD", "execType": "Trade", "execPrice": "60000", "execQty": "300", "execValue": "0.005"}, banexg.MarketInverse)
 	if ws.Cost != 300 {
 		t.Fatalf("ws my trade cost %v", ws.Cost)
+	}
+}
+
+// One stopLossPrice/takeProfitPrice on a reduce-only order is the unified conditional order, not an attached TP/SL.
+// https://bybit-exchange.github.io/docs/v5/order/create-order
+func TestCreateOrderReduceOnlyTriggerBecomesConditional(t *testing.T) {
+	for _, c := range []struct {
+		param, side string
+		direction   int
+	}{
+		{banexg.ParamStopLossPrice, banexg.OdSideSell, 2},
+		{banexg.ParamStopLossPrice, banexg.OdSideBuy, 1},
+		{banexg.ParamTakeProfitPrice, banexg.OdSideSell, 1},
+		{banexg.ParamTakeProfitPrice, banexg.OdSideBuy, 2},
+	} {
+		exg := newBybitWithMarket("BTCUSDT", "BTC/USDT:USDT", banexg.MarketLinear)
+		ensureBybitMarketPrecision(exg, "BTC/USDT:USDT")
+		var sent map[string]interface{}
+		setBybitTestRequestWithEndpoint(t, MethodPrivatePostV5OrderCreate, func(params map[string]interface{}) *banexg.HttpRes {
+			sent = params
+			return &banexg.HttpRes{Status: 200, Content: `{"retCode":0,"retMsg":"OK","result":{"orderId":"1"}}`}
+		})
+		if _, err := exg.CreateOrder("BTC/USDT:USDT", banexg.OdTypeMarket, c.side, 1, 0, map[string]interface{}{
+			banexg.ParamAccount: "a", banexg.ParamReduceOnly: true, c.param: 95.0,
+		}); err != nil {
+			t.Fatalf("%s %s: %v", c.param, c.side, err)
+		}
+		if sent["triggerDirection"] != c.direction || sent["triggerPrice"] == nil || sent["reduceOnly"] != true ||
+			sent["stopLoss"] != nil || sent["takeProfit"] != nil {
+			t.Errorf("%s %s: %v", c.param, c.side, sent)
+		}
 	}
 }

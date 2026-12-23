@@ -821,6 +821,15 @@ func (e *Exchange) AddWsChanRefs(chanKey string, keys ...string) {
 	}
 }
 
+// HasWsChanRef reports whether key still holds a reference on the channel; used to filter topics that carry more
+// than the subscribed symbols.
+func (e *Exchange) HasWsChanRef(chanKey, key string) bool {
+	e.lockWsRef.Lock()
+	defer e.lockWsRef.Unlock()
+	_, ok := e.WsChanRefs[chanKey][key]
+	return ok
+}
+
 func (e *Exchange) DelWsChanRefs(chanKey string, keys ...string) int {
 	e.lockWsRef.Lock()
 	data, ok := e.WsChanRefs[chanKey]
