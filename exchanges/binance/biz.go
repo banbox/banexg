@@ -530,33 +530,6 @@ func marketPayloadRows(content string) ([]json.RawMessage, *errs.Error) {
 	return rows, nil
 }
 
-func parseOptionOHLCV(rsp *banexg.HttpRes) ([]*banexg.Kline, *errs.Error) {
-	var klines = make([]*BnbOptionKline, 0)
-	err := utils.UnmarshalString(rsp.Content, &klines, utils.JsonNumDefault)
-	if err != nil {
-		return nil, errs.NewFull(errs.CodeUnmarshalFail, err, "decode option kline fail")
-	}
-	var res = make([]*banexg.Kline, len(klines))
-	for i, bar := range klines {
-		open, _ := strconv.ParseFloat(bar.Open, 64)
-		high, _ := strconv.ParseFloat(bar.High, 64)
-		low, _ := strconv.ParseFloat(bar.Low, 64)
-		closeP, _ := strconv.ParseFloat(bar.Close, 64)
-		volume, _ := strconv.ParseFloat(bar.Amount, 64)
-		takerVolume, _ := strconv.ParseFloat(bar.TakerAmount, 64)
-		res[i] = &banexg.Kline{
-			Time:      bar.OpenTime,
-			Open:      open,
-			High:      high,
-			Low:       low,
-			Close:     closeP,
-			Volume:    volume,
-			BuyVolume: takerVolume,
-		}
-	}
-	return res, nil
-}
-
 // parseBnbOHLCV parses klines; quoteMul scales bar[quoteIndex] into quote volume.
 func parseBnbOHLCV(rsp *banexg.HttpRes, volIndex, buyVolIndex, quoteIndex int, quoteMul float64) ([]*banexg.Kline, *errs.Error) {
 	var klines = make([][]interface{}, 0)
@@ -782,12 +755,10 @@ func (e *Binance) FetchOHLCV(symbol, timeframe string, since int64, limit int, p
 	if rsp.Error != nil {
 		return nil, rsp.Error
 	}
-	if market.Option {
-		return parseOptionOHLCV(rsp)
-	}
 	if priceType != "" {
 		return parseBnbPriceOHLCV(rsp)
 	}
+	// spot, fapi and eapi rows share one layout: [openTime,o,h,l,c,vol,closeTime,quoteVol,trades,takerVol,takerQuote,..]
 	volIndex, buyVolIdx, quoteIdx, quoteMul := 5, 9, 7, 1.0
 	if market.Inverse {
 		// dapi has no quote volume: bar[5] is contracts, each worth ContractSize quote units
@@ -822,7 +793,7 @@ func (e *Binance) SetLeverage(leverage float64, symbol string, params map[string
 		return nil, err
 	}
 	var method string
-	if market.Linear {
+	if market.Linear && !market.Option {
 		method = MethodFapiPrivatePostLeverage
 	} else if market.Inverse {
 		method = MethodDapiPrivatePostLeverage
@@ -866,7 +837,7 @@ func (e *Binance) SetMarginMode(symbol, mode string, params map[string]interface
 		return nil, err
 	}
 	var method string
-	if market.Linear {
+	if market.Linear && !market.Option {
 		method = MethodFapiPrivatePostMarginType
 	} else if market.Inverse {
 		method = MethodDapiPrivatePostMarginType
@@ -1254,7 +1225,7 @@ func (e *Binance) FetchFundingRate(symbol string, params map[string]interface{})
 	}
 	args["symbol"] = market.ID
 	var method string
-	if market.Linear {
+	if market.Linear && !market.Option {
 		method = MethodFapiPublicGetPremiumIndex
 	} else if market.Inverse {
 		method = MethodDapiPublicGetPremiumIndex
@@ -1266,12 +1237,18 @@ func (e *Binance) FetchFundingRate(symbol string, params map[string]interface{})
 	if rsp.Error != nil {
 		return nil, rsp.Error
 	}
-	var ft = FundingRateCur{}
-	raw, err_ := utils.UnmarshalStringMap(rsp.Content, &ft)
+	// dapi answers with an array even for one symbol, fapi with an object
+	var items = make([]*FundingRateCur, 0, 1)
+	raws, err_ := utils.UnmarshalStringMapArr(banexg.EnsureArrStr(rsp.Content), &items)
 	if err_ != nil {
 		return nil, errs.NewFull(errs.CodeUnmarshalFail, err_, "decode fail")
 	}
-	return ft.ToStd(e, market.Type, raw), nil
+	for i, item := range items {
+		if item.Symbol == market.ID {
+			return item.ToStd(e, market.Type, raws[i]), nil
+		}
+	}
+	return nil, errs.NewMsg(errs.CodeDataNotFound, "no funding rate for %s", symbol)
 }
 
 func (e *Binance) FetchFundingRates(symbols []string, params map[string]interface{}) ([]*banexg.FundingRateCur, *errs.Error) {

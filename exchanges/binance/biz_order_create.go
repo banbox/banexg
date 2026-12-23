@@ -32,6 +32,29 @@ func futuresNames(market *banexg.Market) bool {
 	return market.Contract || isBnbOrderType(market, "STOP_MARKET")
 }
 
+// optionOrderArgs adapts CreateOrder args to POST /eapi/v1/order, which names the client id clientOrderId and has no
+// position side, trigger or margin fields. Anything it cannot express is refused rather than dropped.
+// https://developers.binance.com/en/docs/catalog/core-trading-derivatives-trading-options/api/rest-api/trade#new-order
+func optionOrderArgs(args map[string]interface{}, sor bool, marginMode string) *errs.Error {
+	if sor || marginMode != "" {
+		return errs.NewMsg(errs.CodeNotSupport, "binance option orders take no %s or %s", ParamSor, banexg.ParamMarginMode)
+	}
+	if side, ok := args["positionSide"]; ok {
+		if side != "BOTH" {
+			return errs.NewMsg(errs.CodeNotSupport, "binance option orders have no %s", banexg.ParamPositionSide)
+		}
+		delete(args, "positionSide")
+	}
+	for _, key := range []string{"workingType", "callbackRate", "goodTillDate", "activationPrice", banexg.ParamClosePosition} {
+		if _, ok := args[key]; ok {
+			return errs.NewMsg(errs.CodeNotSupport, "binance option orders do not support %s", key)
+		}
+	}
+	args["clientOrderId"] = args["newClientOrderId"]
+	delete(args, "newClientOrderId")
+	return nil
+}
+
 // bnOrderType translates a banexg order type into the binance name for the market.
 func bnOrderType(market *banexg.Market, odType string) string {
 	if futuresNames(market) {
@@ -377,8 +400,16 @@ func (e *Binance) CreateOrder(symbol, odType, side string, amount float64, price
 			delete(args, banexg.ParamReduceOnly)
 		}
 	}
+	if market.Option {
+		if err = optionOrderArgs(args, sor, marginMode); err != nil {
+			return nil, err
+		}
+	}
+	// option markets are also Linear: decide them first
 	method := MethodPrivatePostOrder
-	if sor {
+	if market.Option {
+		method = MethodEapiPrivatePostOrder
+	} else if sor {
 		method = MethodPrivatePostSorOrder
 	} else if market.Linear {
 		method = MethodFapiPrivatePostOrder
@@ -386,8 +417,6 @@ func (e *Binance) CreateOrder(symbol, odType, side string, amount float64, price
 		method = MethodDapiPrivatePostOrder
 	} else if market.Type == banexg.MarketMargin || marginMode != "" {
 		method = MethodSapiPostMarginOrder
-	} else if market.Option {
-		method = MethodEapiPrivatePostOrder
 	}
 	if market.Spot || market.Type == banexg.MarketMargin {
 		test := utils.GetMapVal(args, ParamTest, false)
@@ -403,7 +432,7 @@ func (e *Binance) CreateOrder(symbol, odType, side string, amount float64, price
 	isStop := odType == bnStop || odType == banexg.OdTypeStopMarket ||
 		odType == bnTakeProfit || odType == banexg.OdTypeTakeProfitMarket ||
 		odType == banexg.OdTypeTrailingStopMarket
-	if market.Linear && isStop && !e.NoAlgoOrder {
+	if market.Linear && !market.Option && isStop && !e.NoAlgoOrder {
 		return e.createAlgoOrder(market, args, tryNum)
 	}
 	algoArgs := maps.Clone(args)

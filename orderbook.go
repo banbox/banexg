@@ -83,6 +83,21 @@ func NewOrderBook(symbol string, ts, nonce int64, asks, bids [][2]float64, depth
 	}
 }
 
+// Trim keeps the best limit levels of each side, for venues that only serve fixed depth sizes. limit <= 0 keeps all.
+func (o *OrderBook) Trim(limit int) {
+	if o == nil || limit <= 0 {
+		return
+	}
+	o.Limit = limit
+	for _, side := range []*OdBookSide{o.Asks, o.Bids} {
+		side.Lock.Lock()
+		if len(side.Price) > limit {
+			side.Price, side.Size = side.Price[:limit], side.Size[:limit]
+		}
+		side.Lock.Unlock()
+	}
+}
+
 func NewOdBookSide(isBuy bool, depth int, deltas [][2]float64) *OdBookSide {
 	obs := &OdBookSide{
 		IsBuy: isBuy,

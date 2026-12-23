@@ -36,6 +36,14 @@ func (e *Binance) FetchTickers(symbols []string, params map[string]interface{}) 
 	if rsp.Error != nil {
 		return nil, rsp.Error
 	}
+	tickers, err := e.parseTickersOf(rsp, method, marketType)
+	if err != nil || len(symbols) == 0 {
+		return tickers, err
+	}
+	return banexg.FilterTickers(tickers, banexg.BuildSymbolSet(symbols)), nil
+}
+
+func (e *Binance) parseTickersOf(rsp *banexg.HttpRes, method, marketType string) ([]*banexg.Ticker, *errs.Error) {
 	if method == MethodPublicGetTickerBookTicker || method == MethodFapiPublicGetTickerBookTicker || method == MethodDapiPublicGetTickerBookTicker {
 		switch marketType {
 		case banexg.MarketLinear:

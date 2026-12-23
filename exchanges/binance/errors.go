@@ -27,7 +27,7 @@ func newBinanceError(nativeCode int, message string) *errs.Error {
 		code = errs.CodeUnauthorized
 	case -1022:
 		code = errs.CodeSignFail
-	case -2015, -4056:
+	case -2008, -2015, -4056: // -2008: sapi "Invalid Api-Key ID"
 		code = errs.CodeAccKeyError
 	case -1021, -1131, -5028:
 		code = errs.CodeExpired
@@ -87,6 +87,9 @@ func newBinanceError(nativeCode int, message string) *errs.Error {
 		if nativeCode <= -1100 && nativeCode >= -1134 || nativeCode <= -4000 && nativeCode >= -4999 {
 			code = errs.CodeParamInvalid
 		}
+	}
+	if strings.Contains(msg, "no agent found") { // aster: the signer is not an approved agent of the account
+		code = errs.CodeAccKeyError
 	}
 	return errs.NewMsg(code, "%s", message)
 }

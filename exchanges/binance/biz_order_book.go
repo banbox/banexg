@@ -15,17 +15,19 @@ func (e *Binance) FetchOrderBook(symbol string, limit int, params map[string]int
 		return nil, err
 	}
 	args["symbol"] = market.ID
-	if (market.Linear || market.Inverse) && limit > 0 {
-		// Contract depth endpoints accept a discrete set of depths. Preserve
-		// callers requesting only the best bid/ask by rounding up, not failing.
-		for _, depth := range []int{5, 10, 20, 50, 100, 500, 1000} {
+	want := limit
+	if limit > 0 {
+		// depth endpoints accept a discrete set of sizes: ask for the next one up, then cut back to what was asked
+		depths := []int{5, 10, 20, 50, 100, 500, 1000}
+		if market.Option {
+			depths = depths[1:]
+		}
+		for _, depth := range depths {
 			if limit <= depth {
 				limit = depth
 				break
 			}
 		}
-	}
-	if limit > 0 {
 		args["limit"] = limit
 	}
 	var method string
@@ -58,6 +60,9 @@ func (e *Binance) FetchOrderBook(symbol string, limit int, params map[string]int
 		// the spot answer carries no timestamp: the receive time on the host clock stands in for it
 		book.TimeStamp = e.MilliSeconds()
 		book.LocalStamp = true
+	}
+	if book != nil {
+		book.Trim(want)
 	}
 	return book, err
 }
