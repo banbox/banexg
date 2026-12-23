@@ -1,6 +1,7 @@
 package bybit
 
 import (
+	"slices"
 	"encoding/json"
 	"fmt"
 	"math"
@@ -219,7 +220,9 @@ func bybitWsTradeTopics(e *Bybit, symbols []string) ([]string, *errs.Error) {
 		if topicSymbol == "" {
 			return nil, errs.NewMsg(errs.CodeUnsupportMarket, "invalid market for ws trades: %s", sym)
 		}
-		keys = append(keys, "publicTrade."+topicSymbol)
+		if key := "publicTrade." + topicSymbol; !slices.Contains(keys, key) { // option contracts share a topic
+			keys = append(keys, key)
+		}
 	}
 	return keys, nil
 }
