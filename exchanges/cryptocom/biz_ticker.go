@@ -301,7 +301,7 @@ func (e *Cryptocom) FetchFundingRates(symbols []string, params map[string]interf
 	return res, failed
 }
 
-const fundingWorkers = 8
+const fundingWorkers = 24
 
 // FetchFundingRateHistory returns the hourly settled rates ascending (funding_hist, newest first on the wire).
 // With since the oldest limit rows from since are returned, otherwise the newest limit rows.
