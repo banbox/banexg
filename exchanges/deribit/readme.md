@@ -17,7 +17,8 @@
 - inverse perpetuals/futures: **USD** (BTC step 10, ETH step 1);
 - linear and options: base / underlying coin. Coin-margined option prices are quoted in the coin.
 - Some options/futures have a price tick that grows with price; order prices are rounded accordingly.
-- `Cost` of inverse futures is the USD amount.
+- `Cost` of inverse futures is the USD amount; an option `Cost` is the premium.
+- Order objects carry no fee: `FetchOrder` with `ParamCompleteOrder` sums it from the order's fills (not verified against a real account). `user.trades` and my trades carry fees.
 
 ## Features
 - Tickers (option tickers keep greeks/IV in `Info`), `FetchGreeks`, OHLCV (1m 3m 5m 10m 15m 30m 1h 2h 3h 6h 12h 1d), order book, funding.

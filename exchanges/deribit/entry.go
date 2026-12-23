@@ -61,6 +61,7 @@ func New(options map[string]interface{}) (*Deribit, *errs.Error) {
 				MethodCancel:            trade("cancel"),
 				MethodEdit:              trade("edit"),
 				MethodGetOrderState:     priv("get_order_state"),
+				MethodGetOrderTrades:    priv("get_user_trades_by_order"),
 				MethodGetOpenOrders:     priv("get_open_orders"),
 				MethodGetOpenOrdersBy:   priv("get_open_orders_by_instrument"),
 				MethodGetOrderHistory:   priv("get_order_history_by_instrument"),

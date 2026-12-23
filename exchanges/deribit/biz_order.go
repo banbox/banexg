@@ -10,6 +10,7 @@ import (
 	"github.com/banbox/banexg"
 	"github.com/banbox/banexg/errs"
 	"github.com/banbox/banexg/utils"
+	"github.com/shopspring/decimal"
 )
 
 const (
@@ -324,6 +325,8 @@ func (e *Deribit) CancelOrder(id string, symbol string, params map[string]interf
 	return e.parseOrder(o, info), nil
 }
 
+// FetchOrder returns one order. The documented order object has no fee: ParamCompleteOrder reads the order's fills
+// (one more private request) and fills Fee and Trades from them.
 func (e *Deribit) FetchOrder(symbol, id string, params map[string]interface{}) (*banexg.Order, *errs.Error) {
 	if id == "" {
 		return nil, errs.NewMsg(errs.CodeParamRequired, "order id required")
@@ -331,11 +334,59 @@ func (e *Deribit) FetchOrder(symbol, id string, params map[string]interface{}) (
 	args := utils.SafeParams(params)
 	args["order_id"] = id
 	delete(args, banexg.ParamSymbol)
+	complete := utils.PopMapVal(args, banexg.ParamCompleteOrder, false)
 	o, info, err := utils.ItemOf[OrderRsp](e.RequestData("FetchOrder", MethodGetOrderState, args))
 	if err != nil {
 		return nil, err
 	}
-	return e.parseOrder(o, info), nil
+	od := e.parseOrder(o, info)
+	if complete && od.Filled > 0 {
+		return e.completeOrder(od, args)
+	}
+	return od, nil
+}
+
+// completeOrder sets the Trades, Fee and LastTradeTimestamp of an order from its fills. Deribit serves fills of the
+// last 24h there and older ones as historical records; it fails when they do not add up to the filled amount.
+func (e *Deribit) completeOrder(od *banexg.Order, orderArgs map[string]interface{}) (*banexg.Order, *errs.Error) {
+	args := utils.SafeParams(orderArgs)
+	var rows []*TradeRsp
+	var infos []*banexg.Info
+	var err *errs.Error
+	var filled, fee decimal.Decimal
+	want := decimal.NewFromFloat(od.Filled).Round(8)
+	for _, historical := range []bool{false, true} {
+		if historical {
+			args["historical"] = true
+		}
+		rows, infos, err = utils.ListOf[TradeRsp](e.RequestData("FetchOrder", MethodGetOrderTrades, args))
+		if err != nil {
+			return nil, err
+		}
+		filled = decimal.Zero
+		for _, t := range rows {
+			filled = filled.Add(decimal.NewFromFloat(float64(t.Amount)))
+		}
+		if filled.Round(8).Equal(want) {
+			break
+		}
+	}
+	if !filled.Round(8).Equal(want) {
+		return nil, errs.NewMsg(errs.CodeInvalidData, "incomplete execution history for order %s: %s of %s", od.ID, filled, want)
+	}
+	od.Trades, od.Fee = nil, &banexg.Fee{}
+	for i, t := range rows {
+		if t.OrderID != od.ID || od.Fee.Currency != "" && t.FeeCurrency != od.Fee.Currency {
+			return nil, errs.NewMsg(errs.CodeInvalidData, "invalid execution history for order %s", od.ID)
+		}
+		od.Fee.Currency = t.FeeCurrency
+		fee = fee.Add(decimal.NewFromFloat(float64(t.Fee)))
+		tr := e.parseTrade(t, infos[i])
+		od.Trades = append(od.Trades, tr)
+		od.LastTradeTimestamp = max(od.LastTradeTimestamp, tr.Timestamp)
+	}
+	od.Fee.Cost = fee.InexactFloat64()
+	return od, nil
 }
 
 // FetchOpenOrders lists open orders of a symbol, or of all instruments (params market narrows the kind).

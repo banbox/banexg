@@ -24,6 +24,7 @@
 
 ### 合约订单手续费
 
+- deribit：订单对象没有手续费字段（buy/sell 结果里的即时成交除外）。`FetchOrder` 现支持 `ParamCompleteOrder`，读 `get_user_trades_by_order`（24 小时前的读历史记录）填 `Order.Fee` 与 `Trades`。未用真实账户验证。
 - gate：REST 合约订单行只有费率，没有金额。`FetchOrder` 现支持 `ParamCompleteOrder`：多一次私有请求读该订单成交，填 `Order.Fee` 与 `Trades`；成交与已成交量对不上时报错（稍后重查）。`futures.orders` 推送（及行内带 `fee` 时）填 `Order.Fee`，`WatchMyTrades` 按增量给出手续费。未用真实账户验证。
 
 ## 从 v1.0.1 升级
