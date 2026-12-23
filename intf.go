@@ -214,7 +214,9 @@ type PositionFetcher interface {
 
 // IncomeFetcher queries the account ledger: funding, financing, realized pnl, commissions ...
 // Rows are ascending by time: the first limit rows from since (inclusive), so callers page forward from the last
-// time they saw; since <= 0 returns the latest limit rows.
+// time they saw; since <= 0 returns the latest limit rows of the venue's default range, which may be short (binance:
+// the last 7 days): pass since to read further back. Rows can share a millisecond, so continue from the last time
+// (not +1) and drop the rows already seen by TranID and IncomeType.
 type IncomeFetcher interface {
 	FetchIncomeHistory(inType string, symbol string, since int64, limit int, params map[string]interface{}) ([]*Income, *errs.Error)
 }

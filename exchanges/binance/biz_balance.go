@@ -181,6 +181,9 @@ func (e *Binance) FetchAccountPositions(symbols []string, params map[string]inte
 	return parseAccPosition(e, rsp, marketType)
 }
 
+// FetchIncomeHistory reads /fapi/v1/income or /dapi/v1/income. Without since the venue returns only the last 7 days
+// (the latest limit rows of them), and with only banexg.ParamUntil the 7 days before it. With since it pages forward
+// over any span: the first limit (default 100, max 1000) rows from since, not bounded to 7 days.
 func (e *Binance) FetchIncomeHistory(inType string, symbol string, since int64, limit int, params map[string]interface{}) ([]*banexg.Income, *errs.Error) {
 	args := utils.SafeParams(params)
 	var marketType string

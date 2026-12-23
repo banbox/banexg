@@ -36,6 +36,12 @@
 - `cost` 仅现货市价单。另支持 `reduceOnly`、`closePosition`、`positionSide`、`goodTillDate`、`selfTradePrevention`（原生值）。
 - 旧键 `workingType` 改用 `triggerBy`；合约上的 `trailingDelta` 改用 `callbackRate`。
 
+## 账户数据
+
+- 资金流水（`FetchIncomeHistory`）：不传 `since` 时场所只给最近 7 天（`limit` 取其中最新几条），只传 `until` 时为它之前的 7 天；传 `since` 后从该时刻向后分页，跨度不限于 7 天（实测 30 天与数月前的记录）。同一毫秒可能有多条，翻页用上一页末条时间（不加 1）并按 `TranID`+`IncomeType` 去重。
+- 合约下单/改单/撤单响应不含均价与成交额，有成交时适配器补一次订单查询（见升级指南）。
+- 合约账户余额推送只带钱包余额，适配器收到后读一次 REST 快照再推送。
+
 ## 期权单位
 
 Binance 期权按张（`Market.ContractSize` 个标的，DOGE 1000、XRP 100、其余 1）下单、按张报价。适配器统一换成基础币数量与每 1 基础币的权利金（下单、订单、盘口、K 线、ticker、逐笔、标记价、精度与限额），`ws` 标记价按标的订阅。私有接口未实测。
