@@ -202,6 +202,7 @@ func parseInstrument(e *OKX, inst *Instrument) *banexg.Market {
 	isSpot := inst.InstType == InstTypeSpot
 	isMargin := inst.InstType == InstTypeMargin
 	symbol := inst.InstId
+	baseCode, quoteCode, settleCode := inst.BaseCcy, inst.QuoteCcy, inst.SettleCcy
 	if e != nil {
 		if mktType == banexg.MarketOption {
 			// options have no baseCcy/quoteCcy: take them from the family, e.g. BTC-USD or BTC-USD_UM
@@ -220,6 +221,7 @@ func parseInstrument(e *OKX, inst *Instrument) *banexg.Market {
 			if settle == "" {
 				settle = inst.SettleCcy
 			}
+			baseCode, quoteCode, settleCode = base, quote, settle
 			if settle != "" && symbol != "" {
 				symbol = symbol + ":" + settle
 			}
@@ -267,6 +269,7 @@ func parseInstrument(e *OKX, inst *Instrument) *banexg.Market {
 			if settle == "" {
 				settle = inst.SettleCcy
 			}
+			baseCode, quoteCode, settleCode = base, quote, settle
 			if settle != "" && symbol != "" {
 				symbol = symbol + ":" + settle
 			}
@@ -308,9 +311,9 @@ func parseInstrument(e *OKX, inst *Instrument) *banexg.Market {
 	market := &banexg.Market{
 		ID:           inst.InstId,
 		Symbol:       symbol,
-		Base:         inst.BaseCcy,
-		Quote:        inst.QuoteCcy,
-		Settle:       inst.SettleCcy,
+		Base:         baseCode,
+		Quote:        quoteCode,
+		Settle:       settleCode,
 		Type:         mktType,
 		Spot:         isSpot,
 		Margin:       isMargin,
