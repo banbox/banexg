@@ -60,7 +60,7 @@ func New(options map[string]interface{}) (*Lighter, *errs.Error) {
 			// private calls need the account (UID index, or ApiKey = L1 address) and the API private key (Secret)
 			CredKeys: map[string]bool{"Secret": true, "UID|ApiKey": true},
 			Spec: banexg.VenueSpec{
-				Options: []banexg.ParamDoc{{Key: OptApiKeyIndex, Doc: "API key slot 4..254, per account entry or top level"}},
+				Options: []banexg.ParamDoc{{Key: OptApiKeyIndex, Doc: "API key slot 4..254, per account entry or top level", Required: true}},
 				Params: map[string][]banexg.ParamDoc{banexg.ApiCreateOrder: {
 					{Key: banexg.ParamClientOrderId, Doc: "integer in 1..2^48-1"},
 					{Key: banexg.ParamSlippage, Doc: "price band of market style orders, default 0.05"},

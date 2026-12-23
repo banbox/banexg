@@ -199,7 +199,7 @@ func (e *Hyperliquid) vaultAddr(args map[string]interface{}) (string, *errs.Erro
 	if v, err := utils.StrictMapVal(args, ParamVaultAddress, ""); err != nil || v != "" {
 		return v, err
 	}
-	return utils.StrictMapVal(e.Options, OptVaultAddress, "")
+	return utils.StrictMapVal(map[string]interface{}{OptVaultAddress: e.AccountOpt(e.GetAccName(args), OptVaultAddress)}, OptVaultAddress, "")
 }
 
 // statuses decodes response.data.statuses of an order/cancel/modify action.

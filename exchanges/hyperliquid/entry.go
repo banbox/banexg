@@ -39,7 +39,7 @@ func New(options map[string]interface{}) (*Hyperliquid, *errs.Error) {
 				banexg.MarketSpot: {banexg.ApiSetLeverage: banexg.HasFail, banexg.ApiCalcMaintMargin: banexg.HasFail},
 			},
 			// public data needs no credentials; signing requires the Secret (checked in Sign)
-			CredKeys: map[string]bool{"Secret": true},
+			CredKeys: map[string]bool{"Secret": true, "ApiKey": false}, // ApiKey: the account address when Secret is an agent wallet
 			Spec:     spec,
 		},
 	}

@@ -28,6 +28,23 @@ func (e *Exchange) GetAccName(params map[string]interface{}) string {
 	return name
 }
 
+// AccountOpt is an option that belongs to one account (a vault address, a key slot): the value on the account entry
+// of OptAccCreds, else the top level option. nil when neither has a non-empty one.
+func (e *Exchange) AccountOpt(accID, key string) interface{} {
+	if acc, err := e.GetAccount(accID); err == nil && acc.LockData != nil {
+		acc.LockData.Lock()
+		val := acc.Data[key]
+		acc.LockData.Unlock()
+		if val != nil && val != "" {
+			return val
+		}
+	}
+	if val := e.Options[key]; val != "" {
+		return val
+	}
+	return nil
+}
+
 func (e *Exchange) GetAccount(id string) (*Account, *errs.Error) {
 	isCmd := strings.HasPrefix(id, ":")
 	if id == "" || isCmd {

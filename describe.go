@@ -9,6 +9,11 @@ import (
 // ParamDoc documents one constructor option or call parameter.
 type ParamDoc struct {
 	Key, Doc string
+	// Required marks an account option without which the venue's private calls (or, for a signer key, its
+	// orders) fail. Only options carry it; credential fields are declared in Exchange.CredKeys.
+	Required bool `json:",omitempty"`
+	// Markets limits Required to these market types; empty means all.
+	Markets []string `json:",omitempty"`
 }
 
 // VenueSpec is what an adapter declares once (Exchange.Spec) about its own controls: the constructor options and

@@ -83,10 +83,10 @@ func New(options map[string]interface{}) (*Pacifica, *errs.Error) {
 				},
 			},
 			// reads need only the account address (ApiKey); signing needs the private key (Secret)
-			CredKeys: map[string]bool{"Secret": true}, // base58 key, maybe an agent wallet; ApiKey = account address
+			CredKeys: map[string]bool{"Secret": true, "ApiKey": false}, // base58 key, maybe an agent wallet; ApiKey = account address
 			Spec: banexg.VenueSpec{
 				Options: []banexg.ParamDoc{
-					{Key: OptApiConfigKey, Doc: "API Config Key (PF-API-KEY) that raises the REST rate limit"},
+					{Key: OptApiConfigKey, Doc: "API Config Key (PF-API-KEY) that raises the REST rate limit, per account entry or top level"},
 					{Key: banexg.OptRecvWindow, Doc: "signature expiry window in ms, default 5000"},
 				},
 				Params: map[string][]banexg.ParamDoc{banexg.ApiCreateOrder: {

@@ -33,7 +33,7 @@ const (
 // key is an API (agent) wallet.
 var spec = banexg.VenueSpec{
 	Options: []banexg.ParamDoc{
-		{Key: OptVaultAddress, Doc: "vault / sub-account address all signed actions act for"},
+		{Key: OptVaultAddress, Doc: "vault / sub-account address all signed actions act for, per account entry or top level"},
 		{Key: OptExpiresAfter, Doc: "signed actions are rejected when they arrive later than now+window (ms)"},
 	},
 	Params: map[string][]banexg.ParamDoc{

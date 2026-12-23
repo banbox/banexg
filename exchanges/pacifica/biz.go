@@ -95,7 +95,7 @@ func makeSign(e *Pacifica) banexg.FuncSign {
 			}
 		}
 		headers := http.Header{"Accept": {"application/json"}}
-		if key := utils.GetMapVal(e.Options, OptApiConfigKey, ""); key != "" {
+		if key, _ := e.AccountOpt(accID, OptApiConfigKey).(string); key != "" {
 			headers.Set("PF-API-KEY", key)
 		}
 		if api.Method == "GET" {

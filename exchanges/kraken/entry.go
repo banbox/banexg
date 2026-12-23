@@ -103,8 +103,10 @@ func New(options map[string]interface{}) (*Kraken, *errs.Error) {
 			CredKeys: map[string]bool{"ApiKey": true, "Secret": true},
 			Spec: banexg.VenueSpec{
 				Options: []banexg.ParamDoc{
-					{Key: OptFuturesApiKey, Doc: "futures API key (separate from the spot key), top level or per account"},
-					{Key: OptFuturesSecret, Doc: "futures API secret"},
+					{Key: OptFuturesApiKey, Doc: "futures API key (separate from the spot key), top level or per account",
+						Required: true, Markets: []string{banexg.MarketLinear, banexg.MarketInverse}},
+					{Key: OptFuturesSecret, Doc: "futures API secret, per account entry or top level",
+						Required: true, Markets: []string{banexg.MarketLinear, banexg.MarketInverse}},
 				},
 				Params: map[string][]banexg.ParamDoc{
 					banexg.ApiCreateOrder: {

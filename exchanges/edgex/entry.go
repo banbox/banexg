@@ -60,7 +60,7 @@ func New(options map[string]interface{}) (*Edgex, *errs.Error) {
 			},
 			CredKeys: map[string]bool{"ApiKey": true, "Secret": true, "Password": true, "UID": true},
 			Spec: banexg.VenueSpec{
-				Options: []banexg.ParamDoc{{Key: OptSignerKey, Doc: "L2 signer private key (per account entry or top level), needed to place orders"}},
+				Options: []banexg.ParamDoc{{Key: OptSignerKey, Doc: "L2 signer private key (per account entry or top level), needed to place orders", Required: true}},
 				Params: map[string][]banexg.ParamDoc{banexg.ApiCreateOrder: {
 					{Key: banexg.ParamGoodTillDate, Doc: "order expiry, default 22 days ahead"},
 				}},
@@ -113,15 +113,7 @@ func (e *Edgex) wallet(accName string) (*onchain.Wallet, *errs.Error) {
 	if err != nil {
 		return nil, err
 	}
-	key := ""
-	if acc.LockData != nil {
-		acc.LockData.Lock()
-		key, _ = acc.Data[OptSignerKey].(string)
-		acc.LockData.Unlock()
-	}
-	if key == "" {
-		key = utils.GetMapVal(e.Options, OptSignerKey, "")
-	}
+	key, _ := e.AccountOpt(acc.Name, OptSignerKey).(string)
 	if key == "" {
 		return nil, errs.NewMsg(errs.CodeCredsRequired, "edgex needs the L2 signer private key (%s) to place orders", OptSignerKey)
 	}
