@@ -1,20 +1,25 @@
 package bex
 
 import (
+	"errors"
 	"fmt"
+	"io/fs"
+	"os"
 	"testing"
 
 	"github.com/banbox/banexg"
 	"github.com/banbox/banexg/utils"
 )
 
-func getExchange(name string, param map[string]interface{}) map[string]interface{} {
+func getExchange(t testing.TB, name string, param map[string]interface{}) map[string]interface{} {
 	args := utils.SafeParams(param)
 	local := make(map[string]interface{})
 	localpath := "../exchanges/" + name + "/local.json"
-	err := utils.ReadJsonFile(localpath, &local, utils.JsonNumAuto)
-	if err != nil {
-		panic(fmt.Sprintf("read %s fail: %v", localpath, err))
+	if _, err := os.Stat(localpath); errors.Is(err, fs.ErrNotExist) {
+		t.Skipf("live test: needs %s with API credentials", localpath)
+	}
+	if err := utils.ReadJsonFile(localpath, &local, utils.JsonNumAuto); err != nil {
+		t.Fatal(err)
 	}
 	for k, v := range local {
 		args[k] = v
@@ -24,7 +29,7 @@ func getExchange(name string, param map[string]interface{}) map[string]interface
 
 func TestNewExg(t *testing.T) {
 	exgName := "binance"
-	args := getExchange(exgName, nil)
+	args := getExchange(t, exgName, nil)
 	exg, err := NewAs[banexg.TradingVenue](exgName, args)
 	if err != nil {
 		panic(err)

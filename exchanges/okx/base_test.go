@@ -1,6 +1,11 @@
 package okx
 
 import (
+	"errors"
+	"io/fs"
+	"os"
+	"testing"
+
 	"github.com/banbox/banexg"
 	"github.com/banbox/banexg/log"
 	"github.com/banbox/banexg/utils"
@@ -12,7 +17,7 @@ import (
 // 1. Copy local.json.example to local.json
 // 2. Fill in your OKX API credentials (apiKey, apiSecret, password)
 // 3. Run individual tests with: go test -run TestFetchTicker -v
-func getExchange(param map[string]interface{}) *OKX {
+func getExchange(t testing.TB, param map[string]interface{}) *OKX {
 	args := utils.SafeParams(param)
 	// Set log level to debug if debugApi is enabled
 	if debugApi, ok := args[banexg.OptDebugApi].(bool); ok && debugApi {
@@ -20,11 +25,7 @@ func getExchange(param map[string]interface{}) *OKX {
 	} else {
 		log.Setup("info", "")
 	}
-	local := make(map[string]interface{})
-	err_ := utils.ReadJsonFile("local.json", &local, utils.JsonNumAuto)
-	if err_ != nil {
-		panic(err_)
-	}
+	local := readLocalConfig(t, "local.json")
 	for k, v := range local {
 		args[k] = v
 	}
@@ -56,4 +57,17 @@ func seedMarket(exg *OKX, instId, symbol, marketType string) {
 	}
 	exg.Markets[symbol] = market
 	exg.MarketsById[instId] = []*banexg.Market{market}
+}
+
+// readLocalConfig reads the credentials file of the live tests, skipping the test when there is none.
+func readLocalConfig(t testing.TB, path string) map[string]interface{} {
+	t.Helper()
+	if _, err := os.Stat(path); errors.Is(err, fs.ErrNotExist) {
+		t.Skipf("live test: needs %s with API credentials", path)
+	}
+	local := make(map[string]interface{})
+	if err := utils.ReadJsonFile(path, &local, utils.JsonNumAuto); err != nil {
+		t.Fatal(err)
+	}
+	return local
 }

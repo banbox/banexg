@@ -89,7 +89,7 @@ func TestDemoTradingHeaderAndHosts(t *testing.T) {
 // ============================================================================
 
 func TestAPI_LoadMarkets(t *testing.T) {
-	exg := getExchange(nil)
+	exg := getExchange(t, nil)
 	markets, err := exg.LoadMarkets(false, nil)
 	if err != nil {
 		panic(err)

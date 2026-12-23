@@ -174,7 +174,7 @@ func mustFetchOHLCV(t *testing.T, exg *OKX, symbol, timeframe string, since int6
 }
 
 func TestAPI_FetchTicker(t *testing.T) {
-	exg := getExchange(nil)
+	exg := getExchange(t, nil)
 	symbol := "BTC/USDT"
 	ticker, err := exg.FetchTicker(symbol, nil)
 	if err != nil {
@@ -185,7 +185,7 @@ func TestAPI_FetchTicker(t *testing.T) {
 }
 
 func TestAPI_FetchTickers(t *testing.T) {
-	exg := getExchange(nil)
+	exg := getExchange(t, nil)
 	symbols := []string{"BTC/USDT", "ETH/USDT"}
 	tickers, err := exg.FetchTickers(symbols, nil)
 	if err != nil {
@@ -198,7 +198,7 @@ func TestAPI_FetchTickers(t *testing.T) {
 }
 
 func TestApi_FetchOHLCV_Basic(t *testing.T) {
-	exg := getExchange(nil)
+	exg := getExchange(t, nil)
 	symbol := "BTC/USDT"
 	since := int64(1735689600000)
 	klines := mustFetchOHLCV(t, exg, symbol, "1h", since, 10, nil)
@@ -218,7 +218,7 @@ func TestApi_FetchOHLCV_Basic(t *testing.T) {
 }
 
 func TestApi_FetchOHLCV_SinceOnly(t *testing.T) {
-	exg := getExchange(nil)
+	exg := getExchange(t, nil)
 	symbol := "BTC/USDT"
 	// Use server-returned ts to avoid timezone/alignment issues.
 	ref := mustFetchOHLCV(t, exg, symbol, "4h", 0, 20, nil)
@@ -235,7 +235,7 @@ func TestApi_FetchOHLCV_SinceOnly(t *testing.T) {
 }
 
 func TestAPI_FetchOrderBook(t *testing.T) {
-	exg := getExchange(nil)
+	exg := getExchange(t, nil)
 	symbol := "BTC/USDT"
 	ob, err := exg.FetchOrderBook(symbol, 5, nil)
 	if err != nil {
@@ -253,7 +253,7 @@ func TestAPI_FetchOrderBook(t *testing.T) {
 }
 
 func TestApi_FetchOHLCV_UntilOnly(t *testing.T) {
-	exg := getExchange(nil)
+	exg := getExchange(t, nil)
 	symbol := "BTC/USDT"
 	ref := mustFetchOHLCV(t, exg, symbol, "4h", 0, 20, nil)
 	until := ref[len(ref)-1].Time
@@ -267,7 +267,7 @@ func TestApi_FetchOHLCV_UntilOnly(t *testing.T) {
 }
 
 func TestApi_FetchOHLCV_SinceUntil(t *testing.T) {
-	exg := getExchange(nil)
+	exg := getExchange(t, nil)
 	symbol := "BTC/USDT"
 	ref := mustFetchOHLCV(t, exg, symbol, "1h", 0, 80, nil)
 	if len(ref) < 60 {
@@ -295,7 +295,7 @@ func TestApi_FetchOHLCV_SinceUntil(t *testing.T) {
 }
 
 func TestApi_FetchOHLCV_DefaultLimit(t *testing.T) {
-	exg := getExchange(nil)
+	exg := getExchange(t, nil)
 	symbol := "BTC/USDT"
 	// limit<=0 should default to 100 internally.
 	klines := mustFetchOHLCV(t, exg, symbol, "1m", 0, 0, nil)
@@ -305,7 +305,7 @@ func TestApi_FetchOHLCV_DefaultLimit(t *testing.T) {
 }
 
 func TestAPI_FetchOrderBookFull(t *testing.T) {
-	exg := getExchange(nil)
+	exg := getExchange(t, nil)
 	symbol := "BTC/USDT"
 	limit := 500 // Should trigger books-full
 	ob, err := exg.FetchOrderBook(symbol, limit, nil)

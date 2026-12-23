@@ -9,7 +9,7 @@ import (
 
 func getAlgoPosition(t *testing.T, debug bool) (*OKX, *banexg.Position) {
 	t.Helper()
-	exg := getExchange(map[string]interface{}{
+	exg := getExchange(t, map[string]interface{}{
 		banexg.OptMarketType: banexg.MarketLinear,
 		banexg.OptDebugApi:   debug,
 	})
@@ -360,7 +360,7 @@ func TestAPI_CreateAlgoOrderClosePosition(t *testing.T) {
 }
 
 func TestAPI_FetchAlgoOrders(t *testing.T) {
-	exg := getExchange(map[string]interface{}{
+	exg := getExchange(t, map[string]interface{}{
 		banexg.OptMarketType: banexg.MarketLinear,
 	})
 	symbol := "ETH/USDT:USDT"

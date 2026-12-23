@@ -8,7 +8,7 @@ import (
 )
 
 func TestFetchOrderBook(t *testing.T) {
-	exg := getBinance(nil)
+	exg := getBinance(t, nil)
 	symbol := "ETH/USDT"
 	res, err := exg.FetchOrderBook(symbol, 100, nil)
 	if err != nil {

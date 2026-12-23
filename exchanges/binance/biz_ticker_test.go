@@ -10,7 +10,7 @@ import (
 )
 
 func TestFetchTicker(t *testing.T) {
-	exg := getBinance(nil)
+	exg := getBinance(t, nil)
 	ticker, err := exg.FetchTicker("BTC/USDT", nil)
 	if err != nil {
 		panic(err)
@@ -20,7 +20,7 @@ func TestFetchTicker(t *testing.T) {
 }
 
 func TestFetchTicker2(t *testing.T) {
-	exg := getBinance(nil)
+	exg := getBinance(t, nil)
 	ticker, err := exg.FetchTicker("BTC/USDT:USDT", nil)
 	if err != nil {
 		panic(err)
@@ -30,7 +30,7 @@ func TestFetchTicker2(t *testing.T) {
 }
 
 func TestFetchTicker3(t *testing.T) {
-	exg := getBinance(nil)
+	exg := getBinance(t, nil)
 	ticker, err := exg.FetchTicker("BTC/USD:BTC", nil)
 	if err != nil {
 		panic(err)
@@ -40,7 +40,7 @@ func TestFetchTicker3(t *testing.T) {
 }
 
 func TestFetchTickers(t *testing.T) {
-	exg := getBinance(nil)
+	exg := getBinance(t, nil)
 	tickers, err := exg.FetchTickers(nil, map[string]interface{}{
 		"market": banexg.MarketLinear,
 	})
@@ -54,7 +54,7 @@ func TestFetchTickers(t *testing.T) {
 }
 
 func TestFetchTickerPrice(t *testing.T) {
-	exg := getBinance(nil)
+	exg := getBinance(t, nil)
 	prices, err := banexgtest.PriceMap(exg, "", map[string]interface{}{
 		"market": banexg.MarketLinear,
 	})

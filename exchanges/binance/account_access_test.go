@@ -7,7 +7,7 @@ import (
 )
 
 func TestApi_FetchAccountAccess(t *testing.T) {
-	exg := getBinance(map[string]interface{}{
+	exg := getBinance(t, map[string]interface{}{
 		banexg.OptDebugApi:   true,
 		banexg.OptMarketType: banexg.MarketLinear,
 	})
@@ -25,7 +25,7 @@ func TestApi_FetchAccountAccess(t *testing.T) {
 }
 
 func TestApi_FetchAccountAccess_WithBalance(t *testing.T) {
-	exg := getBinance(map[string]interface{}{
+	exg := getBinance(t, map[string]interface{}{
 		banexg.OptDebugApi:   true,
 		banexg.OptMarketType: banexg.MarketLinear,
 	})

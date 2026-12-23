@@ -13,7 +13,7 @@ import (
 )
 
 func TestSign(t *testing.T) {
-	exg := getBinance(nil)
+	exg := getBinance(t, nil)
 	res, err := exg.FetchCurrencies(nil)
 	if err != nil {
 		panic(err)
@@ -230,7 +230,7 @@ func compareCurrs(t *testing.T, currs, ccxtCurrs banexg.CurrencyMap) error {
 }
 
 func TestLoadMarkets(t *testing.T) {
-	exg := getBinance(nil)
+	exg := getBinance(t, nil)
 	// read ccxt markets
 	var ccxtMarkets banexg.MarketMap
 	err_ := utils.ReadJsonFile("testdata/ccxt_markets.json", &ccxtMarkets, utils.JsonNumDefault)
@@ -276,7 +276,7 @@ func TestGetOHLCV(t *testing.T) {
 		{TradeMode: banexg.MarketSwap, Symbol: "BTC/USDT", TimeFrame: "1d", FirstBar: &btcSwapBar},
 		{TradeMode: banexg.MarketSpot, Symbol: "BTC/USDT", TimeFrame: "1d", FirstBar: &btcSpotBar},
 	}
-	exg := getBinance(nil)
+	exg := getBinance(t, nil)
 	for _, c := range cases {
 		exg.MarketType = c.TradeMode
 		klines, err := exg.FetchOHLCV(c.Symbol, c.TimeFrame, since, 0, nil)
@@ -294,7 +294,7 @@ func TestGetOHLCV(t *testing.T) {
 }
 
 func TestFetchOHLCV(t *testing.T) {
-	exg := getBinance(map[string]interface{}{
+	exg := getBinance(t, map[string]interface{}{
 		//banexg.OptDebugApi: true,
 	})
 	log.Setup("debug", "")
@@ -311,7 +311,7 @@ func TestFetchOHLCV(t *testing.T) {
 }
 
 func TestFetchBalances(t *testing.T) {
-	exg := getBinance(nil)
+	exg := getBinance(t, nil)
 	cases := []map[string]interface{}{
 		{"market": banexg.MarketSpot},
 		{"market": banexg.MarketLinear},
@@ -333,7 +333,7 @@ func TestFetchBalances(t *testing.T) {
 }
 
 func TestGetMarket(t *testing.T) {
-	exg := getBinance(nil)
+	exg := getBinance(t, nil)
 	markets, err := exg.LoadMarkets(false, nil)
 	if err != nil {
 		panic(err)
@@ -379,7 +379,7 @@ func TestGetMarket(t *testing.T) {
 }
 
 func TestGetMarketType(t *testing.T) {
-	exg := getBinance(nil)
+	exg := getBinance(t, nil)
 	_, err := exg.LoadMarkets(false, nil)
 	if err != nil {
 		panic(err)
@@ -404,7 +404,7 @@ func TestGetMarketType(t *testing.T) {
 }
 
 func TestGetMarketById(t *testing.T) {
-	exg := getBinance(nil)
+	exg := getBinance(t, nil)
 	_, err := exg.LoadMarkets(false, nil)
 	if err != nil {
 		panic(err)
@@ -443,7 +443,7 @@ func TestGetMarketById(t *testing.T) {
 }
 
 func TestMarketCopy(t *testing.T) {
-	exg := getBinance(nil)
+	exg := getBinance(t, nil)
 	_, err := exg.LoadMarkets(false, nil)
 	if err != nil {
 		panic(err)
@@ -459,7 +459,7 @@ func TestMarketCopy(t *testing.T) {
 }
 
 func TestSetLeverage(t *testing.T) {
-	exg := getBinance(nil)
+	exg := getBinance(t, nil)
 	res, err := exg.SetLeverage(8, "GAS/USDT:USDT", nil)
 	if err != nil {
 		panic(err)
@@ -468,7 +468,7 @@ func TestSetLeverage(t *testing.T) {
 }
 
 func TestLoadLeverageBrackets(t *testing.T) {
-	exg := getBinance(nil)
+	exg := getBinance(t, nil)
 	exg.MarketType = banexg.MarketLinear
 	err := exg.LoadLeverageBrackets(false, nil)
 	if err != nil {
@@ -482,7 +482,7 @@ func TestLoadLeverageBrackets(t *testing.T) {
 }
 
 func TestParseLinearPositionRisk(t *testing.T) {
-	exg := getBinance(nil)
+	exg := getBinance(t, nil)
 	exg.MarketType = banexg.MarketLinear
 	_, _ = exg.LoadMarkets(false, nil)
 	exg.LeverageBrackets = map[string]*SymbolLvgBrackets{
@@ -527,7 +527,7 @@ func TestParseLinearPositionRisk(t *testing.T) {
 }
 
 func TestFetchPositionsRisk(t *testing.T) {
-	exg := getBinance(nil)
+	exg := getBinance(t, nil)
 	exg.MarketType = banexg.MarketInverse
 	posList, err := exg.FetchPositionsRisk(nil, nil)
 	if err != nil {
@@ -541,7 +541,7 @@ func TestFetchPositionsRisk(t *testing.T) {
 }
 
 func TestFetchAccountPositions(t *testing.T) {
-	exg := getBinance(nil)
+	exg := getBinance(t, nil)
 	exg.MarketType = banexg.MarketInverse
 	posList, err := exg.FetchAccountPositions(nil, nil)
 	if err != nil {

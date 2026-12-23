@@ -7,7 +7,7 @@ import (
 )
 
 func TestApi_FetchAccountAccess(t *testing.T) {
-	exg := getExchange(map[string]interface{}{
+	exg := getExchange(t, map[string]interface{}{
 		banexg.OptDebugApi: true,
 	})
 
@@ -24,7 +24,7 @@ func TestApi_FetchAccountAccess(t *testing.T) {
 }
 
 func TestApi_FetchAccountAccess_Linear(t *testing.T) {
-	exg := getExchange(map[string]interface{}{
+	exg := getExchange(t, map[string]interface{}{
 		banexg.OptDebugApi:   true,
 		banexg.OptMarketType: banexg.MarketLinear,
 	})
@@ -41,7 +41,7 @@ func TestApi_FetchAccountAccess_Linear(t *testing.T) {
 }
 
 func TestApi_FetchAccountAccess_WithBalance(t *testing.T) {
-	exg := getExchange(map[string]interface{}{
+	exg := getExchange(t, map[string]interface{}{
 		banexg.OptDebugApi:   true,
 		banexg.OptMarketType: banexg.MarketLinear,
 	})

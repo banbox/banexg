@@ -16,7 +16,7 @@ import (
 
 func getPosition(t *testing.T) (*Binance, *banexg.Position) {
 	bntp.LangCode = bntp.LangZhCN
-	exg := getBinance(nil)
+	exg := getBinance(t, nil)
 
 	pos, err := exg.FetchAccountPositions(nil, map[string]interface{}{
 		banexg.ParamMarket: banexg.MarketLinear,

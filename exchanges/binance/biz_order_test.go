@@ -14,7 +14,7 @@ import (
 )
 
 func TestFetchOrder(t *testing.T) {
-	exg := getBinance(nil)
+	exg := getBinance(t, nil)
 	cases := map[string]map[string]interface{}{
 		"25578760824": {"market": banexg.MarketLinear},
 	}
@@ -32,7 +32,7 @@ func TestFetchOrder(t *testing.T) {
 }
 
 func TestFetchOrders(t *testing.T) {
-	exg := getBinance(nil)
+	exg := getBinance(t, nil)
 	now := time.Now().UnixMilli()
 	loopIntv := int64(86400000 * 7)
 	cases := []map[string]interface{}{
@@ -56,7 +56,7 @@ func TestFetchOrders(t *testing.T) {
 }
 
 func TestFetchOpenOrders(t *testing.T) {
-	exg := getBinance(nil)
+	exg := getBinance(t, nil)
 	cases := []map[string]interface{}{
 		//{"market": banexg.MarketSpot},
 		{"market": banexg.MarketLinear},
@@ -76,8 +76,8 @@ func TestFetchOpenOrders(t *testing.T) {
 	}
 }
 
-func printCreateOrder(symbol string, odType string, side string, amount float64, price float64, params map[string]interface{}) {
-	exg := getBinance(nil)
+func printCreateOrder(t *testing.T, symbol string, odType string, side string, amount float64, price float64, params map[string]interface{}) {
+	exg := getBinance(t, nil)
 	res, err := exg.CreateOrder(symbol, odType, side, amount, price, params)
 	if err != nil {
 		panic(err)
@@ -95,12 +95,12 @@ func TestBinance_CreateOrder(t *testing.T) {
 		banexg.ParamPositionSide: "LONG",
 	}
 	symbol := "ETH/USDT:USDT"
-	printCreateOrder(symbol, banexg.OdTypeLimit, banexg.OdSideBuy, 0.02, 1000, args)
+	printCreateOrder(t, symbol, banexg.OdTypeLimit, banexg.OdSideBuy, 0.02, 1000, args)
 }
 
 func TestTriggerLongStop(t *testing.T) {
 	bntp.LangCode = bntp.LangZhCN
-	exg := getBinance(nil)
+	exg := getBinance(t, nil)
 	symbol := "DOGE/USDT:USDT"
 	priceMap, err := banexgtest.PriceMap(exg, symbol, nil)
 	if err != nil {
@@ -116,7 +116,7 @@ func TestTriggerLongStop(t *testing.T) {
 		banexg.ParamTakeProfitPrice: price * 1.05,
 	}
 	amt := 10 / price
-	printCreateOrder(symbol, banexg.OdTypeMarket, banexg.OdSideBuy, amt, 0, args)
+	printCreateOrder(t, symbol, banexg.OdTypeMarket, banexg.OdSideBuy, amt, 0, args)
 }
 
 func TestCallbackStop(t *testing.T) {
@@ -128,16 +128,16 @@ func TestCallbackStop(t *testing.T) {
 	}
 	symbol := "ETH/USDT:USDT"
 	// 为空单添加追踪止损
-	printCreateOrder(symbol, banexg.OdTypeTrailingStopMarket, banexg.OdSideBuy, 0.008, 0, args)
+	printCreateOrder(t, symbol, banexg.OdTypeTrailingStopMarket, banexg.OdSideBuy, 0.008, 0, args)
 }
 
 func TestSellOrder(t *testing.T) {
 	symbol := "USDT/BRL"
-	printCreateOrder(symbol, banexg.OdTypeMarket, banexg.OdSideSell, 10, 0, nil)
+	printCreateOrder(t, symbol, banexg.OdTypeMarket, banexg.OdSideSell, 10, 0, nil)
 }
 
 func TestCalcelOrder(t *testing.T) {
-	exg := getBinance(nil)
+	exg := getBinance(t, nil)
 	symbol := "ETH/USDT:USDT"
 
 	res, err := exg.CancelOrder("8389765870487818124", symbol, nil)
