@@ -72,13 +72,14 @@ func parseUnifiedBalances(e *Gate, acc *UnifiedAccount) *banexg.Balances {
 func parseFutBalance(e *Gate, acc *FutAccount) *banexg.Balances {
 	code := e.SafeCurrencyCode(strings.ToUpper(acc.Currency))
 	upl := float64(acc.UnrealisedPnl)
-	res := &banexg.Balances{Assets: map[string]*banexg.Asset{code: {
+	asset := &banexg.Asset{
 		Code:  code,
 		Free:  float64(acc.Available),
 		Used:  float64(acc.PositionMargin + acc.OrderMargin),
 		Total: float64(acc.Total) + upl,
 		UPol:  upl,
-	}}}
+	}
+	res := &banexg.Balances{Assets: map[string]*banexg.Asset{code: asset.UsedFromTotal()}}
 	return res.Init()
 }
 

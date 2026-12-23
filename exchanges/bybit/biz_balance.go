@@ -66,7 +66,7 @@ func parseBybitBalance(e *Bybit, bal *WalletBalance, info map[string]interface{}
 		orderIM := parseBybitNum(item.TotalOrderIM)
 		posIM := parseBybitNum(item.TotalPositionIM)
 		used := locked + orderIM + posIM
-		free := baseBal - used
+		free := min(baseBal, total) - used // unrealized losses reduce what is available
 		if free < 0 {
 			free = 0
 		}
@@ -83,7 +83,7 @@ func parseBybitBalance(e *Bybit, bal *WalletBalance, info map[string]interface{}
 			Debt:  debt,
 			UPol:  upl,
 		}
-		if asset.IsEmpty() && !keepZero {
+		if asset.UsedFromTotal().IsEmpty() && !keepZero {
 			continue
 		}
 		res.Assets[code] = asset

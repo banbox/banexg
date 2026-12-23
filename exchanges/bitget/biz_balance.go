@@ -60,7 +60,7 @@ func (e *Bitget) FetchBalance(params map[string]interface{}) (*banexg.Balances, 
 			if total == 0 {
 				total = free + used
 			}
-			res.Assets[code] = &banexg.Asset{Code: code, Free: free, Used: used, Total: total, UPol: utils.StrToFloat(item.UnrealizedPL)}
+			res.Assets[code] = (&banexg.Asset{Code: code, Free: free, Used: used, Total: total, UPol: utils.StrToFloat(item.UnrealizedPL)}).UsedFromTotal()
 		}
 	}
 	res.Info = banexg.InfoOf(map[string]interface{}{"data": infoMaps(all)})

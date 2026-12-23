@@ -606,7 +606,7 @@ func (e *Bitget) handleWsAccount(client *banexg.WsClient, msg *wsMsg) {
 			if total == 0 {
 				total = free + used
 			}
-			bal.Assets[code] = &banexg.Asset{Code: code, Free: free, Used: used, Total: total, UPol: utils.StrToFloat(arr[0].UnrealizedPL)}
+			bal.Assets[code] = (&banexg.Asset{Code: code, Free: free, Used: used, Total: total, UPol: utils.StrToFloat(arr[0].UnrealizedPL)}).UsedFromTotal()
 		}
 	}
 	if len(bal.Assets) == 0 {

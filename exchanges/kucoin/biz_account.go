@@ -50,13 +50,13 @@ func (e *KuCoin) FetchBalance(params map[string]interface{}) (*banexg.Balances, 
 		}
 		code := e.SafeCurrencyCode(strings.ToUpper(acc.Currency))
 		upl := float64(acc.UnrealisedPNL)
-		res.Assets[code] = &banexg.Asset{
+		res.Assets[code] = (&banexg.Asset{
 			Code:  code,
 			Free:  float64(acc.AvailableBalance),
 			Used:  float64(acc.PositionMargin + acc.OrderMargin + acc.FrozenFunds),
 			Total: float64(acc.AccountEquity),
 			UPol:  upl,
-		}
+		}).UsedFromTotal()
 		infoMap[code] = info.Map()
 	}
 	res.Info = banexg.InfoOf(infoMap)

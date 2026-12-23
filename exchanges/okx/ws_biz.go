@@ -944,8 +944,9 @@ func parseWsBalanceData(e *OKX, items []map[string]interface{}) *banexg.Balances
 			continue
 		}
 		code := e.SafeCurrencyCode(ccy)
-		free := parseFloat(getMapString(item, "availBal"))
-		if free == 0 {
+		availText := getMapString(item, "availBal")
+		free := parseFloat(availText)
+		if availText == "" { // "0" means nothing is available
 			free = parseFloat(getMapString(item, "cashBal"))
 		}
 		used := parseFloat(getMapString(item, "frozenBal"))
@@ -953,7 +954,7 @@ func parseWsBalanceData(e *OKX, items []map[string]interface{}) *banexg.Balances
 		if total == 0 {
 			total = free + used
 		}
-		res.Assets[code] = &banexg.Asset{Code: code, Free: free, Used: used, Total: total}
+		res.Assets[code] = (&banexg.Asset{Code: code, Free: free, Used: used, Total: total}).UsedFromTotal()
 	}
 	return res.Init()
 }

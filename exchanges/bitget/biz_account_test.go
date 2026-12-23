@@ -25,7 +25,7 @@ func TestFetchBalanceSpotAndMix(t *testing.T) {
 		t.Fatalf("spot balance: %v %+v", err, bal)
 	}
 	bal, err = exg.FetchBalance(map[string]interface{}{banexg.ParamMarket: banexg.MarketLinear})
-	if err != nil || bal.Assets["USDT"].Free != 90 || bal.Assets["USDT"].Used != 3 || bal.Assets["USDT"].Total != 105 || bal.Assets["USDT"].UPol != 2 {
+	if err != nil || bal.Assets["USDT"].Free != 90 || bal.Assets["USDT"].Used != 15 || bal.Assets["USDT"].Total != 105 || bal.Assets["USDT"].UPol != 2 {
 		t.Fatalf("mix balance: %v %+v", err, bal)
 	}
 	if got := c.last()["productType"]; got != "usdt-futures" {

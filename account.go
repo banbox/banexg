@@ -10,6 +10,7 @@ import (
 	"github.com/banbox/banexg/errs"
 	"github.com/banbox/banexg/utils"
 	"github.com/banbox/bntp"
+	"github.com/shopspring/decimal"
 )
 
 func (e *Exchange) PopAccName(params map[string]interface{}) string {
@@ -301,6 +302,17 @@ func (b *Balances) Init() *Balances {
 		b.Total[code] = ast.Total
 	}
 	return b
+}
+
+// UsedFromTotal sets Used = Total - Free, for venues whose Total is the account equity and whose Free is the
+// available amount: what is occupied (position and open order margin, locks, unrealized losses) is their difference,
+// whichever of them the venue reports. When Free exceeds Total (collateral shared across currencies) the Used
+// already set from the venue's margin figures is kept.
+func (a *Asset) UsedFromTotal() *Asset {
+	if a.Total >= a.Free {
+		a.Used = decimal.NewFromFloat(a.Total).Sub(decimal.NewFromFloat(a.Free)).InexactFloat64()
+	}
+	return a
 }
 
 func (a *Asset) IsEmpty() bool {
