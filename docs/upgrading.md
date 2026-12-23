@@ -58,6 +58,10 @@ binance 私有推送的余额也满足同一恒等式（原来合约只把钱包
 
 场所在接受算法单后数秒内（实测最长 3.7 秒）查询返回“订单不存在”（最终一致性）。同一实例创建后 10 秒内的这类应答，`FetchOrder` 现返回 `CodeExecutionUnknown`（原为 `CodeOrderNotFound`，易被当成未下单）；稍后再查即可，适配器不在内部等待重试。其他实例或进程查询仍得到 `CodeOrderNotFound`。
 
+### binance 期权不支持的调用
+
+期权品种在目录里也标记为 `Linear`，以下调用原来发往 U 本位端点（或返回现货余额），现返回明确错误：`SetLeverage`、`SetMarginMode`（`CodeNotSupport`），`FetchFundingRate`（`CodeUnsupportMarket`），期权市场的 `FetchBalance`（`CodeNotSupport`，期权账户未实现）。期权 `postOnly` 下单现在同时发送 `postOnly=true` 与 `timeInForce=GTX`，订单按任一项识别为 post only。未用真实账户验证。
+
 ### 合约订单手续费
 
 - deribit：订单对象没有手续费字段（buy/sell 结果里的即时成交除外）。`FetchOrder` 现支持 `ParamCompleteOrder`，读 `get_user_trades_by_order`（24 小时前的读历史记录）填 `Order.Fee` 与 `Trades`。未用真实账户验证。

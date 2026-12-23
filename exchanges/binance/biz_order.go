@@ -758,7 +758,7 @@ func (o *OptionOrder) ToStdOrder(mapSymbol func(string) string, info *banexg.Inf
 	result.Average = avgPrice
 	result.Amount = float64(o.Quantity)
 	result.Fee = &banexg.Fee{Currency: o.QuoteAsset, Cost: float64(o.Fee), QuoteCost: float64(o.Fee)}
-	result.PostOnly = o.PostOnly
+	result.PostOnly = o.PostOnly || result.PostOnly // or timeInForce GTX
 	return result
 }
 

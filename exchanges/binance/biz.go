@@ -798,7 +798,9 @@ func (e *Binance) SetLeverage(leverage float64, symbol string, params map[string
 		return nil, err
 	}
 	var method string
-	if market.Linear {
+	if market.Option { // option markets are Linear too
+		return nil, errs.NewMsg(errs.CodeNotSupport, "%v options have no leverage setting", e.Name)
+	} else if market.Linear {
 		method = MethodFapiPrivatePostLeverage
 	} else if market.Inverse {
 		method = MethodDapiPrivatePostLeverage
@@ -842,7 +844,9 @@ func (e *Binance) SetMarginMode(symbol, mode string, params map[string]interface
 		return nil, err
 	}
 	var method string
-	if market.Linear {
+	if market.Option {
+		return nil, banexg.ErrMarginModeUnsupported(e.Name, "options have no margin mode setting")
+	} else if market.Linear {
 		method = MethodFapiPrivatePostMarginType
 	} else if market.Inverse {
 		method = MethodDapiPrivatePostMarginType
@@ -1230,7 +1234,9 @@ func (e *Binance) FetchFundingRate(symbol string, params map[string]interface{})
 	}
 	args["symbol"] = market.ID
 	var method string
-	if market.Linear {
+	if market.Option {
+		return nil, errs.NewMsg(errs.CodeUnsupportMarket, "options have no funding rate")
+	} else if market.Linear {
 		method = MethodFapiPublicGetPremiumIndex
 	} else if market.Inverse {
 		method = MethodDapiPublicGetPremiumIndex

@@ -64,6 +64,8 @@ func (e *Binance) FetchBalance(params map[string]interface{}) (*banexg.Balances,
 		method = MethodSapiGetMarginAccount
 	} else if marketType == "funding" {
 		method = MethodSapiPostAssetGetFundingAsset
+	} else if marketType == banexg.MarketOption {
+		return nil, errs.NewMsg(errs.CodeNotSupport, "FetchBalance of the option account is not implemented")
 	}
 	tryNum := e.GetRetryNum("FetchBalance", 1)
 	rsp := e.RequestApiRetry(ctx, method, args, tryNum)

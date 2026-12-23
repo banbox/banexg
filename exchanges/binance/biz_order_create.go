@@ -178,6 +178,9 @@ func (e *Binance) CreateOrder(symbol, odType, side string, amount float64, price
 			odType = bnLimitMaker
 		} else {
 			timeInForce = banexg.TimeInForceGTX
+			if market.Option {
+				args["postOnly"] = true // options also document this flag
+			}
 		}
 	}
 	isMarket := odType == banexg.OdTypeMarket
