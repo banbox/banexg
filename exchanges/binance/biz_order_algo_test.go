@@ -328,8 +328,9 @@ func TestAlgoRoutesByMarket(t *testing.T) {
 			}
 
 			calls, queries = calls[:0], queries[:0]
-			if _, err = e.CancelOrder("algo:7", tc.symbol, nil); err != nil {
-				t.Fatalf("cancel: %v", err)
+			canceled, err := e.CancelOrder("algo:7", tc.symbol, nil)
+			if err != nil || canceled.ID != "algo:7" {
+				t.Fatalf("cancel: %+v %v", canceled, err)
 			}
 			if calls[0] != "DELETE "+tc.prefix+"/algoOrder" || queries[0].Get("algoId") != "7" || queries[0].Get("symbol") != tc.id {
 				t.Fatalf("cancel request: %v %v", calls[0], queries[0])

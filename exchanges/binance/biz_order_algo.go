@@ -2,7 +2,7 @@ package binance
 
 import (
 	"context"
-	"strconv"
+	"fmt"
 	"strings"
 
 	"github.com/banbox/banexg"
@@ -172,7 +172,7 @@ func (e *Binance) cancelAlgoOrder(id string, clientOrderId string, market *banex
 		return nil, errs.NewMsg(errs.CodeServerError, "cancel algo order failed: %s", data.Msg)
 	}
 	return &banexg.Order{
-		ID:            strconv.FormatInt(data.AlgoId, 10),
+		ID:            fmt.Sprintf("algo:%d", data.AlgoId),
 		ClientOrderID: data.ClientAlgoId,
 		Status:        banexg.OdStatusCanceled,
 		Symbol:        market.Symbol,
