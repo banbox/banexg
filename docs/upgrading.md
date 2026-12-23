@@ -56,7 +56,7 @@ binance 私有推送的余额也满足同一恒等式（原来合约只把钱包
 
 ### binance 新建算法单的查询
 
-场所在接受算法单后约 1 秒内查询返回“订单不存在”（最终一致性）。同一实例创建后 10 秒内的这类应答，`FetchOrder` 现返回 `CodeExecutionUnknown`（原为 `CodeOrderNotFound`，易被当成未下单）；稍后再查即可，适配器不在内部等待重试。其他实例或进程查询仍得到 `CodeOrderNotFound`。
+场所在接受算法单后数秒内（实测最长 3.7 秒）查询返回“订单不存在”（最终一致性）。同一实例创建后 10 秒内的这类应答，`FetchOrder` 现返回 `CodeExecutionUnknown`（原为 `CodeOrderNotFound`，易被当成未下单）；稍后再查即可，适配器不在内部等待重试。其他实例或进程查询仍得到 `CodeOrderNotFound`。
 
 ### 合约订单手续费
 

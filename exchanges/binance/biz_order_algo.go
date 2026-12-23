@@ -83,7 +83,7 @@ func (e *Binance) createAlgoOrder(market *banexg.Market, args map[string]interfa
 }
 
 // algoVisibleDelay bounds how long after its creation the venue may still answer "does not exist" for an algo order
-// (seen up to 1.4s).
+// (seen up to 3.7s).
 const algoVisibleDelay = 10 * time.Second
 
 func (e *Binance) addNewAlgoOrder(keys ...string) {
