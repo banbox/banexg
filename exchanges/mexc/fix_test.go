@@ -10,7 +10,7 @@ import (
 )
 
 func TestNoSandbox(t *testing.T) {
-	if _, err := New(map[string]interface{}{banexg.OptEnv: "test"}); err == nil || err.Code != errs.CodeSandboxNotSupport {
+	if _, err := New(map[string]interface{}{banexg.OptTimeSync: false, banexg.OptEnv: "test"}); err == nil || err.Code != errs.CodeSandboxNotSupport {
 		t.Fatalf("env=test must be rejected, not sent to production: %v", err)
 	}
 }

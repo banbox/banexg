@@ -174,7 +174,7 @@ func (e *Extended) applyCommon(sp *orderSpec, args map[string]interface{}) *errs
 		return errs.NewMsg(errs.CodeParamInvalid, "invalid fee %q", sp.feeText)
 	}
 	if sp.expiryMs <= 0 {
-		sp.expiryMs = e.MilliSeconds() + defExpiry.Milliseconds()
+		sp.expiryMs = e.VenueMilliSeconds() + defExpiry.Milliseconds()
 	}
 	if sp.nonce == 0 {
 		sp.nonce = rand.Int64N(maxNonce) + 1 // the API accepts 1 .. 2^31

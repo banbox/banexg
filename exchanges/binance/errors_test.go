@@ -38,7 +38,7 @@ func TestMapBinanceErrorUsesNeutralCodes(t *testing.T) {
 }
 
 func TestSignedRequestUsesPlainDecimals(t *testing.T) {
-	exg, err := New(map[string]interface{}{banexg.OptApiKey: "key", banexg.OptApiSecret: "secret"})
+	exg, err := New(map[string]interface{}{banexg.OptTimeSync: false, banexg.OptApiKey: "key", banexg.OptApiSecret: "secret"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -70,7 +70,7 @@ func TestSpotOrderDerivesRemainingAndAverage(t *testing.T) {
 }
 
 func TestAccountAccessOnTestEnvDoesNotNeedSapi(t *testing.T) {
-	exg, err := New(map[string]interface{}{banexg.OptEnv: "test", banexg.OptApiKey: "key", banexg.OptApiSecret: "secret"})
+	exg, err := New(map[string]interface{}{banexg.OptTimeSync: false, banexg.OptEnv: "test", banexg.OptApiKey: "key", banexg.OptApiSecret: "secret"})
 	if err != nil {
 		t.Fatal(err)
 	}

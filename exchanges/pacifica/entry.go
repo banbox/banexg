@@ -105,6 +105,7 @@ func New(options map[string]interface{}) (*Pacifica, *errs.Error) {
 		return map[string]interface{}{"method": method, "params": subscription(key)}, nil
 	})
 	exg.WsPing = &banexg.WsPing{Every: time.Duration(wsPingPeriod) * time.Millisecond, Msg: func(*banexg.WsClient) interface{} { return []byte(`{"method":"ping"}`) }}
+	exg.ClockRejects = []string{`signature_expired`, `signature expired`}
 	exg.Self = exg
 	err := exg.Init()
 	return exg, err

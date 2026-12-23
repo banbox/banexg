@@ -62,6 +62,7 @@ const (
 	CodeOrderNotCancelable
 	CodeLeverageInvalid
 	CodePrecisionViolation
+	CodeClockSkew // the venue refused the request timestamp: the local clock is off (the request was not executed)
 )
 
 var (
@@ -127,4 +128,5 @@ var errCodeNames = map[int]string{
 	CodeOrderNotCancelable:   "OrderNotCancelable",
 	CodeLeverageInvalid:      "LeverageInvalid",
 	CodePrecisionViolation:   "PrecisionViolation",
+	CodeClockSkew:            "ClockSkew",
 }

@@ -18,7 +18,7 @@ func completeOrderExchange(t *testing.T, handler http.HandlerFunc) *Binance {
 	t.Helper()
 	server := httptest.NewServer(handler)
 	t.Cleanup(server.Close)
-	e, err := New(map[string]interface{}{banexg.OptApiKey: "unit-key", banexg.OptApiSecret: "unit-secret", banexg.OptMarketType: banexg.MarketLinear})
+	e, err := New(map[string]interface{}{banexg.OptTimeSync: false, banexg.OptApiKey: "unit-key", banexg.OptApiSecret: "unit-secret", banexg.OptMarketType: banexg.MarketLinear})
 	if err != nil {
 		t.Fatal(err)
 	}

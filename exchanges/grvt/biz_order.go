@@ -127,7 +127,7 @@ func (e *Grvt) CreateOrder(symbol, odType, side string, amount, price float64, p
 		SubAccountID: sub, IsMarket: isMarket, TimeInForce: tif, PostOnly: postOnly, ReduceOnly: reduceOnly,
 		Legs:   []OrderLeg{{Instrument: m.ID, Size: utils.FmtFloat(amt), LimitPrice: limitPrice, IsBuyingAsset: side == banexg.OdSideBuy}},
 		Hashes: map[string]string{m.ID: hash}, Decimals: map[string]int{m.ID: decimals},
-		Nonce: randNonce(), Expiration: time.UnixMilli(e.MilliSeconds()).Add(orderTTL).UnixNano(),
+		Nonce: randNonce(), Expiration: time.UnixMilli(e.VenueMilliSeconds()).Add(orderTTL).UnixNano(),
 	}
 	sig, serr := SignOrder(wallet, in, e.chainID())
 	if serr != nil {

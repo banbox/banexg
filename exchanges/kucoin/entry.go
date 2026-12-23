@@ -117,6 +117,9 @@ func New(options map[string]interface{}) (*KuCoin, *errs.Error) {
 	exg.WsPing = &banexg.WsPing{Every: wsPingEvery, Msg: func(*banexg.WsClient) interface{} {
 		return map[string]interface{}{"id": strconv.FormatInt(time.Now().UnixNano(), 10), "type": "ping"}
 	}}
+	exg.Apis[MethodSpotServerTime] = &banexg.Entry{Path: "api/v1/timestamp", Host: HostSpot, Method: "GET", Cost: 1}
+	exg.Apis[MethodFutServerTime] = &banexg.Entry{Path: "api/v1/timestamp", Host: HostFutures, Method: "GET", Cost: 1}
+	exg.ClockRejects = []string{`"code":"400002"`}
 	exg.Self = exg
 	err := exg.Init()
 	return exg, err

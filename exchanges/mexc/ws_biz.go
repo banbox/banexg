@@ -179,7 +179,7 @@ func (e *MEXC) loginRequest(accName string) (map[string]interface{}, *errs.Error
 	if err != nil {
 		return nil, err
 	}
-	ts := strconv.FormatInt(e.MilliSeconds(), 10)
+	ts := strconv.FormatInt(e.VenueMilliSeconds(), 10)
 	sign, err := hmacHex(creds.Secret, creds.ApiKey+ts)
 	if err != nil {
 		return nil, err

@@ -107,6 +107,8 @@ func New(options map[string]interface{}) (*OKX, *errs.Error) {
 	exg.WsAuth = &banexg.WsAuth{Login: exg.wsLogin, Ack: wsLoginAck}
 	exg.WsPing = &banexg.WsPing{Every: 20 * time.Second, Msg: func(*banexg.WsClient) interface{} { return []byte("ping") }} // OKX needs a ping within 30s
 	exg.PositionModes = positionModeCaps
+	exg.Apis[MethodServerTime] = &banexg.Entry{Path: "public/time", Host: HostPublic, Method: "GET", Cost: 1}
+	exg.ClockRejects = []string{`"code":"50102"`, `"code":"50112"`, `timestamp request expired`}
 	exg.Self = exg
 	err := exg.Init()
 	return exg, err

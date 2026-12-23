@@ -130,6 +130,8 @@ func New(options map[string]interface{}) (*Gate, *errs.Error) {
 	exg.WsPing = &banexg.WsPing{Every: 10 * time.Second, Msg: func(c *banexg.WsClient) interface{} {
 		return map[string]interface{}{"time": exg.MilliSeconds() / 1000, "channel": wsPrefix(c.MarketType) + wsPingChan}
 	}}
+	exg.Apis[MethodServerTime] = &banexg.Entry{Path: "spot/time", Host: HostRest, Method: "GET", Cost: 1}
+	exg.ClockRejects = []string{`request_expired`}
 	exg.Self = exg
 	err := exg.Init()
 	return exg, err

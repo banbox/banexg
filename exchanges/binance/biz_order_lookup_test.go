@@ -20,7 +20,7 @@ func TestFetchOrderByClientIDRequestShape(t *testing.T) {
 		_, _ = w.Write([]byte(`{"orderId":42,"symbol":"BTCUSDT","clientOrderId":"cid-1","status":"FILLED","type":"LIMIT","side":"BUY","executedQty":"1","origQty":"1","price":"100","avgPrice":"100","cumQuote":"100","time":100,"updateTime":200}`))
 	}))
 	defer srv.Close()
-	exg, err := New(map[string]interface{}{banexg.OptApiKey: "k", banexg.OptApiSecret: "s", banexg.OptProxy: "no"})
+	exg, err := New(map[string]interface{}{banexg.OptTimeSync: false, banexg.OptApiKey: "k", banexg.OptApiSecret: "s", banexg.OptProxy: "no"})
 	if err != nil {
 		t.Fatal(err)
 	}

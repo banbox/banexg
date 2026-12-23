@@ -94,7 +94,7 @@ func (e *Coinbase) wsRequests(client *banexg.WsClient, event string, keys []stri
 			if err != nil {
 				return nil, err
 			}
-			if req["jwt"], err = buildJWT(creds.ApiKey, creds.Secret, "", time.UnixMilli(e.MilliSeconds())); err != nil {
+			if req["jwt"], err = buildJWT(creds.ApiKey, creds.Secret, "", time.UnixMilli(e.VenueMilliSeconds())); err != nil {
 				return nil, err
 			}
 		}

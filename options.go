@@ -38,4 +38,5 @@ const (
 	OptToken         = "Token"   // access token, see Credential.Token
 	OptHttpTimeout   = "HttpTimeout"
 	OptRecvWindow    = "RecvWindow"
+	OptTimeSync      = "TimeSync" // bool, default true: measure the venue clock for request timestamps (see VenueMilliSeconds)
 )

@@ -153,7 +153,7 @@ func (e *Paradex) signOrder(accName string, o *orderReq) *errs.Error {
 	if err != nil {
 		return err
 	}
-	o.sign.Timestamp = e.MilliSeconds()
+	o.sign.Timestamp = e.VenueMilliSeconds()
 	td, serr := orderTypedData(chain, &o.sign)
 	if serr != nil {
 		return errs.New(errs.CodeParamInvalid, serr)

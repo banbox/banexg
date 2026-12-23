@@ -71,7 +71,7 @@ func TestSignHTTP_Format(t *testing.T) {
 }
 
 func TestSign_PrivateRequest(t *testing.T) {
-	exg, err := New(map[string]interface{}{banexg.OptApiKey: "id1", banexg.OptApiSecret: "sec1"})
+	exg, err := New(map[string]interface{}{banexg.OptTimeSync: false, banexg.OptApiKey: "id1", banexg.OptApiSecret: "sec1"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -392,7 +392,7 @@ func TestCreateOrder_TriggerDefault(t *testing.T) {
 		fmt.Fprintf(w, `{"jsonrpc":"2.0","result":%s}`, raw)
 	}))
 	defer srv.Close()
-	exg, err := New(map[string]interface{}{banexg.OptApiKey: "id", banexg.OptApiSecret: "secret",
+	exg, err := New(map[string]interface{}{banexg.OptTimeSync: false, banexg.OptApiKey: "id", banexg.OptApiSecret: "secret",
 		banexg.OptHosts: map[string]interface{}{HostRest: srv.URL}})
 	if err != nil {
 		t.Fatal(err)

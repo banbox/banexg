@@ -317,7 +317,7 @@ func TestParseFutOrderStatus(t *testing.T) {
 }
 
 func TestSpotTestEnvUnsupported(t *testing.T) {
-	exg, err := New(map[string]interface{}{banexg.OptProxy: "no", banexg.OptEnv: "test"})
+	exg, err := New(map[string]interface{}{banexg.OptTimeSync: false, banexg.OptProxy: "no", banexg.OptEnv: "test"})
 	if err != nil {
 		t.Fatal(err)
 	}

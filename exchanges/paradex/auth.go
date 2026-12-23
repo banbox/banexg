@@ -166,7 +166,7 @@ func (e *Paradex) authHeaders(a *acct, now time.Time) (http.Header, *errs.Error)
 }
 
 func (e *Paradex) login(a *acct) (*token, *errs.Error) {
-	headers, err := e.authHeaders(a, time.UnixMilli(e.MilliSeconds()))
+	headers, err := e.authHeaders(a, time.UnixMilli(e.VenueMilliSeconds()))
 	if err != nil {
 		return nil, err
 	}

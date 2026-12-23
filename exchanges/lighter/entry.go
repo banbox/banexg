@@ -29,8 +29,8 @@ func New(options map[string]interface{}) (*Lighter, *errs.Error) {
 			Options:    options,
 			TimeFrames: timeFrameMap,
 			Hosts: &banexg.ExgHosts{
-				Test: map[string]string{HostRest: "https://api.testnet.lighter.xyz/api/v1", HostWs: "wss://api.testnet.lighter.xyz/stream"},
-				Prod: map[string]string{HostRest: "https://mainnet.zklighter.elliot.ai/api/v1", HostWs: "wss://mainnet.zklighter.elliot.ai/stream"},
+				Test: map[string]string{HostRest: "https://api.testnet.lighter.xyz/api/v1", HostRoot: "https://api.testnet.lighter.xyz", HostWs: "wss://api.testnet.lighter.xyz/stream"},
+				Prod: map[string]string{HostRest: "https://mainnet.zklighter.elliot.ai/api/v1", HostRoot: "https://mainnet.zklighter.elliot.ai", HostWs: "wss://mainnet.zklighter.elliot.ai/stream"},
 				Www:  "https://lighter.xyz",
 				Doc:  []string{"https://apidocs.lighter.xyz", "https://docs.lighter.xyz"},
 				Fees: "https://docs.lighter.xyz/trading/trading-fees",
@@ -79,6 +79,8 @@ func New(options map[string]interface{}) (*Lighter, *errs.Error) {
 		return exg.subMsg(client, method, key)
 	})
 	exg.WsPing = &banexg.WsPing{Every: wsPingPeriod, Msg: func(*banexg.WsClient) interface{} { return []byte(`{"type":"ping"}`) }}
+	exg.Apis[MethodServerTime] = &banexg.Entry{Path: "", Host: HostRoot, Method: "GET", Cost: 1}
+	exg.ClockRejects = []string{`"code":21711`, `"code":20011`}
 	exg.Self = exg
 	err := exg.Init()
 	return exg, err

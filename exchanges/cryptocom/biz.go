@@ -31,7 +31,7 @@ func (e *Cryptocom) Init() *errs.Error {
 func (e *Cryptocom) nextID() int64 {
 	for {
 		old := e.reqID.Load()
-		next := max(old+1, e.MilliSeconds()*1000)
+		next := max(old+1, e.VenueMilliSeconds()*1000)
 		if e.reqID.CompareAndSwap(old, next) {
 			return next
 		}
@@ -102,7 +102,7 @@ func normParams(params map[string]interface{}) map[string]interface{} {
 
 // requestBody builds the signed JSON body of a private call.
 func (e *Cryptocom) requestBody(creds *banexg.Credential, method string, params map[string]interface{}) (string, *errs.Error) {
-	id, nonce := e.nextID(), e.MilliSeconds()
+	id, nonce := e.nextID(), e.VenueMilliSeconds()
 	params = normParams(params)
 	sig, err := sign(creds.Secret, method, id, creds.ApiKey, params, nonce)
 	if err != nil {

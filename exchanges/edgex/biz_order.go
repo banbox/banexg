@@ -100,7 +100,7 @@ func (e *Edgex) CreateOrder(symbol, odType, side string, amount, price float64, 
 	}
 	expireMs := opts.GoodTillDate
 	if expireMs <= 0 {
-		expireMs = e.MilliSeconds() + signerTTLMs - l1OffsetMs
+		expireMs = e.VenueMilliSeconds() + signerTTLMs - l1OffsetMs
 	}
 	amt, err := e.PrecAmount(m, amount)
 	if err != nil {

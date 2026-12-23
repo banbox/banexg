@@ -12,7 +12,7 @@ import (
 // historicalTrades needs the api key only, but its params must still be sent.
 func TestHistoricalTradesKeepsParams(t *testing.T) {
 	srv := banexgtest.NewStub(t, func(*banexgtest.Req) banexgtest.Reply { return banexgtest.OK(`[]`) })
-	exg, err := New(map[string]interface{}{banexg.OptApiKey: "key", banexg.OptApiSecret: "sec", banexg.OptProxy: "no",
+	exg, err := New(map[string]interface{}{banexg.OptTimeSync: false, banexg.OptApiKey: "key", banexg.OptApiSecret: "sec", banexg.OptProxy: "no",
 		banexg.OptHosts: map[string]string{HostPublic: srv.URL}})
 	if err != nil {
 		t.Fatal(err)
@@ -27,7 +27,7 @@ func TestHistoricalTradesKeepsParams(t *testing.T) {
 }
 
 func TestCreateOrderRejectsUnsupportedOptions(t *testing.T) {
-	exg, err := New(map[string]interface{}{banexg.OptProxy: "no"})
+	exg, err := New(map[string]interface{}{banexg.OptTimeSync: false, banexg.OptProxy: "no"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -46,7 +46,7 @@ func TestCreateOrderRejectsUnsupportedOptions(t *testing.T) {
 // written are not recorded.
 func TestWriteWSMsgUnsubscribe(t *testing.T) {
 	ws := banexgtest.NewWs(t, nil)
-	exg, err := New(map[string]interface{}{banexg.OptProxy: "no", banexg.OptHosts: map[string]string{banexg.MarketSpot: ws.URL}})
+	exg, err := New(map[string]interface{}{banexg.OptTimeSync: false, banexg.OptProxy: "no", banexg.OptHosts: map[string]string{banexg.MarketSpot: ws.URL}})
 	if err != nil {
 		t.Fatal(err)
 	}

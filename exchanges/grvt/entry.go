@@ -78,6 +78,8 @@ func New(options map[string]interface{}) (*Grvt, *errs.Error) {
 	})
 	exg.WsDial = exg.wsDial()
 	exg.WsPing = &banexg.WsPing{Every: 20 * time.Second} // WebSocket ping frames
+	exg.Apis[MethodServerTime] = &banexg.Entry{Path: "time", Host: HostMarket, Method: "GET", Cost: 1}
+	exg.ClockRejects = []string{`signature has expired`}
 	exg.Self = exg
 	err := exg.Init()
 	return exg, err

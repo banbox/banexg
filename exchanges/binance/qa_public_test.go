@@ -16,7 +16,7 @@ const qaOption = "BTC/USDT:USDT-270101-57500-C"
 func qaExchange(t *testing.T, h banexgtest.Handler) (*Binance, *banexgtest.Stub) {
 	t.Helper()
 	stub := banexgtest.NewStub(t, h)
-	e, err := New(map[string]interface{}{banexg.OptApiKey: "key", banexg.OptApiSecret: "sec", banexg.OptProxy: "no"})
+	e, err := New(map[string]interface{}{banexg.OptTimeSync: false, banexg.OptApiKey: "key", banexg.OptApiSecret: "sec", banexg.OptProxy: "no"})
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -47,6 +47,9 @@ func (e *Exchange) Init() *errs.Error {
 		}
 	}
 	utils.SetFieldBy(&e.UserAgent, e.Options, OptUserAgent, "")
+	timeSync := true
+	utils.SetFieldBy(&timeSync, e.Options, OptTimeSync, true)
+	e.clock.off = !timeSync
 	utils.SetFieldBy(&e.RateLimit, e.Options, OptMinIntervalMs, e.RateLimit)
 	if e.EnableRateLimit == BoolNull {
 		e.EnableRateLimit = BoolTrue
@@ -139,8 +142,9 @@ func (e *Exchange) MilliSeconds() int64 {
 	return bntp.UTCStamp()
 }
 
+// Nonce is the venue clock in ms, see VenueMilliSeconds.
 func (e *Exchange) Nonce() int64 {
-	return e.MilliSeconds()
+	return e.VenueMilliSeconds()
 }
 
 func (e *Exchange) SetOnHost(cb func(n string) string) {

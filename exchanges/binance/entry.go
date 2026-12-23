@@ -858,6 +858,7 @@ func New(Options map[string]interface{}) (*Binance, *errs.Error) {
 	exg.GetRetryWait = makeGetRetryWait(exg)
 	exg.CheckWsTimeout = makeCheckWsTimeout(exg)
 	utils.SetFieldBy(&exg.wsTimeout, Options, OptWsTimeout, 15000)
+	exg.ClockRejects = []string{`"code":-1021`, `"code":-4225`, `"code":-4227`}
 	exg.Self = exg
 	err := exg.Init()
 	return exg, err

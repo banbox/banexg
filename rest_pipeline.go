@@ -26,7 +26,7 @@ type Req struct {
 	Body    string                 // Auth may replace it
 	Header  http.Header
 	Creds   *Credential // set for Entry.Auth endpoints, nil for public ones
-	TS      int64       // venue clock in unix ms (Exchange.MilliSeconds): timestamps and nonces come from here
+	TS      int64       // unix ms, the venue clock for private requests: timestamps and nonces come from here
 }
 
 // Path is the escaped path of the request url, PathQuery with the query appended.
@@ -66,6 +66,9 @@ func (e *Exchange) signRest(api *Entry, args map[string]interface{}) *HttpReq {
 	params := utils.SafeParams(args)
 	fail := func(err *errs.Error) *HttpReq { return &HttpReq{Error: err, Private: api.Auth} }
 	r := &Req{Api: api, AccName: e.PopAccName(params), Header: http.Header{}, TS: e.MilliSeconds()}
+	if api.Auth {
+		r.TS = e.VenueMilliSeconds()
+	}
 	if err := e.CheckRiskyAllowed(api, r.AccName); err != nil {
 		return fail(err)
 	}

@@ -56,14 +56,18 @@ type Exchange struct {
 	DefAccName string              // default account name
 
 	/* ---- REST ---- */
-	HttpClient          *http.Client
-	HttpTimeout         int64 // timeout in milliseconds of one http attempt whose context has no deadline; <=0 disables
-	NetDisable          bool
-	Retries             map[string]int // retry nums for methods
-	EnableRateLimit     int            // 是否启用请求速率控制:BoolNull/BoolTrue/BoolFalse
-	RateLimit           int64          // 请求速率控制毫秒数，最小间隔单位
-	lastRequestMS       int64          // 上次请求的13位时间戳
-	rateM               sync.Mutex     // 同步锁
+	HttpClient      *http.Client
+	HttpTimeout     int64 // timeout in milliseconds of one http attempt whose context has no deadline; <=0 disables
+	NetDisable      bool
+	Retries         map[string]int // retry nums for methods
+	EnableRateLimit int            // 是否启用请求速率控制:BoolNull/BoolTrue/BoolFalse
+	RateLimit       int64          // 请求速率控制毫秒数，最小间隔单位
+	lastRequestMS   int64          // 上次请求的13位时间戳
+	clock           venueClock     // offset to the venue clock, see VenueMilliSeconds
+	// ClockRejects are lower case fragments of the venue's refusals of a request timestamp; a private request whose
+	// answer holds one fails with CodeClockSkew. Set by adapters.
+	ClockRejects        []string
+	rateM               sync.Mutex // 同步锁
 	CalcRateLimiterCost FuncCalcRateLimiterCost
 	MapApiError         FuncMapApiError
 	RateLimitWait       func(h http.Header) (secs int64, ok bool) // 可选：响应无 Retry-After 时，由适配器从响应头给出 429/418 后的等待秒数，默认30秒

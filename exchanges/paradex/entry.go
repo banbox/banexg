@@ -77,6 +77,8 @@ func New(options map[string]interface{}) (*Paradex, *errs.Error) {
 	exg.OnWsMsg = makeHandleWsMsg(exg)
 	exg.WsSubMsgs = exg.subMsgs
 	exg.WsDecode = decodeWsFrame
+	exg.Apis[MethodServerTime] = &banexg.Entry{Path: "system/time", Host: HostApi, Method: "GET", Cost: 1}
+	exg.ClockRejects = []string{`invalid_timestamp`}
 	exg.Self = exg
 	err := exg.Init()
 	return exg, err

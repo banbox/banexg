@@ -72,7 +72,7 @@ func makeSign(e *Backpack) banexg.FuncSign {
 			if accID, creds, err = e.GetAccountCreds(accID); err != nil {
 				return &banexg.HttpReq{Error: err, Private: true}
 			}
-			ts, window := e.MilliSeconds(), e.window()
+			ts, window := e.VenueMilliSeconds(), e.window()
 			instruction, _ := api.More[moreInstruction].(string)
 			sign, err := signMessage(creds.Secret, signPayload(instruction, params, ts, window))
 			if err != nil {

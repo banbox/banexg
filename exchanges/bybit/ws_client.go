@@ -155,7 +155,7 @@ func (e *Bybit) wsLogin(client *banexg.WsClient) (interface{}, *errs.Error) {
 	if err != nil {
 		return nil, err
 	}
-	expires := e.MilliSeconds() + 10000
+	expires := e.VenueMilliSeconds() + 10000
 	sign, err2 := utils.Signature("GET/realtime"+strconv.FormatInt(expires, 10), creds.Secret, "hmac", "sha256", "hex")
 	if err2 != nil {
 		return nil, errs.New(errs.CodeSignFail, err2)

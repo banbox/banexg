@@ -62,7 +62,7 @@ func (e *Deribit) authRequest(accName string) (int64, map[string]interface{}, *e
 	if err != nil {
 		return 0, nil, err
 	}
-	ts, nonce := e.MilliSeconds(), utils.UUID(8)
+	ts, nonce := e.VenueMilliSeconds(), utils.UUID(8)
 	sig, err := signWs(creds.Secret, ts, nonce, "")
 	if err != nil {
 		return 0, nil, err

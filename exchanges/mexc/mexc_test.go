@@ -26,7 +26,7 @@ func stubServer(t *testing.T, extra banexgtest.Routes) (*MEXC, *[]recorded) {
 	base := banexgtest.Routes{"GET /api/v3/exchangeInfo": banexgtest.OK(readTestdata(t, "spot_exchangeinfo.json")),
 		"GET /api/v1/contract/detail": banexgtest.OK(readTestdata(t, "fut_detail.json"))}
 	srv := banexgtest.NewStub(t, banexgtest.Table("", banexgtest.Reply{404, `{"code":700008,"msg":"no stub"}`}, base, extra))
-	exg, err := New(map[string]interface{}{banexg.OptApiKey: "mx0key", banexg.OptApiSecret: "secret"})
+	exg, err := New(map[string]interface{}{banexg.OptTimeSync: false, banexg.OptApiKey: "mx0key", banexg.OptApiSecret: "secret"})
 	if err != nil {
 		t.Fatal(err)
 	}

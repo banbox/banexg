@@ -150,6 +150,8 @@ func New(options map[string]interface{}) (*HTX, *errs.Error) {
 	}
 	exg.WsPing = &banexg.WsPing{OnFrame: wsPong}
 	exg.WsAuth = &banexg.WsAuth{Login: exg.privateLogin, Ack: authAck}
+	exg.Apis[MethodSpotServerTime] = &banexg.Entry{Path: "v1/common/timestamp", Host: HostSpot, Method: "GET", Cost: 1}
+	exg.Apis[MethodSwapServerTime] = &banexg.Entry{Path: "api/v1/timestamp", Host: HostLinear, Method: "GET", Cost: 1}
 	exg.Self = exg
 	err := exg.Init()
 	return exg, err

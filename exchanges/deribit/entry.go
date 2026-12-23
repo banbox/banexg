@@ -85,6 +85,7 @@ func New(options map[string]interface{}) (*Deribit, *errs.Error) {
 	exg.WsDecode = banexg.DecodeWsMap
 	exg.OnWsReCon = makeHandleWsReCon(exg)
 	exg.CheckWsTimeout = makeCheckWsTimeout(exg)
+	exg.Apis[MethodServerTime] = &banexg.Entry{Path: "public/get_time", Host: HostRest, Method: "GET", Cost: 1}
 	exg.Self = exg
 	err := exg.Init()
 	return exg, err

@@ -531,7 +531,7 @@ func (e *Binance) applyDepthMsgBy(msg map[string]string, book *banexg.OrderBook,
 	book.SetSide(bt, true, replace)
 	timestamp, err := utils.SafeMapVal(msg, t, zero)
 	if err == nil && timestamp == 0 {
-		timestamp = e.MilliSeconds()
+		timestamp = e.VenueMilliSeconds()
 	}
 	book.Apply(nil, nil, timestamp, uv)
 }

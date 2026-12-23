@@ -589,6 +589,7 @@ func (e *Kraken) handleSpotBook(client *banexg.WsClient, typ string, b *wsBook) 
 		e.OrderBooks[m.Symbol] = book
 	}
 	ts := utils.ParseTimeMs(b.Timestamp)
+	book.LocalStamp = ts <= 0
 	if ts <= 0 {
 		ts = e.MilliSeconds()
 	}

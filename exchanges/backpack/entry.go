@@ -86,6 +86,7 @@ func New(options map[string]interface{}) (*Backpack, *errs.Error) {
 	exg.OnWsMsg = makeHandleWsMsg(exg)
 	exg.OnWsReCon = makeHandleWsReCon(exg)
 	exg.WsSubMsgs = exg.subMsgs
+	exg.Apis[MethodServerTime] = &banexg.Entry{Path: "api/v1/time", Host: HostRest, Method: "GET", Cost: 1}
 	exg.Self = exg
 	err := exg.Init()
 	return exg, err

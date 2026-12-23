@@ -81,15 +81,20 @@ func (e *Exchange) RequestApi(ctx context.Context, cacheKey string, api *Entry, 
 	}
 	// Traffic control, block if concurrency is full
 	// 流量控制，如果并发已满则阻塞
-	sem := GetHostFlowChan(api.RawHost)
-	select {
-	case sem <- struct{}{}:
-	case <-ctx.Done():
-		return requestContextError(ctx)
+	if api.Auth && e.Clock == nil && e.WsDecoder == nil {
+		e.syncClock(ctx, false) // before taking a request slot, within the caller's deadline
 	}
-	defer func() {
-		<-sem
-	}()
+	if ctx.Value(clockSyncKey{}) == nil {
+		sem := GetHostFlowChan(api.RawHost)
+		select {
+		case sem <- struct{}{}:
+		case <-ctx.Done():
+			return requestContextError(ctx)
+		}
+		defer func() {
+			<-sem
+		}()
+	}
 	// Check if 429 or 418 appears and wait
 	// 检查是否出现429或418需要等待
 	waitMS := GetHostRetryWait(api.RawHost, true)
@@ -189,6 +194,11 @@ func (e *Exchange) RequestApi(ctx context.Context, cacheKey string, api *Entry, 
 			log.Warn("cache private api result is not recommend:" + sign.Url)
 		}
 		e.cacheApiRes(api, &result)
+	}
+	if api.Auth || sign.Private {
+		if clockErr := e.clockError(result.Content, result.Error); clockErr != nil {
+			result.Error = clockErr
+		}
 	}
 	return &result
 }
@@ -381,6 +391,7 @@ func (e *Exchange) RequestApiRetryAdv(ctx context.Context, endpoint string, para
 	tryNum := retryNum + 1
 	var rsp *HttpRes
 	var sleep = 0
+	resynced := false
 	for i := 0; i < tryNum; i++ {
 		if sleep > 0 {
 			if err := waitRequestContext(ctx, time.Second*time.Duration(sleep)); err != nil {
@@ -392,7 +403,11 @@ func (e *Exchange) RequestApiRetryAdv(ctx context.Context, endpoint string, para
 		rsp = e.RequestApi(ctx, cacheKey, api, params, writeCache, debug)
 		if rsp.Error != nil {
 			// A trading request is only re-sent when the venue proved it did not execute (rate limit, GetRetryWait).
-			if rsp.Error.Code == errs.CodeNetFail && !api.Risky {
+			if rsp.Error.Code == errs.CodeClockSkew && !api.Risky && !resynced {
+				// signed again with the offset just measured; a trading request is left to the caller
+				resynced = true
+				continue
+			} else if rsp.Error.Code == errs.CodeNetFail && !api.Risky {
 				// 网络错误等待3s重试
 				sleep = 3
 				log.Warn(fmt.Sprintf("net fail, retry after: %v", sleep))

@@ -97,6 +97,7 @@ func New(options map[string]interface{}) (*Cryptocom, *errs.Error) {
 	exg.OnWsMsg = makeHandleWsMsg(exg)
 	exg.WsDecode = banexg.DecodeWsMap
 	exg.OnWsReCon = makeHandleWsReCon(exg)
+	exg.ClockRejects = []string{`"code":40102`, `invalid_nonce`}
 	exg.Self = exg
 	err := exg.Init()
 	return exg, err

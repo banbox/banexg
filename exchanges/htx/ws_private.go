@@ -78,7 +78,7 @@ func (e *HTX) privateLogin(client *banexg.WsClient) (interface{}, *errs.Error) {
 	if err != nil {
 		return nil, err
 	}
-	return wsAuthMsg(client.URL, creds.ApiKey, creds.Secret, time.UnixMilli(e.MilliSeconds()).UTC().Format(wsTsLayout), client.MarketType == banexg.MarketSpot)
+	return wsAuthMsg(client.URL, creds.ApiKey, creds.Secret, time.UnixMilli(e.VenueMilliSeconds()).UTC().Format(wsTsLayout), client.MarketType == banexg.MarketSpot)
 }
 
 // authAck is WsAuth.Ack: spot {"action":"req","ch":"auth","code":200}, contracts {"op":"auth","err-code":0}.

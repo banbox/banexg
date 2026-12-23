@@ -67,6 +67,7 @@ func New(options map[string]interface{}) (*Coinbase, *errs.Error) {
 	exg.FetchMarkets = makeFetchMarkets(exg)
 	exg.OnWsMsg = makeHandleWsMsg(exg)
 	exg.WsSubMsgs = exg.wsRequests
+	exg.Apis[MethodServerTime] = &banexg.Entry{Path: "time", Host: HostRest, Method: "GET", Cost: 1}
 	exg.Self = exg
 	err := exg.Init()
 	return exg, err

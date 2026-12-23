@@ -140,6 +140,7 @@ func New(options map[string]interface{}) (*Kraken, *errs.Error) {
 		}
 		return map[string]interface{}{"method": "ping"}
 	}}
+	exg.Apis[MethodServerTime] = &banexg.Entry{Path: "derivatives/api/v3/instruments/status", Host: HostFutures, Method: "GET", Cost: 1}
 	exg.Self = exg
 	err := exg.Init()
 	return exg, err

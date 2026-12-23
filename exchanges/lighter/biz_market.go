@@ -207,7 +207,7 @@ func (e *Lighter) FetchOrderBook(symbol string, limit int, params map[string]int
 		return nil, err
 	}
 	return &banexg.OrderBook{
-		Symbol: market.Symbol, TimeStamp: e.MilliSeconds(), Limit: limit,
+		Symbol: market.Symbol, TimeStamp: e.MilliSeconds(), LocalStamp: true, Limit: limit,
 		Asks: levelsOf(rsp.Asks, false, limit), Bids: levelsOf(rsp.Bids, true, limit),
 	}, nil
 }

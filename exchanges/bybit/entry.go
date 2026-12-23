@@ -439,6 +439,7 @@ func New(Options map[string]interface{}) (*Bybit, *errs.Error) {
 	exg.FetchCurrencies = makeFetchCurr(exg)
 	exg.FetchMarkets = makeFetchMarkets(exg)
 	exg.WsPing = &banexg.WsPing{Every: 20 * time.Second, Msg: func(*banexg.WsClient) interface{} { return map[string]interface{}{"op": "ping"} }}
+	exg.ClockRejects = []string{`"retcode":10002`}
 	exg.Self = exg
 	err := exg.Init()
 	return exg, err

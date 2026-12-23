@@ -46,7 +46,7 @@ func goldenWire(t *testing.T, exg *Binance, method string, params map[string]int
 }
 
 func TestGoldenRequests(t *testing.T) {
-	exg, err := New(map[string]interface{}{banexg.OptApiKey: "key", banexg.OptApiSecret: "sec", banexg.OptProxy: "no"})
+	exg, err := New(map[string]interface{}{banexg.OptTimeSync: false, banexg.OptApiKey: "key", banexg.OptApiSecret: "sec", banexg.OptProxy: "no"})
 	if err != nil {
 		t.Fatal(err)
 	}

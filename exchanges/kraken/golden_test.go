@@ -21,7 +21,7 @@ var updateGolden = flag.Bool("golden", false, "rewrite testdata/golden.txt")
 
 // TestGoldenRequests pins the signed wire request of every endpoint (method, url, headers, body bytes).
 func TestGoldenRequests(t *testing.T) {
-	exg, err := New(map[string]interface{}{banexg.OptApiKey: "key", banexg.OptApiSecret: "c2VjcmV0c2VjcmV0c2VjcmV0c2VjcmV0c2VjcmV0cw==", OptFuturesApiKey: "fkey", OptFuturesSecret: "ZnV0ZnV0ZnV0ZnV0ZnV0ZnV0"})
+	exg, err := New(map[string]interface{}{banexg.OptTimeSync: false, banexg.OptApiKey: "key", banexg.OptApiSecret: "c2VjcmV0c2VjcmV0c2VjcmV0c2VjcmV0c2VjcmV0cw==", OptFuturesApiKey: "fkey", OptFuturesSecret: "ZnV0ZnV0ZnV0ZnV0ZnV0ZnV0"})
 	if err != nil {
 		t.Fatal(err)
 	}

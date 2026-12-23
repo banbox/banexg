@@ -140,6 +140,9 @@ func New(options map[string]interface{}) (*MEXC, *errs.Error) {
 		return map[string]string{"method": "ping"}
 	}}
 	exg.CheckWsTimeout = makeCheckWsTimeout(exg)
+	exg.Apis[MethodSpotServerTime] = &banexg.Entry{Path: "api/v3/time", Host: HostRest, Method: "GET", Cost: 1}
+	exg.Apis[MethodFutServerTime] = &banexg.Entry{Path: "api/v1/contract/ping", Host: HostRest, Method: "GET", Cost: 1}
+	exg.ClockRejects = []string{`"code":700003`, `"code":513,`, `outside of the recvwindow`}
 	exg.Self = exg
 	err := exg.Init()
 	return exg, err

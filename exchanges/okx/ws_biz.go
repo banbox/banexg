@@ -520,7 +520,7 @@ func (e *OKX) wsLogin(client *banexg.WsClient) (interface{}, *errs.Error) {
 	if err != nil {
 		return nil, err
 	}
-	timestamp := strconv.FormatInt(e.MilliSeconds()/1000, 10)
+	timestamp := strconv.FormatInt(e.VenueMilliSeconds()/1000, 10)
 	sign, err2 := utils.Signature(timestamp+"GET/users/self/verify", creds.Secret, "hmac", "sha256", "base64")
 	if err2 != nil {
 		return nil, errs.New(errs.CodeSignFail, err2)

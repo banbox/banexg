@@ -124,7 +124,7 @@ func makeSign(e *Edgex) banexg.FuncSign {
 			headers.Set("Content-Type", "application/json")
 		}
 		if private {
-			ts := strconv.FormatInt(e.MilliSeconds(), 10)
+			ts := strconv.FormatInt(e.VenueMilliSeconds(), 10)
 			for k, v := range authHeaders(creds, ts, api.Method, "/"+api.Path, signBody) {
 				headers[k] = v
 			}

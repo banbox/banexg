@@ -163,10 +163,13 @@ func (e *Coinbase) FetchOrderBook(symbol string, limit int, params map[string]in
 	}
 	b := res.PriceBook
 	ts := utils.ParseTimeMs(b.Time)
-	if ts == 0 {
+	local := ts == 0
+	if local {
 		ts = e.MilliSeconds()
 	}
-	return toBook(market, ts, levelPairs(b.Asks), levelPairs(b.Bids), limit), nil
+	book := toBook(market, ts, levelPairs(b.Asks), levelPairs(b.Bids), limit)
+	book.LocalStamp = local
+	return book, nil
 }
 
 func levelPairs(levels []BookLevel) [][2]float64 {

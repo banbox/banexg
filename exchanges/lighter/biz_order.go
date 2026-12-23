@@ -129,7 +129,7 @@ func (e *Lighter) planOrder(market *banexg.Market, odType, side string, amount, 
 		IsAsk:        uint8(pick(side == banexg.OdSideSell, 1, 0)),
 	}
 	if tif != tifIOC {
-		req.OrderExpiry = e.MilliSeconds() + defOrderTTLMs
+		req.OrderExpiry = e.VenueMilliSeconds() + defOrderTTLMs
 		if opts.GoodTillDate > 0 {
 			req.OrderExpiry = opts.GoodTillDate
 		}

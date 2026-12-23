@@ -186,7 +186,7 @@ func (e *Lighter) keySigner(secret string) (keySigner, *errs.Error) {
 
 // authToken returns a cached REST/WS auth token of the API key (re-signed when it has under 5 minutes left).
 func (e *Lighter) authToken(a *acctCtx) (string, *errs.Error) {
-	now := e.MilliSeconds() / 1000
+	now := e.VenueMilliSeconds() / 1000
 	ent, err := e.tokens.Get(a.key(), func(ent *authEntry) bool { return ent.exp-now > 300 }, func() (*authEntry, *errs.Error) {
 		ks, err := e.keySigner(a.secret)
 		if err != nil {
@@ -236,7 +236,7 @@ func (e *Lighter) sendTx(args map[string]interface{}, build func(c txCommon, ks 
 		}
 		st.next, st.valid = rsp.Nonce, true
 	}
-	c := txCommon{AccountIndex: a.index, ApiKeyIndex: uint8(a.keyIdx), ExpiredAt: e.MilliSeconds() + txExpireMs, Nonce: st.next, chainID: e.chainID()}
+	c := txCommon{AccountIndex: a.index, ApiKeyIndex: uint8(a.keyIdx), ExpiredAt: e.VenueMilliSeconds() + txExpireMs, Nonce: st.next, chainID: e.chainID()}
 	tx, err_ := build(c, ks)
 	if err_ != nil {
 		return nil, errs.New(errs.CodeSignFail, err_)

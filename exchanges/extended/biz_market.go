@@ -164,7 +164,9 @@ func (e *Extended) FetchOrderBook(symbol string, limit int, params map[string]in
 	if err != nil {
 		return nil, err
 	}
-	return parseBook(m.Symbol, e.MilliSeconds(), b.Bid, b.Ask, limit), nil
+	book := parseBook(m.Symbol, e.MilliSeconds(), b.Bid, b.Ask, limit)
+	book.LocalStamp = true
+	return book, nil
 }
 
 // candleTypes maps the params[banexg.ParamPriceType] option to the candle type of the API.

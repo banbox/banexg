@@ -75,6 +75,9 @@ func (e *Gate) wsRequest(client *banexg.WsClient, key, event string) (map[string
 		payload = []string{payload[0], strconv.Itoa(level), iv}
 	}
 	now := e.MilliSeconds() / 1000
+	if isPrivateChan(channel) {
+		now = e.VenueMilliSeconds() / 1000 // signed below
+	}
 	req := map[string]interface{}{"time": now, "channel": channel, "event": event, "payload": payload}
 	if isPrivateChan(channel) {
 		_, creds, err := e.GetAccountCreds(client.AccName)

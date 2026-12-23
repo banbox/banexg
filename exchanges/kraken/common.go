@@ -62,7 +62,7 @@ func hmacB64(secret string, parts ...[]byte) (string, *errs.Error) {
 func (e *Kraken) nextNonce() int64 {
 	for {
 		last := atomic.LoadInt64(&e.nonce)
-		n := max(e.MilliSeconds(), last+1)
+		n := max(e.VenueMilliSeconds(), last+1)
 		if atomic.CompareAndSwapInt64(&e.nonce, last, n) {
 			return n
 		}

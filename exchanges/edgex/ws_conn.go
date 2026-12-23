@@ -37,7 +37,7 @@ func (e *Edgex) privateHandshake(wsURL, accName string) (string, http.Header, er
 	if err != nil {
 		return "", nil, err
 	}
-	ts := strconv.FormatInt(e.MilliSeconds(), 10)
+	ts := strconv.FormatInt(e.VenueMilliSeconds(), 10)
 	query := "accountId=" + creds.UID + "&timestamp=" + ts
 	return wsURL + "?" + query, authHeaders(creds, ts, http.MethodGet, privPath, query), nil
 }

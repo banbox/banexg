@@ -89,7 +89,7 @@ func (e *Backpack) subscribeAuth(accName string) ([]string, *errs.Error) {
 	if err != nil {
 		return nil, err
 	}
-	ts, window := e.MilliSeconds(), e.window()
+	ts, window := e.VenueMilliSeconds(), e.window()
 	sig, err := signMessage(creds.Secret, signPayload(instrSubscribe, nil, ts, window))
 	if err != nil {
 		return nil, err

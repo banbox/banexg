@@ -79,6 +79,8 @@ func New(options map[string]interface{}) (*Edgex, *errs.Error) {
 		}
 		return nil, false
 	}}
+	exg.Apis[MethodServerTime] = &banexg.Entry{Path: "api/v2/public/meta/getServerTime", Host: HostRest, Method: "GET", Cost: 1}
+	exg.ClockRejects = []string{`invalid timestamp`, `invalid_timestamp`}
 	exg.Self = exg
 	err := exg.Init()
 	return exg, err

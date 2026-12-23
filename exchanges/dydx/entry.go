@@ -79,6 +79,7 @@ func New(options map[string]interface{}) (*Dydx, *errs.Error) {
 		return wsRequest(method, key), nil
 	})
 	exg.WsPing = &banexg.WsPing{Every: wsPingPeriod, Msg: func(*banexg.WsClient) interface{} { return []byte(`{"type":"ping"}`) }}
+	exg.Apis[MethodServerTime] = &banexg.Entry{Path: "time", Host: HostIndexer, Method: "GET", Cost: 1}
 	exg.Self = exg
 	err := exg.Init()
 	return exg, err

@@ -95,7 +95,7 @@ func (e *Bitget) wsLogin(client *banexg.WsClient) (interface{}, *errs.Error) {
 	if err != nil {
 		return nil, err
 	}
-	return loginRequest(creds, strconv.FormatInt(e.MilliSeconds()/1000, 10))
+	return loginRequest(creds, strconv.FormatInt(e.VenueMilliSeconds()/1000, 10))
 }
 
 // wsLoginAck is WsAuth.Ack: the login answer {"event":"login","code":"0"} or an error event.

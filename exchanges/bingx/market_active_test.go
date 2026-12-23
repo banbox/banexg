@@ -12,7 +12,7 @@ func TestMarketsActiveStatus(t *testing.T) {
 		"GET /openApi/spot/v1/common/symbols":  banexgtest.OK(banexgtest.Fixture(t, "spot_symbols.json")),
 		"GET /openApi/swap/v2/quote/contracts": banexgtest.OK(banexgtest.Fixture(t, "contracts.json")),
 	}))
-	e, err := New(map[string]interface{}{banexg.OptProxy: "no",
+	e, err := New(map[string]interface{}{banexg.OptTimeSync: false, banexg.OptProxy: "no",
 		banexg.OptCareMarkets: []string{banexg.MarketSpot, banexg.MarketLinear}})
 	if err != nil {
 		t.Fatal(err)

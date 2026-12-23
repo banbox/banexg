@@ -32,3 +32,4 @@ spotGetOrder GET https://open-api.bingx.com/openApi/spot/v1/trade/query?flag=tru
 spotGetSymbols GET https://open-api.bingx.com/openApi/spot/v1/common/symbols?flag=true&limit=10&price=0.000012&symbol=BTC USDT [Accept=application/json User-Agent=banexg]  private=false risky=false
 spotGetTicker GET https://open-api.bingx.com/openApi/spot/v2/quote/ticker?flag=true&limit=10&price=0.000012&symbol=BTC USDT [Accept=application/json User-Agent=banexg]  private=false risky=false
 spotPostOrder POST https://open-api.bingx.com/openApi/spot/v1/trade/order?flag=true&limit=10&price=0.000012&symbol=BTC USDT&timestamp=1700000000000&signature=568837fe3d3a4bde9af64f7061b0766729aec5bfcab0b6d12137c4f60a60893e [Accept=application/json User-Agent=banexg X-Bx-Apikey=key]  private=true risky=true
+swapServerTime GET https://open-api.bingx.com/openApi/swap/v2/server/time?flag=true&limit=10&price=0.000012&symbol=BTC USDT [Accept=application/json User-Agent=banexg]  private=false risky=false

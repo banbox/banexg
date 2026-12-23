@@ -306,7 +306,7 @@ func (e *Dydx) CreateOrder(symbol, odType, side string, amount, price float64, p
 		}
 		return float64(rows[0].item.OraclePrice), nil
 	}
-	spec, err := e.newOrderSpec(id, sub, m, odType, side, amount, price, args, height, e.MilliSeconds()/1000, oracle)
+	spec, err := e.newOrderSpec(id, sub, m, odType, side, amount, price, args, height, e.VenueMilliSeconds()/1000, oracle)
 	if err != nil {
 		return nil, err
 	}
@@ -350,7 +350,7 @@ func (e *Dydx) CancelOrder(id string, symbol string, params map[string]interface
 	} else {
 		until := utils.PopMapVal(args, banexg.ParamGoodTillDate, int64(0)) / 1000
 		if until <= 0 {
-			until = e.MilliSeconds()/1000 + defGoodTilSecs
+			until = e.VenueMilliSeconds()/1000 + defGoodTilSecs
 		}
 		c.GoodTilTime = max(uint32(until), target.goodTilTime)
 	}

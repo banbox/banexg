@@ -30,7 +30,7 @@ func TestPositionMode(t *testing.T) {
 		_, _ = w.Write([]byte(out))
 	}))
 	defer srv.Close()
-	e, err := New(map[string]interface{}{banexg.OptApiKey: "k", banexg.OptApiSecret: "s"})
+	e, err := New(map[string]interface{}{banexg.OptTimeSync: false, banexg.OptApiKey: "k", banexg.OptApiSecret: "s"})
 	if err != nil {
 		t.Fatal(err)
 	}

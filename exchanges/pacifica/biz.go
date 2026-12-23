@@ -123,7 +123,7 @@ func makeSign(e *Pacifica) banexg.FuncSign {
 			return fail(errs.NewMsg(errs.CodeCredsRequired, "pacifica Secret (private key) is required to sign"))
 		}
 		opType, _ := api.More[moreType].(string)
-		ts, window := e.MilliSeconds(), e.window()
+		ts, window := e.VenueMilliSeconds(), e.window()
 		sig, err := signPayload(id.key, opType, ts, window, params)
 		if err != nil {
 			return fail(err)

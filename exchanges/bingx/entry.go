@@ -120,6 +120,8 @@ func New(options map[string]interface{}) (*BingX, *errs.Error) {
 	exg.WsPing = &banexg.WsPing{OnFrame: wsPong}
 	exg.WsRefreshURL = exg.refreshWsURL
 	exg.PositionModes = positionModeCaps
+	exg.Apis[MethodServerTime] = &banexg.Entry{Path: "openApi/swap/v2/server/time", Host: HostRest, Method: "GET", Cost: 1}
+	exg.ClockRejects = []string{`"code":100421`}
 	exg.Self = exg
 	err := exg.Init()
 	return exg, err

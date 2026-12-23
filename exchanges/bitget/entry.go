@@ -124,6 +124,8 @@ func New(options map[string]interface{}) (*Bitget, *errs.Error) {
 	exg.WsSubMsgs = wsSubMsgs
 	exg.WsAuth = &banexg.WsAuth{Login: exg.wsLogin, Ack: wsLoginAck}
 	exg.WsPing = &banexg.WsPing{Every: 20 * time.Second, Msg: func(*banexg.WsClient) interface{} { return []byte("ping") }} // closes connections silent for 30s
+	exg.Apis[MethodServerTime] = &banexg.Entry{Path: "public/time", Host: HostPublic, Method: "GET", Cost: 1}
+	exg.ClockRejects = []string{`"code":"40008"`}
 	exg.Self = exg
 	err := exg.Init()
 	return exg, err

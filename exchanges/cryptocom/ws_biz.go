@@ -67,7 +67,7 @@ func (e *Cryptocom) settle(client *banexg.WsClient, recovery bool) {
 // rpc builds a request with a fresh id.
 func (e *Cryptocom) rpc(method string, params map[string]interface{}) (int64, map[string]interface{}) {
 	id := e.nextID()
-	return id, map[string]interface{}{"id": id, "method": method, "nonce": e.MilliSeconds(), "params": params}
+	return id, map[string]interface{}{"id": id, "method": method, "nonce": e.VenueMilliSeconds(), "params": params}
 }
 
 // authRequest builds the public/auth request of the account of the client.
@@ -76,7 +76,7 @@ func (e *Cryptocom) authRequest(accName string) (int64, map[string]interface{}, 
 	if err != nil {
 		return 0, nil, err
 	}
-	id, nonce := e.nextID(), e.MilliSeconds()
+	id, nonce := e.nextID(), e.VenueMilliSeconds()
 	sig, err := sign(creds.Secret, wsMethodAuth, id, creds.ApiKey, nil, nonce)
 	if err != nil {
 		return 0, nil, err

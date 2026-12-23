@@ -31,7 +31,7 @@ func spotExchange(t *testing.T, handler func(c spotCall) string) (*Binance, *[]s
 		_, _ = w.Write([]byte(handler(c)))
 	}))
 	t.Cleanup(srv.Close)
-	e, err := New(map[string]interface{}{banexg.OptApiKey: "unit-key", banexg.OptApiSecret: "unit-secret", banexg.OptMarketType: banexg.MarketLinear})
+	e, err := New(map[string]interface{}{banexg.OptTimeSync: false, banexg.OptApiKey: "unit-key", banexg.OptApiSecret: "unit-secret", banexg.OptMarketType: banexg.MarketLinear})
 	if err != nil {
 		t.Fatal(err)
 	}

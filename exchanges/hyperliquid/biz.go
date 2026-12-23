@@ -42,7 +42,7 @@ func (e *Hyperliquid) isMainnet() bool {
 func (e *Hyperliquid) nextNonce() uint64 {
 	for {
 		last := e.lastNonce.Load()
-		now := max(e.MilliSeconds(), last+1)
+		now := max(e.VenueMilliSeconds(), last+1)
 		if e.lastNonce.CompareAndSwap(last, now) {
 			return uint64(now)
 		}
@@ -164,7 +164,7 @@ func (e *Hyperliquid) postAction(action omap, args map[string]interface{}) (*exc
 	if exp := utils.GetMapVal(args, ParamExpiresAfter, int64(0)); exp > 0 {
 		params[fldExpires] = uint64(exp)
 	} else if win := utils.GetMapVal(e.Options, OptExpiresAfter, int64(0)); win > 0 {
-		params[fldExpires] = uint64(e.MilliSeconds() + win)
+		params[fldExpires] = uint64(e.VenueMilliSeconds() + win)
 	}
 	res := e.RequestApiRetryAdv(context.Background(), MethodExchange, params, 0, false, false)
 	if res.Error != nil {
