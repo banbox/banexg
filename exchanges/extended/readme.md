@@ -16,6 +16,7 @@ Perpetual DEX with Starknet order signing. `bex.New("extended", opts)`. Docs: ht
 - Balance, positions, account access, orders, my trades, create/edit/cancel.
 - Websocket (one connection per symbol): order books, trades, mark price, my trades, balance, positions.
 - Not supported: leverage setting, income history, kline stream, attached or position TP/SL, TWAP, transfers/withdrawals.
+- Candle and 24h volumes of the venue are twice the public trades (both sides); the adapter halves them.
 
 ## Order notes
 

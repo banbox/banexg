@@ -22,6 +22,12 @@
 - okx 币本位期权 ticker 的 `QuoteVolume` 原为张数，现为币数 × 最新价。
 - **需重下**：binance unit≠1 期权（DOGE、XRP）的 K 线（价格与成交量都变）；okx 期权 K 线不受影响（原本就按币）。
 
+### pacifica、extended 成交量（破坏性）
+
+两家的 K 线与 24 小时成交量把每笔成交按买卖双方各计一次，恰为公开逐笔之和的 2 倍；现在除以 2，与逐笔及其他场所一致。影响 `FetchOHLCV`、K 线推送（pacifica，含 `TradeNum`）与 ticker 的 `BaseVolume/QuoteVolume`。已落库的这两家 K 线成交量是旧值的 2 倍，需重新下载。
+
+其余此前未核对的场所（okx、bitget、bingx、hyperliquid、kraken、aster、backpack、lighter、dydx、paradex、grvt、edgex）成交量与逐笔一致。
+
 ### 合约订单手续费
 
 - deribit：订单对象没有手续费字段（buy/sell 结果里的即时成交除外）。`FetchOrder` 现支持 `ParamCompleteOrder`，读 `get_user_trades_by_order`（24 小时前的读历史记录）填 `Order.Fee` 与 `Trades`。未用真实账户验证。

@@ -104,12 +104,12 @@ func midOf(p *price) float64 {
 }
 
 // parseTicker maps a price row. There is no last trade price: Last is the mid price. Open is the oracle
-// price 24 hours ago (yesterday_price) and the volume is only reported in USD.
+// price 24 hours ago (yesterday_price) and the volume is only reported in USD, counting both sides (see candleToKline).
 func parseTicker(m *banexg.Market, p *price) *banexg.Ticker {
 	last, prev := midOf(p), float64(p.YesterdayPrice)
 	t := &banexg.Ticker{
 		Symbol: m.Symbol, TimeStamp: p.Timestamp, Last: last, Close: last, Open: prev, PreviousClose: prev,
-		QuoteVolume: float64(p.Volume24h), MarkPrice: float64(p.Mark), IndexPrice: float64(p.Oracle),
+		QuoteVolume: float64(p.Volume24h) / 2, MarkPrice: float64(p.Mark), IndexPrice: float64(p.Oracle),
 	}
 	if prev > 0 {
 		t.Change = last - prev
@@ -242,9 +242,11 @@ func (e *Pacifica) FetchOHLCV(symbol, timeframe string, since int64, limit int, 
 	return res, nil
 }
 
+// candleToKline counts each match once: the venue's candles and 24h volume add up both the taker and the maker row of
+// every trade, twice the trade stream.
 func candleToKline(c *candle) *banexg.Kline {
 	return &banexg.Kline{Time: c.Start, Open: float64(c.Open), High: float64(c.High), Low: float64(c.Low),
-		Close: float64(c.Close), Volume: float64(c.Volume), TradeNum: c.Trades}
+		Close: float64(c.Close), Volume: float64(c.Volume) / 2, TradeNum: c.Trades / 2}
 }
 
 func (e *Pacifica) FetchFundingRate(symbol string, params map[string]interface{}) (*banexg.FundingRateCur, *errs.Error) {

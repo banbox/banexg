@@ -87,7 +87,7 @@ func parseTicker(m *banexg.Market, it *Market, now int64, info *banexg.Info) *ba
 		Symbol: m.Symbol, TimeStamp: now, Bid: float64(s.BidPrice), Ask: float64(s.AskPrice),
 		High: float64(s.DailyHigh), Low: float64(s.DailyLow), Close: last, Last: last,
 		Change: float64(s.DailyPriceChange), Percentage: float64(s.DailyPriceChangePc) * 100,
-		BaseVolume: float64(s.DailyVolumeBase), QuoteVolume: float64(s.DailyVolume),
+		BaseVolume: float64(s.DailyVolumeBase) / 2, QuoteVolume: float64(s.DailyVolume) / 2, // both sides, see Candle.kline
 		MarkPrice: float64(s.MarkPrice), IndexPrice: float64(s.IndexPrice), OpenInterest: float64(s.OpenInterestBase), Info: info,
 	}
 	res.Open = last - res.Change
@@ -170,9 +170,10 @@ func (e *Extended) FetchOrderBook(symbol string, limit int, params map[string]in
 // candleTypes maps the params[banexg.ParamPriceType] option to the candle type of the API.
 var candleTypes = map[string]string{"": "trades", "last": "trades", "mark": "mark-prices", "index": "index-prices"}
 
+// kline counts each match once: the venue's candle and 24h volumes are twice the sum of its public trades.
 func (c *Candle) kline() *banexg.Kline {
 	return &banexg.Kline{Time: c.Time, Open: float64(c.Open), High: float64(c.High), Low: float64(c.Low),
-		Close: float64(c.Close), Volume: float64(c.Volume)}
+		Close: float64(c.Close), Volume: float64(c.Volume) / 2}
 }
 
 // FetchOHLCV reads candles. params: banexg.ParamUntil is the end time in ms (exclusive), "price" selects
