@@ -7,9 +7,13 @@ import (
 	"github.com/banbox/banexg"
 	"github.com/banbox/banexg/errs"
 	"github.com/banbox/banexg/utils"
+	"github.com/shopspring/decimal"
 )
 
 const orderPageLimit = 100
+
+// maxOrderFills bounds the fills read for one order.
+const maxOrderFills = 10000
 
 // Standard CreateOrder options: spot has no position, futures are sized by amount only.
 const (
@@ -301,6 +305,8 @@ func (e *Gate) CancelOrder(id string, symbol string, params map[string]interface
 	return e.orderByID("CancelOrder", MethodSpotDelOrder, MethodFutDelOrder, MethodSpotDelPriceOrder, MethodFutDelPriceOrder, id, symbol, params)
 }
 
+// FetchOrder returns one order. A futures order row carries fee rates but no fee amount: ParamCompleteOrder reads
+// the order's fills (one more private request) and fills Fee and Trades from them.
 func (e *Gate) FetchOrder(symbol, id string, params map[string]interface{}) (*banexg.Order, *errs.Error) {
 	return e.orderByID("FetchOrder", MethodSpotGetOrder, MethodFutGetOrder, MethodSpotGetPriceOrder, MethodFutGetPriceOrder, id, symbol, params)
 }
@@ -311,7 +317,11 @@ func (e *Gate) orderByID(caller, spotM, futM, spotTrigM, futTrigM, id, symbol st
 	if err != nil {
 		return nil, err
 	}
+	complete := utils.PopMapVal(args, banexg.ParamCompleteOrder, false)
 	bare, trig := isTrigOrder(id, args)
+	if complete && (trig || caller != "FetchOrder") {
+		return nil, errs.NewMsg(errs.CodeNotSupport, "%s applies to FetchOrder of a regular order", banexg.ParamCompleteOrder)
+	}
 	if !trig {
 		if bare, err = orderIDArg(id, args); err != nil {
 			return nil, err
@@ -348,11 +358,53 @@ func (e *Gate) orderByID(caller, spotM, futM, spotTrigM, futTrigM, id, symbol st
 		}
 		return parseFutTrigOrder(e, o, info, market), nil
 	}
+	account := args[banexg.ParamAccount]
 	o, info, err := banexg.RequestItem[FutOrder](e.Exchange, caller, futM, args)
 	if err != nil {
 		return nil, err
 	}
-	return parseFutOrder(e, o, info, market), nil
+	order := parseFutOrder(e, o, info, market)
+	if complete {
+		return e.completeFutOrder(order, market, account)
+	}
+	return order, nil
+}
+
+// completeFutOrder sums the fills of a futures order into its Fee and Trades. It fails when the fills do not add up
+// to the filled quantity, e.g. while the venue is still writing them; query again later.
+func (e *Gate) completeFutOrder(order *banexg.Order, market *banexg.Market, account interface{}) (*banexg.Order, *errs.Error) {
+	order.Fee = &banexg.Fee{Currency: market.Settle}
+	if order.Filled == 0 {
+		return order, nil
+	}
+	settle, err := settleOf(market)
+	if err != nil {
+		return nil, err
+	}
+	args := map[string]interface{}{"settle": settle, "contract": market.ID, "order": order.ID}
+	if account != nil {
+		args[banexg.ParamAccount] = account
+	}
+	items, infos, err := pageList[MyFill](e, "FetchOrder", MethodFutGetMyTrades, args, maxOrderFills, "offset")
+	if err != nil {
+		return nil, err
+	}
+	filled, fee := decimal.Zero, decimal.Zero
+	for i, it := range items {
+		if it.OrderId.String() != order.ID {
+			return nil, errs.NewMsg(errs.CodeInvalidData, "execution history of order %s holds a fill of order %s", order.ID, it.OrderId)
+		}
+		t := parseMyFill(e, it, infos[i], market.Type)
+		filled = filled.Add(decimal.NewFromFloat(t.Amount))
+		fee = fee.Add(decimal.NewFromFloat(float64(it.Fee)))
+		order.Trades = append(order.Trades, &t.Trade)
+		order.LastTradeTimestamp = max(order.LastTradeTimestamp, t.Timestamp)
+	}
+	if want := decimal.NewFromFloat(order.Filled); !filled.Round(8).Equal(want.Round(8)) {
+		return nil, errs.NewMsg(errs.CodeInvalidData, "incomplete execution history for order %s: %s of %s", order.ID, filled, want)
+	}
+	order.Fee.Cost = fee.InexactFloat64()
+	return order, nil
 }
 
 // orderQuery resolves the market type, optional market and shared paging args of order listings.
@@ -698,8 +750,13 @@ func parseFutOrder(e *Gate, o *FutOrder, info *banexg.Info, market *banexg.Marke
 	if market != nil {
 		cost = banexg.FillCost(market, filled, float64(o.FillPrice))
 	}
+	var fee *banexg.Fee
+	if o.Fee != 0 && market != nil {
+		fee = &banexg.Fee{Currency: market.Settle, Cost: float64(o.Fee)}
+	}
 	return &banexg.Order{
 		Info:                info,
+		Fee:                 fee,
 		ID:                  o.Id.String(),
 		ClientOrderID:       o.Text,
 		Timestamp:           ts,

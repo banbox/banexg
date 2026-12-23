@@ -22,6 +22,10 @@
 - okx 币本位期权 ticker 的 `QuoteVolume` 原为张数，现为币数 × 最新价。
 - **需重下**：binance unit≠1 期权（DOGE、XRP）的 K 线（价格与成交量都变）；okx 期权 K 线不受影响（原本就按币）。
 
+### 合约订单手续费
+
+- gate：REST 合约订单行只有费率，没有金额。`FetchOrder` 现支持 `ParamCompleteOrder`：多一次私有请求读该订单成交，填 `Order.Fee` 与 `Trades`；成交与已成交量对不上时报错（稍后重查）。`futures.orders` 推送（及行内带 `fee` 时）填 `Order.Fee`，`WatchMyTrades` 按增量给出手续费。未用真实账户验证。
+
 ## 从 v1.0.1 升级
 
 ### 成交量单位（破坏性）

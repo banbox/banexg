@@ -196,6 +196,7 @@ type FutOrder struct {
 	IsClose      bool        `json:"is_close"`
 	Tkfr         utils.Num   `json:"tkfr"`
 	Mkfr         utils.Num   `json:"mkfr"`
+	Fee          utils.Num   `json:"fee"` // cumulative amount of the futures.orders push; REST rows only have rates
 }
 
 type FutInitial struct {
