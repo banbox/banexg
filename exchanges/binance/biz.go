@@ -1261,12 +1261,9 @@ func (e *Binance) FetchFundingRates(symbols []string, params map[string]interfac
 	}
 	var list = make([]*banexg.FundingRateCur, 0, len(items))
 	for i, it := range items {
-		item := it.ToStd(e, marketType, raws[i])
-		if item.Symbol != "" {
-			list = append(list, item)
-		}
+		list = append(list, it.ToStd(e, marketType, raws[i]))
 	}
-	return list, nil
+	return banexg.FilterByMarketType(e.Exchange, list, marketType, func(r *banexg.FundingRateCur) string { return r.Symbol }), nil
 }
 
 const maxFundRateBatch = 1000 // 一次最多返回1000个

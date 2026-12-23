@@ -64,6 +64,8 @@ func (e *Bybit) fetchTickersWithArgs(opName string, symbols []string, params map
 	if err != nil {
 		return nil, nil, err
 	}
+	// bulk lists also carry instruments that are not loaded markets (delisted, pre-listing): those have no symbol
+	tickers = banexg.FilterByMarketType(e.Exchange, tickers, marketType, func(t *banexg.Ticker) string { return t.Symbol })
 	return tickers, symbolSet, nil
 }
 

@@ -79,6 +79,16 @@ func (e *Grvt) login(apiKey string) (*session, *errs.Error) {
 	defer rsp.Body.Close()
 	data, _ := io.ReadAll(rsp.Body)
 	if rsp.StatusCode >= 400 {
+		// only a client error speaks about the key: a throttled or failing login says nothing about the credentials
+		code := errs.CodeAccKeyError
+		switch {
+		case rsp.StatusCode == http.StatusTooManyRequests || rsp.StatusCode == http.StatusTeapot:
+			code = errs.CodeRateLimit
+		case rsp.StatusCode == http.StatusRequestTimeout:
+			code = errs.CodeTimeout
+		case rsp.StatusCode >= http.StatusInternalServerError:
+			code = errs.CodeServerError
+		}
 		// rejections are {"status":"failure","error":"Invalid Credentials"} (testnet) or the code/message form
 		var eb struct {
 			Code    int    `json:"code"`
@@ -86,9 +96,9 @@ func (e *Grvt) login(apiKey string) (*session, *errs.Error) {
 			Error   string `json:"error"`
 		}
 		if json.Unmarshal(data, &eb) == nil && (eb.Code != 0 || eb.Error != "") {
-			return nil, errs.NewMsg(errs.CodeAccKeyError, "grvt login failed (HTTP %d): %s%s", rsp.StatusCode, eb.Message, eb.Error)
+			return nil, errs.NewMsg(code, "grvt login failed (HTTP %d): %s%s", rsp.StatusCode, eb.Message, eb.Error)
 		}
-		return nil, errs.NewMsg(errs.CodeAccKeyError, "grvt login failed (HTTP %d)", rsp.StatusCode)
+		return nil, errs.NewMsg(code, "grvt login failed (HTTP %d)", rsp.StatusCode)
 	}
 	return parseLogin(rsp, time.Now())
 }

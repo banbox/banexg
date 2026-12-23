@@ -361,13 +361,18 @@ func (e *KuCoin) listFundingRates() ([]*banexg.FundingRateCur, *errs.Error) {
 }
 
 func (e *KuCoin) FetchFundingRates(symbols []string, params map[string]interface{}) ([]*banexg.FundingRateCur, *errs.Error) {
-	if _, err := e.LoadMarkets(false, nil); err != nil {
+	marketType, _, err := e.LoadArgsMarketType(utils.SafeParams(params), symbols...)
+	if err != nil {
 		return nil, err
 	}
 	all, err := e.listFundingRates()
 	if err != nil {
 		return nil, err
 	}
+	if marketType != banexg.MarketLinear && marketType != banexg.MarketInverse {
+		marketType = ""
+	}
+	all = banexg.FilterByMarketType(e.Exchange, all, marketType, func(r *banexg.FundingRateCur) string { return r.Symbol })
 	set := banexg.BuildSymbolSet(symbols)
 	if set == nil {
 		return all, nil

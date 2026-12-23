@@ -1,6 +1,8 @@
 package banexg
 
 import (
+	"slices"
+
 	"github.com/banbox/banexg/errs"
 	"github.com/banbox/banexg/utils"
 )
@@ -277,4 +279,15 @@ func (e *Exchange) ArgsMarketTypes(args map[string]interface{}, symbols []string
 func IsContract(marketType string) bool {
 	return marketType == MarketFuture || marketType == MarketSwap ||
 		marketType == MarketLinear || marketType == MarketInverse
+}
+
+// FilterByMarketType drops the rows of a bulk answer whose symbol is not a loaded market of marketType ("" = any
+// type): venues mix delisted, pre-listing and other-type instruments into such lists, which have no unified symbol.
+func FilterByMarketType[T any](e *Exchange, rows []T, marketType string, symbol func(T) string) []T {
+	e.MarketsLock.Lock()
+	defer e.MarketsLock.Unlock()
+	return slices.DeleteFunc(rows, func(row T) bool {
+		m := e.Markets[symbol(row)]
+		return m == nil || marketType != "" && m.Type != marketType && !(marketType == MarketMargin && m.Margin)
+	})
 }

@@ -61,9 +61,11 @@ func (e *Bitget) FetchFundingRates(symbols []string, params map[string]interface
 		if err != nil {
 			return nil, err
 		}
+		batch := make([]*banexg.FundingRateCur, 0, len(arr))
 		for i := range arr {
-			result = append(result, e.parseFundingRate(&arr[i], raws[i], marketTypeOfProduct(pt)))
+			batch = append(batch, e.parseFundingRate(&arr[i], raws[i], marketTypeOfProduct(pt)))
 		}
+		result = append(result, banexg.FilterByMarketType(e.Exchange, batch, marketTypeOfProduct(pt), func(r *banexg.FundingRateCur) string { return r.Symbol })...)
 	}
 	return filterBySymbol(result, symbols, func(r *banexg.FundingRateCur) string { return r.Symbol }), nil
 }

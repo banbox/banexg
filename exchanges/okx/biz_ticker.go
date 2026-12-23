@@ -240,6 +240,7 @@ func (e *OKX) fetchTickersByType(marketType, contractType string, symbols []stri
 		ticker := parseTicker(e, &item, items[i], marketType)
 		result = append(result, ticker)
 	}
+	result = banexg.FilterByMarketType(e.Exchange, result, marketType, func(t *banexg.Ticker) string { return t.Symbol })
 	symbolSet := banexg.BuildSymbolSet(symbols)
 	return banexg.FilterTickers(result, symbolSet), nil
 }

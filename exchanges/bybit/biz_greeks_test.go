@@ -16,6 +16,7 @@ func TestFetchGreeks(t *testing.T) {
 		t.Fatal(rerr)
 	}
 	exg := newBybitWithMarket("BTC-10DEC26-42000-P-USDT", "BTC/USDT:USDT-10DEC26-42000-P", banexg.MarketOption)
+	seedMarket(exg, "BTC-10DEC26-54000-C-USDT", "BTC/USDT:USDT-10DEC26-54000-C", banexg.MarketOption)
 	setBybitTestRequest(t, func(_ context.Context, endpoint string, params map[string]interface{}, _ int, _ bool, _ bool) *banexg.HttpRes {
 		if endpoint != MethodPublicGetV5MarketTickers || params["category"] != banexg.MarketOption || params["baseCoin"] != "BTC" {
 			t.Fatalf("unexpected request %s %v", endpoint, params)

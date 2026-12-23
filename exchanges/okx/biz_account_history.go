@@ -174,7 +174,11 @@ func (e *OKX) FetchFundingRates(symbols []string, params map[string]interface{})
 				result = append(result, cur)
 			}
 		}
-		return result, nil
+		only := marketType
+		if only != banexg.MarketLinear && only != banexg.MarketInverse {
+			return result, nil // futures listings include instruments (X-perps) that have no market entry
+		}
+		return banexg.FilterByMarketType(e.Exchange, result, only, func(r *banexg.FundingRateCur) string { return r.Symbol }), nil
 	}
 	// Fetch funding rates for each symbol by reusing FetchFundingRate
 	result := make([]*banexg.FundingRateCur, 0, len(symbols))

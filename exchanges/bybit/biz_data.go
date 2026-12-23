@@ -492,7 +492,7 @@ func parseFundingRates(e *Bybit, marketType string, args map[string]interface{},
 			Info:                 banexg.InfoOf(items[i]),
 		})
 	}
-	return result, nil
+	return banexg.FilterByMarketType(e.Exchange, result, marketType, func(r *banexg.FundingRateCur) string { return r.Symbol }), nil
 }
 
 func bybitOpenInterestInterval(timeframe string) (string, bool) {
