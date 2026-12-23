@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/csv"
+	"errors"
 	"fmt"
 	"io"
 	"math"
@@ -25,7 +26,16 @@ var binanceVisionBaseURL = "https://data.binance.vision/data"
 var binanceVisionS3BaseURL = "https://s3-ap-northeast-1.amazonaws.com/data.binance.vision/data"
 
 var binanceVisionHTTPFlow = make(chan struct{}, 4)
-var binanceVisionRequestTimeout = 2 * time.Minute
+
+// Total deadline of one attempt. It is generous so that large files survive slow
+// links; dead connections are caught much earlier by the stall timeout.
+var binanceVisionRequestTimeout = 10 * time.Minute
+
+// An attempt is aborted when no response header or body byte arrives for this long.
+var binanceVisionStallTimeout = 30 * time.Second
+
+// Base delay of the exponential backoff between attempts.
+var binanceVisionRetryDelay = time.Second
 
 const maxVisionDownloadAttempts = 6
 
@@ -772,9 +782,22 @@ func (e *Binance) fetchVisionRelPath(ctx context.Context, relPath string) ([]byt
 	if client == nil {
 		client = http.DefaultClient
 	}
+	stalled := false
 	for attempt := 0; attempt < maxVisionDownloadAttempts; attempt++ {
 		requestURL = requestURLs[attempt%len(requestURLs)]
-		requestCtx, cancel := context.WithTimeout(ctx, binanceVisionRequestTimeout)
+		if stalled {
+			// A dead HTTP/2 connection stays pooled after its stream is canceled.
+			client.CloseIdleConnections()
+		}
+		totalCtx, cancelTotal := context.WithTimeout(ctx, binanceVisionRequestTimeout)
+		requestCtx, cancelRequest := context.WithCancelCause(totalCtx)
+		stallTimeout := binanceVisionStallTimeout
+		stallTimer := time.AfterFunc(stallTimeout, func() { cancelRequest(errVisionStalled) })
+		cancel := func() {
+			stallTimer.Stop()
+			cancelRequest(nil)
+			cancelTotal()
+		}
 		request, err := http.NewRequestWithContext(requestCtx, http.MethodGet, requestURL, nil)
 		if err != nil {
 			cancel()
@@ -789,6 +812,9 @@ func (e *Binance) fetchVisionRelPath(ctx context.Context, relPath string) ([]byt
 		response, err := client.Do(request)
 		requestTimedOut := requestCtx.Err() == context.DeadlineExceeded
 		if err != nil {
+			if context.Cause(requestCtx) == errVisionStalled {
+				stalled, requestTimedOut, err = true, true, errVisionStalled
+			}
 			cancel()
 			if ctx.Err() != nil {
 				return nil, false, errs.New(errs.CodeTimeout, ctx.Err())
@@ -830,15 +856,22 @@ func (e *Binance) fetchVisionRelPath(ctx context.Context, relPath string) ([]byt
 			}
 			return nil, false, errs.NewMsg(code, "Binance Vision request failed status=%d url=%s", status, requestURL)
 		}
-		body, err := io.ReadAll(response.Body)
+		stallTimer.Reset(stallTimeout)
+		body, err := io.ReadAll(&visionStallReader{reader: response.Body, timer: stallTimer, timeout: stallTimeout})
 		closeErr := response.Body.Close()
 		requestTimedOut = requestCtx.Err() == context.DeadlineExceeded
+		if err != nil && context.Cause(requestCtx) == errVisionStalled {
+			stalled, requestTimedOut, err = true, true, errVisionStalled
+		}
 		cancel()
 		if err == nil {
 			err = closeErr
 		}
 		if err == nil {
 			return body, true, nil
+		}
+		if ctx.Err() != nil {
+			return nil, false, errs.New(errs.CodeTimeout, ctx.Err())
 		}
 		if attempt+1 < maxVisionDownloadAttempts {
 			if waitErr := waitVisionRetry(ctx, attempt); waitErr != nil {
@@ -854,12 +887,29 @@ func (e *Binance) fetchVisionRelPath(ctx context.Context, relPath string) ([]byt
 	return nil, false, errs.NewMsg(errs.CodeNetFail, "download Binance Vision file %s failed", requestURL)
 }
 
+var errVisionStalled = errors.New("no data received within the stall timeout")
+
+// visionStallReader restarts the stall timer whenever body bytes arrive.
+type visionStallReader struct {
+	reader  io.Reader
+	timer   *time.Timer
+	timeout time.Duration
+}
+
+func (r *visionStallReader) Read(p []byte) (int, error) {
+	n, err := r.reader.Read(p)
+	if n > 0 {
+		r.timer.Reset(r.timeout)
+	}
+	return n, err
+}
+
 func isVisionTransientStatus(status int) bool {
 	return status == http.StatusRequestTimeout || status == http.StatusTooManyRequests || status >= http.StatusInternalServerError
 }
 
 func waitVisionRetry(ctx context.Context, attempt int) *errs.Error {
-	timer := time.NewTimer(time.Second << attempt)
+	timer := time.NewTimer(binanceVisionRetryDelay << attempt)
 	defer timer.Stop()
 	select {
 	case <-timer.C:
