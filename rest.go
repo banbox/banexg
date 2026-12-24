@@ -3,6 +3,7 @@ package banexg
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"fmt"
 	"io"
 	"maps"
@@ -188,7 +189,7 @@ func (e *Exchange) RequestApi(ctx context.Context, cacheKey string, api *Entry, 
 			SetHostRetryWait(api.RawHost, waitSecs*1000)
 		}
 	} else if bodyErr := e.checkBody(api, &result); bodyErr != nil {
-		result.Error = bodyErr
+		result.Error = unreadableTrade(api, result.Content, bodyErr)
 	} else if cache && api.CacheSecs > 0 {
 		if sign.Private {
 			log.Warn("cache private api result is not recommend:" + sign.Url)
@@ -201,6 +202,15 @@ func (e *Exchange) RequestApi(ctx context.Context, cacheKey string, api *Entry, 
 		}
 	}
 	return &result
+}
+
+// unreadableTrade turns the failure to read the successful answer of a trading request into execution-unknown: the
+// venue may have executed it. Refusals the venue states in a readable answer keep their code.
+func unreadableTrade(api *Entry, content string, err *errs.Error) *errs.Error {
+	if !api.Risky || err.Code != errs.CodeUnmarshalFail && err.Code != errs.CodeInvalidResponse && json.Valid([]byte(content)) {
+		return err
+	}
+	return errs.NewMsg(errs.CodeExecutionUnknown, "unreadable answer to a trading request, it may have executed: %s", err.Message())
 }
 
 // sendError classifies a failure after the request left: a trading request may have reached the venue, so it is

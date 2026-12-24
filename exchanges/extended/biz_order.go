@@ -398,7 +398,9 @@ func typeNameOf(wire string, postOnly bool, t *trigSpec) string {
 // (or the trigger price) and the slippage when 0.
 // params: clientOrderId, postOnly, reduceOnly, timeInForce (GTC/IOC/PO), fee, slippage, goodTillDate,
 // selfTradePrevention (DISABLED/ACCOUNT/CLIENT), triggerBy (last/mark/index), triggerDirection (up/down).
-func (e *Extended) CreateOrder(symbol, odType, side string, amount, price float64, params map[string]interface{}) (*banexg.Order, *errs.Error) {
+func (e *Extended) CreateOrder(symbol, odType, side string, amount, price float64, params map[string]interface{}) (_ *banexg.Order, err *errs.Error) {
+	var send banexg.OrderSend
+	defer send.Check(&err)
 	args, m, err := e.LoadArgsMarket(symbol, params)
 	if err != nil {
 		return nil, err
@@ -413,6 +415,7 @@ func (e *Extended) CreateOrder(symbol, odType, side string, amount, price float6
 	if err = e.fillBound(m, sp, price); err != nil {
 		return nil, err
 	}
+	send.Mark(utils.GetMapVal(params, banexg.ParamClientOrderId, ""))
 	return e.submit(m, sp, args)
 }
 

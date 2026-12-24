@@ -859,7 +859,9 @@ const (
 
 var bybitTriggerBy = map[string]string{banexg.TriggerByLast: "LastPrice", banexg.TriggerByMark: "MarkPrice", banexg.TriggerByIndex: "IndexPrice"}
 
-func (e *Bybit) CreateOrder(symbol, odType, side string, amount, price float64, params map[string]interface{}) (*banexg.Order, *errs.Error) {
+func (e *Bybit) CreateOrder(symbol, odType, side string, amount, price float64, params map[string]interface{}) (_ *banexg.Order, err *errs.Error) {
+	var send banexg.OrderSend
+	defer send.Check(&err)
 	args, market, _, _, err := e.loadBybitOrderArgs(symbol, params)
 	if err != nil {
 		return nil, err
@@ -882,9 +884,11 @@ func (e *Bybit) CreateOrder(symbol, odType, side string, amount, price float64, 
 		if odType != banexg.OdTypeTrailingStopMarket {
 			return nil, errs.NewMsg(errs.CodeParamInvalid, "trailing stop params only supported for trailing stop orders")
 		}
+		send.Mark(utils.GetMapVal(params, banexg.ParamClientOrderId, ""))
 		return e.createBybitTradingStop(symbol, side, amount, price, market, args)
 	}
 	if odType == banexg.OdTypeTrailingStopMarket {
+		send.Mark(utils.GetMapVal(params, banexg.ParamClientOrderId, ""))
 		return e.createBybitTradingStop(symbol, side, amount, price, market, args)
 	}
 	if odType != banexg.OdTypeMarket && odType != banexg.OdTypeLimit && !isBybitStopOrderType(odType) {
@@ -1098,6 +1102,7 @@ func (e *Bybit) CreateOrder(symbol, odType, side string, amount, price float64, 
 		args["price"] = strconv.FormatFloat(precPrice, 'f', -1, 64)
 	}
 	tryNum := e.GetRetryNum("CreateOrder", 0)
+	send.Mark(utils.GetMapVal(args, "orderLinkId", ""))
 	res := requestRetry[OrderResult](e, MethodPrivatePostV5OrderCreate, args, tryNum)
 	// a reduceOnly order naming the side it would open must not be re-sent without that side: it would reduce the other
 	if bybitPositionModeMismatch(res.Error) && autoPositionIdx && banexg.CheckReduceSide(side, o) == nil {

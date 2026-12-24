@@ -286,7 +286,9 @@ func (e *Dydx) latestHeight() (int64, *errs.Error) {
 // CreateOrder places a market or limit order (see readme for the short-term / long-term choice). The call returns once
 // the node accepted the transaction (CheckTx); the order reaches the book with the next block, so the returned order is
 // "open" with no fills. Use the returned ID (the Indexer uuid) with FetchOrder and CancelOrder.
-func (e *Dydx) CreateOrder(symbol, odType, side string, amount, price float64, params map[string]interface{}) (*banexg.Order, *errs.Error) {
+func (e *Dydx) CreateOrder(symbol, odType, side string, amount, price float64, params map[string]interface{}) (_ *banexg.Order, err *errs.Error) {
+	var send banexg.OrderSend
+	defer send.Check(&err)
 	args, m, err := e.LoadArgsMarket(symbol, params)
 	if err != nil {
 		return nil, err
@@ -310,6 +312,7 @@ func (e *Dydx) CreateOrder(symbol, odType, side string, amount, price float64, p
 	if err != nil {
 		return nil, err
 	}
+	send.Mark(strconv.FormatUint(uint64(spec.sent.clientID), 10))
 	hash, err := e.sendTx(id, spec.msg.ID.Flags != flagShortTerm, spec.msg.msg())
 	if err != nil {
 		return nil, err

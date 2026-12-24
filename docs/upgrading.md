@@ -117,6 +117,7 @@
 ### 下单安全
 
 - 交易请求在网络错误、超时、408、5xx 后**不再重发**，返回 `CodeExecutionUnknown`；调用方须先按订单号/clientOrderId 对账。交易请求默认重试 0 次，读请求 1 次。
+- **结果未知（下单）**：`CreateOrder` 的请求一旦可能到达场所，无法证明被拒绝的失败（无应答、408/5xx、HTTP 成功但应答无法解析或缺订单号）一律返回 `CodeExecutionUnknown`，且 `Error.Data` 是 `*banexg.OrderUnknown{ClientOrderID}`（用 `banexg.UnknownOrderOf(err)` 读取）。订单可能已存在：不得当作新订单重下，先按 client order id 查询。场所明确拒绝仍是原错误码。撤单等交易请求的应答无法解析同样返回 `CodeExecutionUnknown`。
 - `NoTrade` 账户的交易操作返回 `CodeNoTrade`；`NoTrade`、账户选择等取值类型错误直接报错，不再回落到默认账户。
 - 下单参数校验更严：类型错误或非法值 `CodeParamInvalid`，场所不支持的选项或订单类型 `CodeNotSupport`，不再静默忽略；多个场所对改名键返回 `CodeParamInvalid` 并给出新键名（不是所有旧键都有此提示，请按上表全量替换）。
 - `take_profit_*` 一律是止盈触发，`stop_*` 一律是止损触发；与它们一起传的 `triggerPrice` 按类型解释。触发价不会被静默丢弃。
@@ -224,6 +225,7 @@ Bitget 的 `6h` 及以上、HTX 的 `1d` 及以上周期使用 UTC 00:00 起点�
 ### 下单与推送
 
 - Binance/Aster 期权订单走 eapi；期权不支持的参数返回 `CodeNotSupport`。
+- Binance 期权订单应答按 eapi 文档解析（数量、价格、手续费为字符串或数字，撤单应答用 `createDate`）；订单数量与价格按合约张计。
 - Bybit 合约的平仓单（`reduceOnly`，或双向持仓下卖 `long`/买 `short`）带单个 `stopLossPrice`/`takeProfitPrice` 时成为条件单本身，两者同时给出拒绝；非平仓单上的价格仍是附带的止盈止损。现货不支持 `reduceOnly`。
 - Bybit 现货（含杠杆现货）市价单不支持附带止盈止损（官方只文档化限价单）：带 `takeProfitPrice`/`stopLossPrice` 或原生 `takeProfit`/`stopLoss`/`tpOrderType`/`slOrderType`/`tpLimitPrice`/`slLimitPrice` 时返回 `CodeNotSupport`，不发请求。改用限价单附带，或另下条件单。
 - Bybit 期权不支持条件单（stop/take_profit 类型与 `triggerPrice` 返回 `CodeNotSupport`）。

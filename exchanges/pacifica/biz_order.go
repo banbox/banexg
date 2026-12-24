@@ -195,7 +195,9 @@ func orderIDOf(env *envelope) string {
 
 // CreateOrder places a limit, market or stop order. The answer only carries the order id: the order is returned
 // as open and unfilled (market orders fill shortly after; follow them with WatchMyTrades or FetchOrder).
-func (e *Pacifica) CreateOrder(symbol, odType, side string, amount, price float64, params map[string]interface{}) (*banexg.Order, *errs.Error) {
+func (e *Pacifica) CreateOrder(symbol, odType, side string, amount, price float64, params map[string]interface{}) (_ *banexg.Order, err *errs.Error) {
+	var send banexg.OrderSend
+	defer send.Check(&err)
 	args, market, err := e.LoadArgsMarket(symbol, params)
 	if err != nil {
 		return nil, err
@@ -204,6 +206,7 @@ func (e *Pacifica) CreateOrder(symbol, odType, side string, amount, price float6
 	if err != nil {
 		return nil, err
 	}
+	send.Mark(req.order.ClientOrderID)
 	env, err := e.postAction(req.method, args, req.payload)
 	if err != nil {
 		return nil, err

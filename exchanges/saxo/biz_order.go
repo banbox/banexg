@@ -179,7 +179,9 @@ func passThrough(dst, args map[string]interface{}) {
 // CreateOrder places an order; see orderBody for the params. A market order is reported "open": its fill
 // shows in FetchOrder / WatchMyTrades. TradeNotCompleted answers (HTTP 202) are CodeExecutionUnknown: look the
 // order up by params[clientOrderId] before sending it again.
-func (e *Saxo) CreateOrder(symbol, odType, side string, amount, price float64, params map[string]interface{}) (*banexg.Order, *errs.Error) {
+func (e *Saxo) CreateOrder(symbol, odType, side string, amount, price float64, params map[string]interface{}) (_ *banexg.Order, err *errs.Error) {
+	var send banexg.OrderSend
+	defer send.Check(&err)
 	args, market, err := e.LoadArgsMarket(symbol, params)
 	if err != nil {
 		return nil, err
@@ -189,6 +191,7 @@ func (e *Saxo) CreateOrder(symbol, odType, side string, amount, price float64, p
 		return nil, err
 	}
 	passThrough(body, args)
+	send.Mark(utils.GetMapVal(params, banexg.ParamClientOrderId, ""))
 	rsp, info, err := e.callOrder("CreateOrder", MethodPlaceOrder, body)
 	if err != nil {
 		return nil, err

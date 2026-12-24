@@ -52,7 +52,9 @@ func orderIDArg(id string, args map[string]interface{}) (string, *errs.Error) {
 	return normClientId(cid)
 }
 
-func (e *Gate) CreateOrder(symbol, odType, side string, amount, price float64, params map[string]interface{}) (*banexg.Order, *errs.Error) {
+func (e *Gate) CreateOrder(symbol, odType, side string, amount, price float64, params map[string]interface{}) (_ *banexg.Order, err *errs.Error) {
+	var send banexg.OrderSend
+	defer send.Check(&err)
 	args, market, err := e.LoadArgsMarket(symbol, params)
 	if err != nil {
 		return nil, err
@@ -84,6 +86,7 @@ func (e *Gate) CreateOrder(symbol, odType, side string, amount, price float64, p
 		return nil, err
 	}
 	if trig != 0 {
+		send.Mark(utils.GetMapVal(params, banexg.ParamClientOrderId, ""))
 		return e.createTrigOrder(market, odType, side, amount, price, o, args, trig, isTP)
 	}
 	if o.TriggerBy != "" {
@@ -98,6 +101,7 @@ func (e *Gate) CreateOrder(symbol, odType, side string, amount, price float64, p
 			return nil, err
 		}
 	}
+	send.Mark(utils.GetMapVal(params, banexg.ParamClientOrderId, ""))
 	if market.Spot {
 		return e.createSpotOrder(market, odType, side, amount, price, tif, o.Cost, args)
 	}

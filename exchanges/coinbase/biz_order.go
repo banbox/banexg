@@ -121,7 +121,9 @@ func (e *Coinbase) orderConfig(market *banexg.Market, odType, side string, amoun
 
 // CreateOrder places a spot order. The client order id (params clientOrderId) defaults to a random UUID, as
 // Coinbase requires one. The returned order is built from the request (status open); Coinbase only answers the order id.
-func (e *Coinbase) CreateOrder(symbol, odType, side string, amount, price float64, params map[string]interface{}) (*banexg.Order, *errs.Error) {
+func (e *Coinbase) CreateOrder(symbol, odType, side string, amount, price float64, params map[string]interface{}) (_ *banexg.Order, err *errs.Error) {
+	var send banexg.OrderSend
+	defer send.Check(&err)
 	args, market, err := e.LoadArgsMarket(symbol, params)
 	if err != nil {
 		return nil, err
@@ -148,6 +150,7 @@ func (e *Coinbase) CreateOrder(symbol, odType, side string, amount, price float6
 	}
 	args["client_order_id"], args["product_id"], args["side"] = cid, market.ID, strings.ToUpper(side)
 	args["order_configuration"] = cfg
+	send.Mark(cid)
 	res, info, err := banexg.RequestItem[NewOrderRes](e.Exchange, "CreateOrder", MethodPostOrder, args)
 	if err != nil {
 		return nil, err

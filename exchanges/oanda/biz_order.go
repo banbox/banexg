@@ -166,7 +166,9 @@ func (e *Oanda) orderBody(m *banexg.Market, odType, side string, amount, price f
 	return body, nil
 }
 
-func (e *Oanda) CreateOrder(symbol, odType, side string, amount, price float64, params map[string]interface{}) (*banexg.Order, *errs.Error) {
+func (e *Oanda) CreateOrder(symbol, odType, side string, amount, price float64, params map[string]interface{}) (_ *banexg.Order, err *errs.Error) {
+	var send banexg.OrderSend
+	defer send.Check(&err)
 	args, market, err := e.LoadArgsMarket(symbol, params)
 	if err != nil {
 		return nil, err
@@ -175,6 +177,7 @@ func (e *Oanda) CreateOrder(symbol, odType, side string, amount, price float64, 
 	if err != nil {
 		return nil, err
 	}
+	send.Mark(utils.GetMapVal(params, banexg.ParamClientOrderId, ""))
 	raw, err := e.call("CreateOrder", MethodPostOrder, banexg.AccParams(args, "order", body), true)
 	if err != nil {
 		return nil, err

@@ -70,7 +70,9 @@ func orderBody(accountID, contractID, side, odType, tif, price, size, clientID, 
 // CreateOrder places a signed limit or market order. Trigger (stop/take profit) orders are not
 // supported. params: clientOrderId, postOnly, reduceOnly, timeInForce (GTC/IOC/FOK/PO), goodTillDate (ms).
 // A market order is sent as IOC with the worst price bound signed (oracle price * 10 for buys).
-func (e *Edgex) CreateOrder(symbol, odType, side string, amount, price float64, params map[string]interface{}) (*banexg.Order, *errs.Error) {
+func (e *Edgex) CreateOrder(symbol, odType, side string, amount, price float64, params map[string]interface{}) (_ *banexg.Order, err *errs.Error) {
+	var send banexg.OrderSend
+	defer send.Check(&err)
 	args, m, err := e.LoadArgsMarket(symbol, params)
 	if err != nil {
 		return nil, err
@@ -177,6 +179,7 @@ func (e *Edgex) CreateOrder(symbol, odType, side string, amount, price float64, 
 	if v, ok := req[banexg.ParamAccount]; ok {
 		body[banexg.ParamAccount] = v
 	}
+	send.Mark(clientID)
 	raw, err := e.request(MethodCreateOrder, body)
 	if err != nil {
 		return nil, err

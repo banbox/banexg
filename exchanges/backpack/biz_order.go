@@ -37,7 +37,9 @@ func orderTif(odType string, opts *banexg.OrderOpts) (tif string, postOnly bool,
 // (decimal uint32), cost (market order quote quantity, spend for buys and proceeds for sells), triggerPrice
 // (also stopLossPrice/takeProfitPrice: a conditional order, quantity is sent as triggerQuantity), and the
 // Backpack fields in orderPassKeys.
-func (e *Backpack) CreateOrder(symbol, odType, side string, amount, price float64, params map[string]interface{}) (*banexg.Order, *errs.Error) {
+func (e *Backpack) CreateOrder(symbol, odType, side string, amount, price float64, params map[string]interface{}) (_ *banexg.Order, err *errs.Error) {
+	var send banexg.OrderSend
+	defer send.Check(&err)
 	args, market, err := e.LoadArgsMarket(symbol, params)
 	if err != nil {
 		return nil, err
@@ -129,6 +131,7 @@ func (e *Backpack) CreateOrder(symbol, odType, side string, amount, price float6
 			body[k] = v
 		}
 	}
+	send.Mark(opts.ClientOrderID)
 	o, info, err := banexg.RequestItem[Order](e.Exchange, "CreateOrder", MethodPostOrder, body)
 	if err != nil {
 		return nil, err

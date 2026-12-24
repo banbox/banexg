@@ -117,7 +117,9 @@ CreateOrder 提交订单到交易所
 	:param boolean [params.test]: *spot only* whether to use the test endpoint or not, default is False
 	:returns dict: an `order structure <https://docs.ccxt.com/#/?id=order-structure>`
 */
-func (e *Binance) CreateOrder(symbol, odType, side string, amount float64, price float64, params map[string]interface{}) (*banexg.Order, *errs.Error) {
+func (e *Binance) CreateOrder(symbol, odType, side string, amount float64, price float64, params map[string]interface{}) (_ *banexg.Order, err *errs.Error) {
+	var send banexg.OrderSend
+	defer send.Check(&err)
 	args, market, err := e.LoadArgsMarket(symbol, params)
 	if err != nil {
 		return nil, err
@@ -433,10 +435,12 @@ func (e *Binance) CreateOrder(symbol, odType, side string, amount float64, price
 		odType == bnTakeProfit || odType == banexg.OdTypeTakeProfitMarket ||
 		odType == banexg.OdTypeTrailingStopMarket
 	if market.Linear && !market.Option && isStop && !e.NoAlgoOrder {
+		send.Mark(clientOrderId)
 		return e.createAlgoOrder(market, args, tryNum)
 	}
 	algoArgs := maps.Clone(args)
 
+	send.Mark(clientOrderId)
 	rsp := e.RequestApiRetry(context.Background(), method, args, tryNum)
 	if rsp.Error != nil {
 		// COIN-M still accepts stop orders here until Binance enforces -4120 (date not announced),

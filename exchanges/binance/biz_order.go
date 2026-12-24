@@ -1,6 +1,7 @@
 package binance
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"strconv"
@@ -598,7 +599,11 @@ func parseOrder[T IBnbOrder](mapSymbol func(string) string, rsp *banexg.HttpRes)
 	if err != nil {
 		return nil, errs.New(errs.CodeUnmarshalFail, err)
 	}
-	return completeOrderQuantities((*data).ToStdOrder(mapSymbol, raw)), nil
+	order := completeOrderQuantities((*data).ToStdOrder(mapSymbol, raw))
+	if order.ID == "0" || order.ID == "" {
+		return nil, errs.NewMsg(errs.CodeInvalidResponse, "order answer has no orderId")
+	}
+	return order, nil
 }
 
 var orderStateMap = map[string]string{
@@ -727,10 +732,7 @@ func (o *MarginOrder) ToStdOrder(mapSymbol func(string) string, info *banexg.Inf
 }
 
 func (o *OptionOrder) ToStdOrder(mapSymbol func(string) string, info *banexg.Info) *banexg.Order {
-	timeStamp := o.CreateTime
-	if timeStamp == 0 {
-		timeStamp = o.UpdateTime
-	}
+	timeStamp := cmp.Or(o.CreateTime, o.CreateDate, o.UpdateTime)
 	avgPrice, _ := strconv.ParseFloat(o.AvgPrice, 64)
 	result := o.OrderBase.ToStdOrder(mapSymbol, info)
 	result.Info = info
@@ -738,8 +740,8 @@ func (o *OptionOrder) ToStdOrder(mapSymbol func(string) string, info *banexg.Inf
 	result.Datetime = utils.ISO8601(timeStamp)
 	result.ReduceOnly = o.ReduceOnly
 	result.Average = avgPrice
-	result.Amount = o.Quantity
-	result.Fee = &banexg.Fee{Currency: o.QuoteAsset, Cost: o.Fee, QuoteCost: o.Fee}
+	result.Amount = float64(o.Quantity)
+	result.Fee = &banexg.Fee{Currency: o.QuoteAsset, Cost: float64(o.Fee), QuoteCost: float64(o.Fee)}
 	result.PostOnly = o.PostOnly
 	return result
 }

@@ -32,7 +32,9 @@ func orderTif(odType, tif string, postOnly bool) (string, *errs.Error) {
 	return tif, nil
 }
 
-func (e *KuCoin) CreateOrder(symbol, odType, side string, amount, price float64, params map[string]interface{}) (*banexg.Order, *errs.Error) {
+func (e *KuCoin) CreateOrder(symbol, odType, side string, amount, price float64, params map[string]interface{}) (_ *banexg.Order, err *errs.Error) {
+	var send banexg.OrderSend
+	defer send.Check(&err)
 	args, market, err := e.LoadArgsMarket(symbol, params)
 	if err != nil {
 		return nil, err
@@ -103,6 +105,7 @@ func (e *KuCoin) CreateOrder(symbol, odType, side string, amount, price float64,
 		body[k] = v
 	}
 	body[banexg.ParamAccount] = e.GetAccName(params)
+	send.Mark(cid)
 	raw, err := e.RequestData("CreateOrder", method, body)
 	if err != nil {
 		return nil, err

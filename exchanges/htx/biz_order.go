@@ -45,7 +45,9 @@ const (
 
 // CreateOrder places an order. Params triggerPrice / stopLossPrice / takeProfitPrice make a trigger order: a spot
 // stop-limit order or a V5 contract algo order (id prefix "algo:"), see biz_trigger.go.
-func (e *HTX) CreateOrder(symbol, odType, side string, amount, price float64, params map[string]interface{}) (*banexg.Order, *errs.Error) {
+func (e *HTX) CreateOrder(symbol, odType, side string, amount, price float64, params map[string]interface{}) (_ *banexg.Order, err *errs.Error) {
+	var send banexg.OrderSend
+	defer send.Check(&err)
 	args, market, err := e.LoadArgsMarket(symbol, params)
 	if err != nil {
 		return nil, err
@@ -93,6 +95,7 @@ func (e *HTX) CreateOrder(symbol, odType, side string, amount, price float64, pa
 		}
 	}
 	var odId string
+	send.Mark(o.ClientOrderID)
 	switch {
 	case market.Spot:
 		odId, err = e.createSpot(market, odType, side, amount, price, o, trig, args)

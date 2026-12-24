@@ -118,7 +118,9 @@ func (e *Hyperliquid) buildOrder(market *banexg.Market, odType, side string, amo
 	return spec, nil
 }
 
-func (e *Hyperliquid) CreateOrder(symbol, odType, side string, amount, price float64, params map[string]interface{}) (*banexg.Order, *errs.Error) {
+func (e *Hyperliquid) CreateOrder(symbol, odType, side string, amount, price float64, params map[string]interface{}) (_ *banexg.Order, err *errs.Error) {
+	var send banexg.OrderSend
+	defer send.Check(&err)
 	args, market, err := e.LoadArgsMarket(symbol, params)
 	if err != nil {
 		return nil, err
@@ -132,6 +134,7 @@ func (e *Hyperliquid) CreateOrder(symbol, odType, side string, amount, price flo
 		return nil, errs.New(errs.CodeParamInvalid, werr)
 	}
 	grouping := utils.PopMapVal(args, ParamGrouping, "na")
+	send.Mark(utils.GetMapVal(params, banexg.ParamClientOrderId, ""))
 	rsp, err := e.postAction(orderAction([]interface{}{wire}, grouping), args)
 	if err != nil {
 		return nil, err

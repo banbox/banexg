@@ -169,7 +169,9 @@ func (e *Paradex) signOrder(accName string, o *orderReq) *errs.Error {
 // CreateOrder places a signed order. params: clientOrderId, postOnly, reduceOnly, timeInForce (GTC/IOC/PO/RPI),
 // triggerPrice / stopLossPrice / takeProfitPrice (an amount of 0 with the latter two closes the position),
 // recvWindow (ms), selfTradePrevention (EXPIRE_MAKER/EXPIRE_TAKER/EXPIRE_BOTH).
-func (e *Paradex) CreateOrder(symbol, odType, side string, amount, price float64, params map[string]interface{}) (*banexg.Order, *errs.Error) {
+func (e *Paradex) CreateOrder(symbol, odType, side string, amount, price float64, params map[string]interface{}) (_ *banexg.Order, err *errs.Error) {
+	var send banexg.OrderSend
+	defer send.Check(&err)
 	args, m, err := e.LoadArgsMarket(symbol, params)
 	if err != nil {
 		return nil, err
@@ -182,6 +184,7 @@ func (e *Paradex) CreateOrder(symbol, odType, side string, amount, price float64
 	if err = e.signOrder(accName, o); err != nil {
 		return nil, err
 	}
+	send.Mark(utils.GetMapVal(params, banexg.ParamClientOrderId, ""))
 	text, err := e.callPrivate(MethodCreateOrder, banexg.AccParams(args, mapToKV(o.body)...))
 	if err != nil {
 		return nil, err

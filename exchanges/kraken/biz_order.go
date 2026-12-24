@@ -55,7 +55,9 @@ func orderModsOf(odType string, o *banexg.OrderOpts) (*orderMods, bool, *errs.Er
 	return m, market, nil
 }
 
-func (e *Kraken) CreateOrder(symbol, odType, side string, amount, price float64, params map[string]interface{}) (*banexg.Order, *errs.Error) {
+func (e *Kraken) CreateOrder(symbol, odType, side string, amount, price float64, params map[string]interface{}) (_ *banexg.Order, err *errs.Error) {
+	var send banexg.OrderSend
+	defer send.Check(&err)
 	args, market, err := e.LoadArgsMarket(symbol, params)
 	if err != nil {
 		return nil, err
@@ -85,8 +87,10 @@ func (e *Kraken) CreateOrder(symbol, odType, side string, amount, price float64,
 		return nil, err
 	}
 	if market.Spot {
+		send.Mark(opts.ClientOrderID)
 		return e.createSpotOrder(market, atMarket, side, amount, price, opts.Cost, mods, args)
 	}
+	send.Mark(opts.ClientOrderID)
 	return e.createFutOrder(market, atMarket, side, amount, price, opts.TriggerBy, mods, args)
 }
 

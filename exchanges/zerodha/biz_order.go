@@ -48,7 +48,9 @@ func setIf(body map[string]interface{}, key, value string) {
 	}
 }
 
-func (e *Zerodha) CreateOrder(symbol, odType, side string, amount, price float64, params map[string]interface{}) (*banexg.Order, *errs.Error) {
+func (e *Zerodha) CreateOrder(symbol, odType, side string, amount, price float64, params map[string]interface{}) (_ *banexg.Order, err *errs.Error) {
+	var send banexg.OrderSend
+	defer send.Check(&err)
 	args, m, err := e.LoadArgsMarket(symbol, params)
 	if err != nil {
 		return nil, err
@@ -152,6 +154,7 @@ func (e *Zerodha) CreateOrder(symbol, odType, side string, amount, price float64
 	if err = e.quota.place(e.MilliSeconds()); err != nil {
 		return nil, err
 	}
+	send.Mark(opts.ClientOrderID)
 	data, err := e.RequestData("CreateOrder", MethodPlaceOrder, banexg.AccParams(args, mapToKV(body)...))
 	if err != nil {
 		return nil, err

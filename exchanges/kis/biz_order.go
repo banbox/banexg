@@ -48,7 +48,9 @@ func orderDvsn(tif string, args map[string]interface{}, odType string) (string, 
 	return codes[0], nil
 }
 
-func (e *Kis) CreateOrder(symbol, odType, side string, amount, price float64, params map[string]interface{}) (*banexg.Order, *errs.Error) {
+func (e *Kis) CreateOrder(symbol, odType, side string, amount, price float64, params map[string]interface{}) (_ *banexg.Order, err *errs.Error) {
+	var send banexg.OrderSend
+	defer send.Check(&err)
 	args, market, err := e.LoadArgsMarket(symbol, params)
 	if err != nil {
 		return nil, err
@@ -108,6 +110,7 @@ func (e *Kis) CreateOrder(symbol, odType, side string, amount, price float64, pa
 	if err != nil {
 		return nil, err
 	}
+	send.Mark(utils.GetMapVal(params, banexg.ParamClientOrderId, ""))
 	ack, err := e.sendOrder("CreateOrder", MethodOrder, tr, body, exgName)
 	if err != nil {
 		return nil, err

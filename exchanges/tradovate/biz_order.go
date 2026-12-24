@@ -29,6 +29,9 @@ func (a *acct) command(method string, body map[string]interface{}, params map[st
 	}
 	var res orderResult
 	if err := a.call(method, body, &res); err != nil {
+		if err.Code == errs.CodeTimeout || err.Code == errs.CodeNetFail {
+			err = errs.NewMsg(errs.CodeExecutionUnknown, "no answer to %s: %s", method, err.Message())
+		}
 		return nil, err
 	}
 	return &res, nil
@@ -82,7 +85,9 @@ func (a *acct) orderLocal(m *banexg.Market, id int64, side, odType string, amoun
 // CreateOrder places an order. Amounts are whole contracts. Orders are flagged as automated (CME rule 536-B)
 // unless params[isAutomated] is false. Trading requests are never retried automatically: CodeExecutionUnknown
 // means the outcome must be checked (clientOrderId is sent as clOrdId).
-func (e *Tradovate) CreateOrder(symbol, odType, side string, amount, price float64, params map[string]interface{}) (*banexg.Order, *errs.Error) {
+func (e *Tradovate) CreateOrder(symbol, odType, side string, amount, price float64, params map[string]interface{}) (_ *banexg.Order, err *errs.Error) {
+	var send banexg.OrderSend
+	defer send.Check(&err)
 	args, m, err := e.LoadArgsMarket(symbol, params)
 	if err != nil {
 		return nil, err
@@ -144,6 +149,7 @@ func (e *Tradovate) CreateOrder(symbol, odType, side string, amount, price float
 	} else if opts.GoodTillDate > 0 {
 		return nil, errs.NewMsg(errs.CodeParamInvalid, "%s needs timeInForce GTD", banexg.ParamGoodTillDate)
 	}
+	send.Mark(clID)
 	res, err := a.command(MethodPlaceOrder, body, args)
 	if err != nil {
 		return nil, err

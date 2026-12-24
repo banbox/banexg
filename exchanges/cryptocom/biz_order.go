@@ -138,7 +138,9 @@ func applyTif(req map[string]interface{}, o *banexg.OrderOpts, odType string) *e
 // CreateOrder places a limit or market order; stopLossPrice/takeProfitPrice/triggerPrice params make it a trigger
 // order (private/advanced/create-order). Orders are accepted asynchronously: the returned order only carries the
 // request and the new ids with status open, the outcome follows via FetchOrder or WatchMyTrades.
-func (e *Cryptocom) CreateOrder(symbol, odType, side string, amount, price float64, params map[string]interface{}) (*banexg.Order, *errs.Error) {
+func (e *Cryptocom) CreateOrder(symbol, odType, side string, amount, price float64, params map[string]interface{}) (_ *banexg.Order, err *errs.Error) {
+	var send banexg.OrderSend
+	defer send.Check(&err)
 	args, market, err := e.LoadArgsMarket(symbol, params)
 	if err != nil {
 		return nil, err
@@ -218,6 +220,7 @@ func (e *Cryptocom) CreateOrder(symbol, odType, side string, amount, price float
 	if market.Spot && method == MethodCreateOrder {
 		req["spot_margin"] = "SPOT"
 	}
+	send.Mark(opts.ClientOrderID)
 	ack, info, err := banexg.RequestItem[OrderAck](e.Exchange, "CreateOrder", method, req)
 	if err != nil {
 		return nil, err

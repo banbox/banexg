@@ -21,7 +21,8 @@ func qaExchange(t *testing.T, h banexgtest.Handler) (*Binance, *banexgtest.Stub)
 		t.Fatal(err)
 	}
 	e.EnableRateLimit = banexg.BoolFalse
-	for _, host := range []string{HostPublic, HostFApiPublic, HostFApiPrivate, HostDApiPublic, HostEApiPublic, HostEApiPrivate} {
+	for _, host := range []string{HostPublic, HostFApiPublic, HostFApiPrivate, HostDApiPublic,
+		HostDApiPrivate, HostPrivate, HostSApi, HostEApiPublic, HostEApiPrivate} {
 		e.Hosts.Prod[host] = stub.URL
 	}
 	prec := &banexg.Precision{Price: 5, Amount: 0.01, ModePrice: banexg.PrecModeTickSize, ModeAmount: banexg.PrecModeTickSize}

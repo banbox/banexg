@@ -148,7 +148,9 @@ func (e *Lighter) planOrder(market *banexg.Market, odType, side string, amount, 
 
 // CreateOrder signs and submits a perpetual order. Lighter acknowledges only that the transaction was queued;
 // the returned Order carries the client order index as ID (usable with CancelOrder/EditOrder/FetchOrder).
-func (e *Lighter) CreateOrder(symbol, odType, side string, amount, price float64, params map[string]interface{}) (*banexg.Order, *errs.Error) {
+func (e *Lighter) CreateOrder(symbol, odType, side string, amount, price float64, params map[string]interface{}) (_ *banexg.Order, err *errs.Error) {
+	var send banexg.OrderSend
+	defer send.Check(&err)
 	args, market, err := e.LoadArgsMarket(symbol, params)
 	if err != nil {
 		return nil, err
@@ -157,6 +159,7 @@ func (e *Lighter) CreateOrder(symbol, odType, side string, amount, price float64
 	if err != nil {
 		return nil, err
 	}
+	send.Mark(itoa(plan.req.ClientOrderIndex))
 	if _, err = e.sendTx(args, func(c txCommon, ks keySigner) (*signedTx, error) { return signCreateOrder(ks, c, &plan.req) }); err != nil {
 		return nil, err
 	}

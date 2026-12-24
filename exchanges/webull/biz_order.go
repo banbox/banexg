@@ -194,7 +194,9 @@ func (e *Webull) orderArgs(params map[string]interface{}) (top, rest map[string]
 // CreateOrder places an order. The API only returns identifiers, so the result carries the submitted values with
 // status open; the final status (the order may still end FAILED after the risk checks) comes from FetchOrder.
 // Order IDs are the client_order_id (every Webull order endpoint is keyed by it); order_id is in Info.
-func (e *Webull) CreateOrder(symbol, odType, side string, amount, price float64, params map[string]interface{}) (*banexg.Order, *errs.Error) {
+func (e *Webull) CreateOrder(symbol, odType, side string, amount, price float64, params map[string]interface{}) (_ *banexg.Order, err *errs.Error) {
+	var send banexg.OrderSend
+	defer send.Check(&err)
 	_, market, err := e.LoadArgsMarket(symbol, params)
 	if err != nil {
 		return nil, err
@@ -208,6 +210,7 @@ func (e *Webull) CreateOrder(symbol, odType, side string, amount, price float64,
 		return nil, err
 	}
 	top["new_orders"] = []interface{}{item}
+	send.Mark(strOf(item["client_order_id"]))
 	raw, err := e.RequestData("CreateOrder", MethodPostOrder, top)
 	if err != nil {
 		return nil, err

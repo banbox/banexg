@@ -169,7 +169,9 @@ func orderBody(e *Tiger, market *banexg.Market, odType, side string, amount, pri
 // CreateOrder places an order: `order_no` first reserves the account order number, then `place_order` sends it.
 // The ack only carries ids, so the result holds the submitted values with status open; the final status comes from
 // FetchOrder. Order.ID is the global order id (`id`); params[banexg.ParamClientOrderId] is stored as user_mark.
-func (e *Tiger) CreateOrder(symbol, odType, side string, amount, price float64, params map[string]interface{}) (*banexg.Order, *errs.Error) {
+func (e *Tiger) CreateOrder(symbol, odType, side string, amount, price float64, params map[string]interface{}) (_ *banexg.Order, err *errs.Error) {
+	var send banexg.OrderSend
+	defer send.Check(&err)
 	args, market, err := e.LoadArgsMarket(symbol, params)
 	if err != nil {
 		return nil, err
@@ -194,6 +196,7 @@ func (e *Tiger) CreateOrder(symbol, odType, side string, amount, price float64, 
 	for k, v := range accArgs {
 		body[k] = v
 	}
+	send.Mark(utils.GetMapVal(params, banexg.ParamClientOrderId, ""))
 	raw, err := e.RequestData("CreateOrder", MethodPlaceOrder, body)
 	if err != nil {
 		return nil, err

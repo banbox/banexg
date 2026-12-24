@@ -226,7 +226,9 @@ func applyTif(req map[string]interface{}, o *banexg.OrderOpts, odType string) *e
 	return nil
 }
 
-func (e *Deribit) CreateOrder(symbol, odType, side string, amount, price float64, params map[string]interface{}) (*banexg.Order, *errs.Error) {
+func (e *Deribit) CreateOrder(symbol, odType, side string, amount, price float64, params map[string]interface{}) (_ *banexg.Order, err *errs.Error) {
+	var send banexg.OrderSend
+	defer send.Check(&err)
 	args, market, err := e.LoadArgsMarket(symbol, params)
 	if err != nil {
 		return nil, err
@@ -285,6 +287,7 @@ func (e *Deribit) CreateOrder(symbol, odType, side string, amount, price float64
 	if opts.ReduceOnly {
 		req["reduce_only"] = true
 	}
+	send.Mark(opts.ClientOrderID)
 	return e.orderCall("CreateOrder", method, req)
 }
 

@@ -66,7 +66,9 @@ func (e *OKX) setSpotMarketSz(args map[string]interface{}, market *banexg.Market
 	return nil
 }
 
-func (e *OKX) CreateOrder(symbol, odType, side string, amount, price float64, params map[string]interface{}) (*banexg.Order, *errs.Error) {
+func (e *OKX) CreateOrder(symbol, odType, side string, amount, price float64, params map[string]interface{}) (_ *banexg.Order, err *errs.Error) {
+	var send banexg.OrderSend
+	defer send.Check(&err)
 	args, market, err := e.LoadArgsMarket(symbol, params)
 	if err != nil {
 		return nil, err
@@ -212,6 +214,7 @@ func (e *OKX) CreateOrder(symbol, odType, side string, amount, price float64, pa
 				args[FldSlTriggerPxType] = triggerBy
 			}
 		}
+		send.Mark(o.ClientOrderID)
 		return e.createAlgoOrder(market, odType, side, amount, price, args, o, stopLossPrice, takeProfitPrice)
 	}
 
@@ -220,12 +223,13 @@ func (e *OKX) CreateOrder(symbol, odType, side string, amount, price float64, pa
 		args[FldTgtCcy] = TgtCcyBase
 	}
 	tryNum := e.GetRetryNum("CreateOrder", 0)
+	send.Mark(o.ClientOrderID)
 	res := requestRetry[[]OrderResult](e, MethodTradePostOrder, args, tryNum)
 	if res.Error != nil {
 		return nil, res.Error
 	}
 	if len(res.Result) == 0 {
-		return nil, errs.NewMsg(errs.CodeDataNotFound, "empty order result")
+		return nil, errs.NewMsg(errs.CodeInvalidResponse, "empty order result")
 	}
 	ord := res.Result[0]
 	if ord.SCode != "0" {

@@ -127,7 +127,9 @@ func setTrail(args map[string]interface{}, key string, percent, dollar float64) 
 	return nil
 }
 
-func (e *Alpaca) CreateOrder(symbol, odType, side string, amount, price float64, params map[string]interface{}) (*banexg.Order, *errs.Error) {
+func (e *Alpaca) CreateOrder(symbol, odType, side string, amount, price float64, params map[string]interface{}) (_ *banexg.Order, err *errs.Error) {
+	var send banexg.OrderSend
+	defer send.Check(&err)
 	args, market, err := e.LoadArgsMarket(symbol, params)
 	if err != nil {
 		return nil, err
@@ -136,6 +138,7 @@ func (e *Alpaca) CreateOrder(symbol, odType, side string, amount, price float64,
 	if err != nil {
 		return nil, err
 	}
+	send.Mark(utils.GetMapVal(params, banexg.ParamClientOrderId, ""))
 	o, info, err := banexg.RequestItem[Order](e.Exchange, "CreateOrder", MethodPostOrder, body)
 	if err != nil {
 		return nil, err

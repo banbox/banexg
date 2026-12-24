@@ -13,7 +13,9 @@ import (
 // maxSpotOrders is the page limit of spot allOrders/myTrades.
 const maxSpotOrders = 1000
 
-func (e *MEXC) CreateOrder(symbol, odType, side string, amount, price float64, params map[string]interface{}) (*banexg.Order, *errs.Error) {
+func (e *MEXC) CreateOrder(symbol, odType, side string, amount, price float64, params map[string]interface{}) (_ *banexg.Order, err *errs.Error) {
+	var send banexg.OrderSend
+	defer send.Check(&err)
 	args, market, err := e.LoadArgsMarket(symbol, params)
 	if err != nil {
 		return nil, err
@@ -45,8 +47,10 @@ func (e *MEXC) CreateOrder(symbol, odType, side string, amount, price float64, p
 		return nil, err
 	}
 	if market.Spot {
+		send.Mark(opts.ClientOrderID)
 		return e.createSpotOrder(market, odType, side, amount, price, opts, args)
 	}
+	send.Mark(opts.ClientOrderID)
 	return e.createFutOrder(market, odType, side, amount, price, opts, args)
 }
 

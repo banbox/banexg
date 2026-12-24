@@ -60,7 +60,9 @@ func randNonce() uint32 {
 // CreateOrder places a signed limit or market order on the main order book. Trigger (TP/SL) orders are not
 // supported. The response carries order_id "0x00": the returned Order is keyed by its client order id.
 // params: clientOrderId (numeric uint64), postOnly, reduceOnly, timeInForce (GTC/IOC/FOK/PO).
-func (e *Grvt) CreateOrder(symbol, odType, side string, amount, price float64, params map[string]interface{}) (*banexg.Order, *errs.Error) {
+func (e *Grvt) CreateOrder(symbol, odType, side string, amount, price float64, params map[string]interface{}) (_ *banexg.Order, err *errs.Error) {
+	var send banexg.OrderSend
+	defer send.Check(&err)
 	args, m, err := e.LoadArgsMarket(symbol, params)
 	if err != nil {
 		return nil, err
@@ -141,6 +143,7 @@ func (e *Grvt) CreateOrder(symbol, odType, side string, amount, price float64, p
 			"expiration": strconv.FormatInt(in.Expiration, 10), "nonce": in.Nonce,
 		},
 	}
+	send.Mark(clientID)
 	raw, err := e.request(true, MethodCreateOrder, banexg.AccParams(args, "order", order))
 	if err != nil {
 		return nil, err

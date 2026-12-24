@@ -61,7 +61,9 @@ func orderFrom(o *Order, info *banexg.Info) *banexg.Order {
 	return od
 }
 
-func (e *Longbridge) CreateOrder(symbol, odType, side string, amount, price float64, params map[string]interface{}) (*banexg.Order, *errs.Error) {
+func (e *Longbridge) CreateOrder(symbol, odType, side string, amount, price float64, params map[string]interface{}) (_ *banexg.Order, err *errs.Error) {
+	var send banexg.OrderSend
+	defer send.Check(&err)
 	args := utils.SafeParams(params)
 	market, err := e.loadMarket(symbol, args)
 	if err != nil {
@@ -71,6 +73,7 @@ func (e *Longbridge) CreateOrder(symbol, odType, side string, amount, price floa
 	if err != nil {
 		return nil, err
 	}
+	send.Mark(utils.GetMapVal(params, banexg.ParamClientOrderId, ""))
 	raw, err := e.request(MethodTradeSubmit, body)
 	if err != nil {
 		return nil, err

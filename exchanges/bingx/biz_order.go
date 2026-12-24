@@ -65,7 +65,9 @@ func wireTif(odType, tif string, postOnly bool) (string, *errs.Error) {
 // CreateOrder places a spot or linear swap order. Spot market buys are sized by quote value (params cost, or
 // amount*price when a price is given). Swap conditional orders come from params stopLossPrice/takeProfitPrice/
 // triggerPrice (+triggerBy). Hedge accounts use positionSide LONG/SHORT; reduceOnly is mapped to the opposite side.
-func (e *BingX) CreateOrder(symbol, odType, side string, amount, price float64, params map[string]interface{}) (*banexg.Order, *errs.Error) {
+func (e *BingX) CreateOrder(symbol, odType, side string, amount, price float64, params map[string]interface{}) (_ *banexg.Order, err *errs.Error) {
+	var send banexg.OrderSend
+	defer send.Check(&err)
 	args, market, err := e.LoadArgsMarket(symbol, params)
 	if err != nil {
 		return nil, err
@@ -127,6 +129,7 @@ func (e *BingX) CreateOrder(symbol, odType, side string, amount, price float64, 
 	if !market.Spot {
 		method, key = MethodLinPostOrder, "order"
 	}
+	send.Mark(cid)
 	rsp, info, err := reqItem[order](e, "CreateOrder", method, key, body)
 	if err != nil {
 		return nil, err

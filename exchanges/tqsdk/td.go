@@ -614,7 +614,9 @@ func rejectError(msg string) *errs.Error {
 // CloseToday/CloseYesterday; default open, or close with reduceOnly), timeInForce (DAY or GTC = day order, IOC, FOK),
 // orderPriceType (BEST / FIVELEVEL on CFFEX), clientOrderId (the order id, unique per trading user).
 // It returns once the broker accepted the order, or an error carrying the broker message.
-func (e *TqSdk) CreateOrder(symbol, odType, side string, amount, price float64, params map[string]interface{}) (*banexg.Order, *errs.Error) {
+func (e *TqSdk) CreateOrder(symbol, odType, side string, amount, price float64, params map[string]interface{}) (_ *banexg.Order, err *errs.Error) {
+	var send banexg.OrderSend
+	defer send.Check(&err)
 	args, market, err := e.LoadArgsMarket(symbol, params)
 	if err != nil {
 		return nil, err
@@ -672,6 +674,7 @@ func (e *TqSdk) CreateOrder(symbol, odType, side string, amount, price float64, 
 	for k, v := range cond {
 		pack[k] = v
 	}
+	send.Mark(id)
 	s.send(pack)
 	od, err := s.waitOrder(id, orderTimeout, func(o tree) bool {
 		return str(o, "exchange_order_id") != "" || str(o, "status") == "FINISHED"

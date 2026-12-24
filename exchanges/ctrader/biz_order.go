@@ -334,7 +334,9 @@ func (e *CTrader) cachedInfo(s *sess) (*accInfo, *errs.Error) {
 // Without positionId and reduceOnly a market order opens a new position (netted accounts net automatically).
 // The stop loss / take profit of a market order is attached right after the fill; if that step fails the filled
 // order is returned together with the error.
-func (e *CTrader) CreateOrder(symbol, odType, side string, amount, price float64, params map[string]interface{}) (*banexg.Order, *errs.Error) {
+func (e *CTrader) CreateOrder(symbol, odType, side string, amount, price float64, params map[string]interface{}) (_ *banexg.Order, err *errs.Error) {
+	var send banexg.OrderSend
+	defer send.Check(&err)
 	args, m, err := e.LoadArgsMarket(symbol, params)
 	if err != nil {
 		return nil, err
@@ -358,12 +360,14 @@ func (e *CTrader) CreateOrder(symbol, odType, side string, amount, price float64
 	typ := strings.ToLower(odType)
 	switch {
 	case typ == banexg.OdTypeStopMarket && posID > 0 || typ == banexg.OdTypeTakeProfitMarket:
+		send.Mark(utils.GetMapVal(params, banexg.ParamClientOrderId, ""))
 		return e.protectOrder(s, info, m, typ, price, posID, args)
 	case typ == banexg.OdTypeMarket && (posID > 0 || reduce):
 		// ClosePositionReq has no order fields: the ids and the time in force are accepted and not sent
 		if _, err = e.ParseOrderOpts(args, m, banexg.OrdClientID|banexg.OrdTif|banexg.OrdTag|banexg.OrdComment); err != nil {
 			return nil, err
 		}
+		send.Mark(utils.GetMapVal(params, banexg.ParamClientOrderId, ""))
 		return e.closeOrders(s, info, m, side, amount, posID)
 	}
 	pl, err := e.planOrder(m, odType, side, amount, price, posID, reduce, args)
@@ -374,6 +378,7 @@ func (e *CTrader) CreateOrder(symbol, odType, side string, amount, price float64
 	if pl.market {
 		done = isTerminal
 	}
+	send.Mark(utils.GetMapVal(params, banexg.ParamClientOrderId, ""))
 	evs, raws, err := s.trade(ptNewOrderReq, pl.body, done)
 	if err != nil {
 		return nil, err

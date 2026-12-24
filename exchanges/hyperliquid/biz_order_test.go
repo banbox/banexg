@@ -192,7 +192,8 @@ func TestCreateOrderErrors(t *testing.T) {
 	f.exchange = `{"status":"err","response":"User or API Wallet 0xabc does not exist."}`
 	bad(errs.CodeAccKeyError, "limit", "buy", 1, 60000, nil)
 	f.exchange = `bad gateway`
-	bad(errs.CodeUnmarshalFail, "limit", "buy", 1, 60000, nil)
+	// the order left and the answer cannot be read: it may exist
+	bad(errs.CodeExecutionUnknown, "limit", "buy", 1, 60000, nil)
 }
 
 func TestCancelOrder(t *testing.T) {

@@ -262,7 +262,9 @@ func (e *IG) reduceGuard(g *guard, args map[string]interface{}) *errs.Error {
 	return nil
 }
 
-func (e *IG) CreateOrder(symbol, odType, side string, amount, price float64, params map[string]interface{}) (*banexg.Order, *errs.Error) {
+func (e *IG) CreateOrder(symbol, odType, side string, amount, price float64, params map[string]interface{}) (_ *banexg.Order, err *errs.Error) {
+	var send banexg.OrderSend
+	defer send.Check(&err)
 	args, market, err := e.LoadArgsMarket(symbol, params)
 	if err != nil {
 		return nil, err
@@ -276,6 +278,7 @@ func (e *IG) CreateOrder(symbol, odType, side string, amount, price float64, par
 			return nil, err
 		}
 	}
+	send.Mark(plan.ref)
 	cf, cinfo, err := e.deal(plan.method, withBody(args, plan.body), plan.ref, args)
 	if err != nil {
 		return nil, err
@@ -312,7 +315,12 @@ func (e *IG) deal(method string, req map[string]interface{}, ref string, args ma
 	if rsp.DealReference == "" {
 		return nil, nil, errs.NewMsg(errs.CodeInvalidResponse, "ig %s returned no dealReference", method)
 	}
-	return e.confirm(args, rsp.DealReference)
+	cf, info, err := e.confirm(args, rsp.DealReference)
+	if err != nil {
+		// the deal was accepted for processing: whatever the confirmation read failed with, its outcome is unknown
+		return nil, nil, errs.NewMsg(errs.CodeExecutionUnknown, "ig deal %s is not confirmed: %s", rsp.DealReference, err.Short())
+	}
+	return cf, info, nil
 }
 
 // confirm polls GET /confirms/{dealReference} until the deal is confirmed.

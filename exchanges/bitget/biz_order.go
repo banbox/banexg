@@ -74,7 +74,9 @@ var (
 	triggerTypes = map[string]string{banexg.TriggerByLast: "fill_price", banexg.TriggerByMark: "mark_price"}
 )
 
-func (e *Bitget) CreateOrder(symbol, odType, side string, amount, price float64, params map[string]interface{}) (*banexg.Order, *errs.Error) {
+func (e *Bitget) CreateOrder(symbol, odType, side string, amount, price float64, params map[string]interface{}) (_ *banexg.Order, err *errs.Error) {
+	var send banexg.OrderSend
+	defer send.Check(&err)
 	args, market, err := e.LoadArgsMarket(symbol, params)
 	if err != nil {
 		return nil, err
@@ -216,6 +218,7 @@ func (e *Bitget) CreateOrder(symbol, odType, side string, amount, price float64,
 			delete(args, "force")
 		}
 	}
+	send.Mark(o.ClientOrderID)
 	res, err := request[OrderResult](e, method, args)
 	if err != nil {
 		return nil, err
