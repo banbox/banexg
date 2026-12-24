@@ -38,6 +38,22 @@ type recorded struct {
 type wsFeed struct {
 	out    chan string      // frames pushed to the (latest) connection
 	opened chan http.Header // handshake headers of every connection
+	mu     sync.Mutex
+	stop   chan struct{} // ends the writer of the latest connection
+	exited chan struct{} // closed once it has stopped taking frames
+}
+
+// take makes the caller the only writer of the feed: the previous connection's writer has stopped before it returns,
+// so that a frame pushed after a reconnect is never taken by the dead connection.
+func (f *wsFeed) take() (stop, exited chan struct{}) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.stop != nil {
+		close(f.stop)
+		<-f.exited
+	}
+	f.stop, f.exited = make(chan struct{}), make(chan struct{})
+	return f.stop, f.exited
 }
 
 // stub is an in-process Extended: REST with canned answers and websocket stream paths.
@@ -101,6 +117,8 @@ func newStub(t *testing.T, creds map[string]interface{}) (*Extended, *stub) {
 			return
 		}
 		defer c.Close()
+		stop, exited := f.take()
+		defer close(exited)
 		f.opened <- r.Header.Clone()
 		done := make(chan struct{})
 		go func() {
@@ -121,6 +139,8 @@ func newStub(t *testing.T, creds map[string]interface{}) (*Extended, *stub) {
 					return
 				}
 			case <-done:
+				return
+			case <-stop:
 				return
 			}
 		}

@@ -21,7 +21,8 @@ func TestPostOnlyTriggerOrders(t *testing.T) {
 			form[k] = v
 		}
 		sent++
-		_, _ = w.Write([]byte(completeOrderJSON("0", "0")))
+		// an algo order answers with algoId, a plain one with orderId
+		_, _ = w.Write([]byte(`{"algoId":43,` + completeOrderJSON("0", "0")[1:]))
 	})
 	prec := &banexg.Precision{Price: 0.1, Amount: 0.001, ModePrice: banexg.PrecModeTickSize, ModeAmount: banexg.PrecModeTickSize}
 	info := banexg.InfoOf(map[string]interface{}{"orderTypes": []interface{}{"LIMIT", "MARKET", "STOP", "STOP_MARKET", "TAKE_PROFIT", "STOP_LOSS_LIMIT", "LIMIT_MAKER"}})
