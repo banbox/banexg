@@ -10,6 +10,15 @@ import (
 	"github.com/banbox/banexg/errs"
 )
 
+// unreached are the venues this test cannot drive to the wire with placeholder credentials and a bare market, and
+// what stops each; their own packages cover the order outcome. A venue not listed must send its order.
+var unreached = map[string]string{
+	"backpack": "Ed25519 seed", "coinbase": "PEM or Ed25519 key", "dydx": "address derived from the key",
+	"edgex": "L2 signer key", "extended": "market l2Config", "grvt": "asset id of the market",
+	"hyperliquid": "hex client order id", "kraken": "futures credentials", "lighter": "API key index",
+	"pacifica": "UUID client order id", "paradex": "system config",
+}
+
 // Every venue: once an order request left and the HTTP success cannot be decoded, CreateOrder reports
 // execution-unknown with *banexg.OrderUnknown, never a failure a caller would answer by placing a new order.
 func TestCreateOrderUnreadableAnswer(t *testing.T) {
@@ -33,7 +42,8 @@ func TestCreateOrderUnreadableAnswer(t *testing.T) {
 			var sent []string
 			exg.HttpClient = &http.Client{Transport: wireFunc(func(r *http.Request) (*http.Response, error) {
 				reply := body
-				if r.Method == http.MethodGet {
+				// deribit places orders with GET
+				if r.Method == http.MethodGet && !strings.HasSuffix(r.URL.Path, "/private/buy") {
 					reply = `{}`
 				} else {
 					sent = append(sent, r.Method+" "+r.URL.Path)
@@ -52,7 +62,11 @@ func TestCreateOrderUnreadableAnswer(t *testing.T) {
 				map[string]interface{}{banexg.ParamClientOrderId: "12345"})
 			switch {
 			case len(sent) == 0:
-				t.Logf("%s: nothing sent: %v", name, short(err))
+				if unreached[name] == "" {
+					t.Errorf("%s: nothing sent: %v", name, short(err))
+				}
+			case unreached[name] != "":
+				t.Errorf("%s now sends its order: drop it from unreached", name)
 			case err == nil:
 				t.Errorf("%s %s: success from an unreadable answer (sent %v)", name, body, sent)
 			default:
