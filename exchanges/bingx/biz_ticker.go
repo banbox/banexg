@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/banbox/banexg"
 	"github.com/banbox/banexg/errs"
@@ -161,7 +162,7 @@ func (e *BingX) FetchOHLCV(symbol, timeframe string, since int64, limit int, par
 		return res, err
 	}
 	// the history endpoint opens days (and everything above 4h) at UTC+8: build those from 4h candles
-	if market.Spot && since < recent && tfMS > 4*hourMS && tfMS < 28*24*hourMS {
+	if market.Spot && since < recent && tfMS > 4*hourMS {
 		return e.mergedSpotOHLCV(market, tfMS, since, until, n, args)
 	}
 	// forward: the venue answers with the newest rows of a range, so every request ends `count` bars after its start
@@ -366,26 +367,52 @@ func (e *BingX) FetchFundingRateHistory(symbol string, since int64, limit int, p
 	})
 }
 
+// mergedSpotOHLCV builds spot bars longer than 4h from 4h candles; months follow the calendar.
 func (e *BingX) mergedSpotOHLCV(market *banexg.Market, tfMS, since, until int64, limit int, args map[string]interface{}) ([]*banexg.Kline, *errs.Error) {
 	const baseMS = 4 * hourMS
-	start := utils.AlignTfMSecs(since+tfMS-1, tfMS)
+	months := int(tfMS / (30 * 24 * hourMS)) // 0 below a month
+	open := func(ms int64) int64 { return utils.AlignTfMSecs(ms, tfMS) }
+	next := func(bar int64) int64 { return bar + tfMS }
+	if months > 0 {
+		open = func(ms int64) int64 {
+			y, m, _ := time.UnixMilli(ms).UTC().Date()
+			return time.Date(y, m, 1, 0, 0, 0, 0, time.UTC).UnixMilli()
+		}
+		next = func(bar int64) int64 { return time.UnixMilli(bar).UTC().AddDate(0, months, 0).UnixMilli() }
+	}
+	start := open(since)
+	if start < since {
+		start = next(start)
+	}
+	// [start, end) holds the hours of up to limit bars, the last of them complete
+	end := start
+	for i := 0; i < limit && end <= e.MilliSeconds() && (until <= 0 || end <= until); i++ {
+		end = next(end)
+	}
+	if end == start {
+		return []*banexg.Kline{}, nil
+	}
 	req := utils.SafeParams(args)
 	delete(req, "symbol")
 	delete(req, "interval")
 	req[banexg.ParamMarket] = market.Type
-	if until > 0 {
-		req[banexg.ParamUntil] = utils.AlignTfMSecs(until, tfMS) + tfMS - 1
-	}
-	rows, err := e.FetchOHLCV(market.Symbol, "4h", start, limit*int(tfMS/baseMS), req)
+	req[banexg.ParamUntil] = end - 1
+	rows, err := e.FetchOHLCV(market.Symbol, "4h", start, int((end-start)/baseMS)+1, req)
 	if err != nil {
 		return nil, err
 	}
-	res := banexg.MergeKlines(rows, tfMS)
-	if until > 0 {
-		res = slices.DeleteFunc(res, func(k *banexg.Kline) bool { return k.Time > until })
-	}
-	if len(res) > limit {
-		res = res[:limit]
+	var res []*banexg.Kline
+	for _, k := range rows {
+		bar := *k
+		bar.Time = open(k.Time)
+		if n := len(res); n > 0 && res[n-1].Time == bar.Time {
+			b := res[n-1]
+			b.High, b.Low, b.Close = max(b.High, k.High), min(b.Low, k.Low), k.Close
+			b.Volume += k.Volume
+			b.Quote += k.Quote
+			continue
+		}
+		res = append(res, &bar)
 	}
 	return res, nil
 }
