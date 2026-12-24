@@ -147,7 +147,14 @@ func parseTickers[T ITicker](e *Bybit, marketType, method string, args map[strin
 		return nil, err
 	}
 	var result = make([]*banexg.Ticker, 0, len(items))
+	// the response's own time, so that a cached or delayed answer keeps the age the venue gave it
+	var envelope struct {
+		Time int64 `json:"time"`
+	}
 	timeStamp := e.MilliSeconds()
+	if utils.UnmarshalString(rsp.Content, &envelope, utils.JsonNumDefault) == nil && envelope.Time > 0 {
+		timeStamp = envelope.Time
+	}
 	for i, item := range arr {
 		ticker := item.ToStdTicker(e, marketType, items[i])
 		if ticker.Symbol == "" {

@@ -12,14 +12,29 @@ import (
 
 func (e *HTX) listTickers(marketType, id string, args map[string]interface{}) ([]*banexg.Ticker, *errs.Error) {
 	if marketType == banexg.MarketSpot {
-		items, infos, err := reqList[spotTicker](e, "FetchTickers", MethodSpotGetTickers, args)
+		// the list's one time is beside `data`, so the envelope is read here
+		raw, err := e.RequestData("FetchTickers", MethodSpotGetTickers, args)
 		if err != nil {
 			return nil, err
+		}
+		var rsp struct {
+			Ts   int64           `json:"ts"`
+			Data json.RawMessage `json:"data"`
+		}
+		if err_ := json.Unmarshal(raw, &rsp); err_ != nil {
+			return nil, errs.New(errs.CodeUnmarshalFail, err_)
+		}
+		var items []*spotTicker
+		var infos []*banexg.Info
+		if len(rsp.Data) > 0 && string(rsp.Data) != "null" {
+			if items, infos, err = utils.DecodeList[spotTicker](rsp.Data); err != nil {
+				return nil, err
+			}
 		}
 		res := make([]*banexg.Ticker, 0, len(items))
 		for i, it := range items {
 			if id == "" || it.Symbol == id {
-				res = append(res, parseSpotTicker(e, it, infos[i]))
+				res = append(res, parseSpotTicker(e, it, infos[i], rsp.Ts))
 			}
 		}
 		return res, nil
@@ -53,10 +68,14 @@ func (e *HTX) listTickers(marketType, id string, args map[string]interface{}) ([
 	return res, nil
 }
 
-func parseSpotTicker(e *HTX, t *spotTicker, info *banexg.Info) *banexg.Ticker {
+// parseSpotTicker stamps the row with the venue's time of the list, else the time of the read.
+func parseSpotTicker(e *HTX, t *spotTicker, info *banexg.Info, ts int64) *banexg.Ticker {
+	if ts <= 0 {
+		ts = e.MilliSeconds()
+	}
 	last, open := float64(t.Close), float64(t.Open)
 	res := &banexg.Ticker{
-		Symbol: e.SymbolByID(t.Symbol, banexg.MarketSpot), TimeStamp: e.MilliSeconds(),
+		Symbol: e.SymbolByID(t.Symbol, banexg.MarketSpot), TimeStamp: ts,
 		Bid: float64(t.Bid), BidVolume: float64(t.BidSize), Ask: float64(t.Ask), AskVolume: float64(t.AskSize),
 		High: float64(t.High), Low: float64(t.Low), Open: open, Close: last, Last: last,
 		BaseVolume: float64(t.Amount), QuoteVolume: float64(t.Vol), Info: info,

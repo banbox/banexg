@@ -102,6 +102,7 @@ type FutTicker struct {
 	BestAskPrice utils.Num `json:"bestAskPrice"`
 	BestAskSize  utils.Num `json:"bestAskSize"`
 	Price        utils.Num `json:"price"`
+	Ts           utils.Num `json:"ts"` // time of the quote, ns
 }
 
 // Book is a spot or futures order book; levels are [price, size] (size in lots for futures).

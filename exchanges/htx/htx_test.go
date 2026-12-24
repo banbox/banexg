@@ -224,7 +224,7 @@ func TestBalancesAndPositions(t *testing.T) {
 
 func TestMarketData(t *testing.T) {
 	exg, reqs := stubServer(t, map[string]string{
-		"GET /market/tickers":                               `{"status":"ok","data":[{"symbol":"btcusdt","open":100,"high":120,"low":90,"close":110,"amount":5,"vol":550,"bid":109,"bidSize":1,"ask":111,"askSize":2}]}`,
+		"GET /market/tickers":                               `{"status":"ok","ts":1700000000123,"data":[{"symbol":"btcusdt","open":100,"high":120,"low":90,"close":110,"amount":5,"vol":550,"bid":109,"bidSize":1,"ask":111,"askSize":2}]}`,
 		"GET /v2/linear-swap-ex/market/detail/batch_merged": `{"status":"ok","ticks":[{"contract_code":"BTC-USDT","ts":1796701849843,"ask":[47065.1,661],"bid":[47065,3836],"open":"100","close":"110","low":"90","high":"120","amount":"12.5","vol":"1250"}]}`,
 		"GET /market/history/kline":                         `{"status":"ok","data":[{"id":1700000120,"open":2,"close":3,"low":1,"high":4,"amount":5,"vol":15,"count":2},{"id":1700000060,"open":1,"close":2,"low":1,"high":3,"amount":4,"vol":8,"count":1}]}`,
 		"GET /linear-swap-ex/market/depth":                  `{"status":"ok","tick":{"ts":1700000000000,"version":7,"bids":[[100,10],[99,5]],"asks":[[101,3]]}}`,
@@ -233,6 +233,10 @@ func TestMarketData(t *testing.T) {
 	tk, err := exg.FetchTicker("BTC/USDT", nil)
 	if err != nil || tk.Last != 110 || tk.Bid != 109 || tk.BaseVolume != 5 || tk.QuoteVolume != 550 || tk.Percentage != 10 {
 		t.Fatalf("spot ticker %+v %v", tk, err)
+	}
+	// the list carries one time for all its rows
+	if tk.TimeStamp != 1700000000123 {
+		t.Fatalf("spot ticker time %d, want the venue's", tk.TimeStamp)
 	}
 	tk, err = exg.FetchTicker("BTC/USDT:USDT", nil)
 	if err != nil || tk.Last != 110 || !near(tk.BidVolume, 3.836) || !near(tk.AskVolume, 0.661) {

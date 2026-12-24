@@ -115,6 +115,10 @@ func parseFutTicker(c *Contract, q *FutTicker, market *banexg.Market, now int64)
 	if q != nil {
 		t.Bid, t.BidVolume = float64(q.BestBidPrice), float64(q.BestBidSize)*mul
 		t.Ask, t.AskVolume = float64(q.BestAskPrice), float64(q.BestAskSize)*mul
+		// the venue's time of the quote; `now` is only the fallback for a contract without one
+		if ms := int64(q.Ts) / 1e6; ms > 0 {
+			t.TimeStamp = ms
+		}
 	}
 	return setChangeFromOpen(t, float64(c.PriceChg))
 }

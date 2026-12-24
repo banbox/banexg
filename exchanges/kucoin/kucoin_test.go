@@ -459,3 +459,12 @@ func TestInverseCostIsFaceValue(t *testing.T) {
 		t.Fatalf("ws match %+v", mt.Trade)
 	}
 }
+
+// A futures ticker carries the venue's time of the quote (allTickers `ts`, nanoseconds), not the time of the read.
+func TestFutureTickerKeepsTheVenueTime(t *testing.T) {
+	exg, _ := stubServer(t, map[string]string{"GET /api/v1/allTickers": banexgtest.Fixture(t, "fut_tickers.json")})
+	tk, err := exg.FetchTicker("BTC/USDT:USDT", nil)
+	if err != nil || tk.TimeStamp != 1729163466659 {
+		t.Fatalf("ticker time %+v %v", tk, err)
+	}
+}

@@ -233,6 +233,10 @@
 
 价格序列：直到 v1.0.5，bingx、coinbase、cryptocom、deribit、dydx、edgex、grvt、htx、hyperliquid、kucoin、lighter、mexc、pacifica、paradex 忽略 `priceType`，`mark`/`index`/`premiumIndex` 请求返回的是成交 K 线，存下的这些序列应整段删除。另外，用旧键 `price`（而不是 `banexg.ParamPriceType`）请求的调用方在**所有场所**拿到的都是成交 K 线。
 
+### 行情时间（`Ticker.TimeStamp`）
+
+`TimeStamp` 优先取场所给出的时间（Bybit 为应答 `time`，HTX 现货列表为外层 `ts`，KuCoin 合约为 `allTickers` 的 `ts`）。场所在行情应答里不给时间时，取读取时的本地时间，此时“时间戳的年龄”只表示应答的年龄，不代表最后成交的年龄：Gate、Backpack、Coinbase、Kraken 现货、Binance 现货 `bookTicker`、Hyperliquid、Lighter、dYdX（未取到最新成交时）、Extended、IG、KIS；Alpaca、Massive、Webull、Tiger、Zerodha、BingX 仅在应答缺字段时回退本地时间。
+
 ### 下单与推送
 
 - Binance/Aster 期权订单走 eapi；期权不支持的参数返回 `CodeNotSupport`。

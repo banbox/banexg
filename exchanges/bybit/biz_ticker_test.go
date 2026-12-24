@@ -215,6 +215,9 @@ func TestFetchTickerParams(t *testing.T) {
 	if ticker.Last != 102 {
 		t.Fatalf("unexpected last price: %v", ticker.Last)
 	}
+	if ticker.TimeStamp != 1700000000000 {
+		t.Fatalf("ticker time %d, want the venue's response time", ticker.TimeStamp)
+	}
 }
 
 func TestFetchLastPricesFiltersSymbols(t *testing.T) {
