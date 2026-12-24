@@ -218,9 +218,20 @@
 
 场所只保留有限历史时，早于保留期的 `since` 返回保留范围内最早的数据而不是报错（回补不中断），调用方按首条时间判断缺口：Kraken 现货 720 根、HTX 现货 2000 根（合约 mark/index/premiumIndex K 线同样仅最新 2000 根）、Hyperliquid 5000 根、Gate 10000 根 K 线与 180 天资金费、OKX/Bitget 资金费约 3 个月。
 
-### 日线起点
+### 日线起点与被污染的价格序列（需要重新下载）
 
-Bitget 的 `6h` 及以上、HTX 的 `1d` 及以上周期使用 UTC 00:00 起点（场所的 `utc` 粒度）；Deribit 的 `3h` 及以上与 BingX 现货历史的长周期由更小周期合成。此前按 UTC+8 或 08:00 起点存下的 K 线需要重新下载。
+本库无法修复已落库的数据。下表中的旧数据应删除并重新下载；代码中用 `banexg.KlineRevisions(exgID)` 查询同一张表，`KlineRevision.Affects(market, timeframe, priceType)` 判断某条序列是否受影响，`banexg.MisalignedKline(timeframe, openMS)` 识别起点错位的成交 K 线。当前起点：不足一天的周期在 UTC 整倍数上，日及以上在 UTC 00:00。
+
+| 场所 | 市场 | 周期 | 旧起点 → 新起点（UTC） | 生效版本 |
+|---|---|---|---|---|
+| bitget | 现货、合约 | 6h、12h | 04:00 起的网格 → 00:00 起 | v1.0.2 |
+| bitget | 现货、合约 | 1d、3d、1w、1M | 前一日 16:00 → 00:00 | v1.0.2 |
+| htx | 现货、合约 | 1d、1w（仅现货）、1M | 前一日 16:00 → 00:00 | v1.0.5 之后 |
+| deribit | 全部 | 3h、6h | 02:00 起的网格 → 00:00 起 | v1.0.5 之后 |
+| deribit | 全部 | 12h、1d | 08:00 起的网格 → 00:00 起 | v1.0.5 之后 |
+| bingx | 现货 | 1M（5 天以前的） | 上月末 16:00 → 当月 1 日 00:00 | v1.0.5 之后（此前的发布版本读不到这段历史） |
+
+价格序列：直到 v1.0.5，bingx、coinbase、cryptocom、deribit、dydx、edgex、grvt、htx、hyperliquid、kucoin、lighter、mexc、pacifica、paradex 忽略 `priceType`，`mark`/`index`/`premiumIndex` 请求返回的是成交 K 线，存下的这些序列应整段删除。另外，用旧键 `price`（而不是 `banexg.ParamPriceType`）请求的调用方在**所有场所**拿到的都是成交 K 线。
 
 ### 下单与推送
 
