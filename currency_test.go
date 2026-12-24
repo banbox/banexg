@@ -56,3 +56,29 @@ func TestCurrencyPrecisionDoesNotDependOnMarketOrder(t *testing.T) {
 		t.Fatal("the venue list was modified")
 	}
 }
+
+// An upgrade must not brick a stored ledger: whatever scale earlier releases derived from market precisions (values
+// measured on live public markets, 2026-12, old rule against new) stays in force, and only a new ledger takes the
+// current precision.
+func TestLedgerDecimalsKeepsPersistedScale(t *testing.T) {
+	e := &Exchange{}
+	e.setCurrencies(nil, MarketMap{"BTC/USDT": {Symbol: "BTC/USDT", Base: "BTC", Quote: "USDT",
+		Precision: &Precision{Quote: 1e-13, ModeQuote: PrecModeTickSize}}})
+	cur := e.CurrencyByCode("USDT")
+	if got := cur.LedgerDecimals(-1); got != 8 || cur.Decimals() != 8 {
+		t.Fatalf("new ledger: %d", got)
+	}
+	// bybit 13, bingx 16, htx 14, bitget 2, coin margined 0
+	for _, stored := range []int{13, 16, 14, 8, 6, 2, 0} {
+		if got := cur.LedgerDecimals(stored); got != stored {
+			t.Errorf("stored %d: got %d", stored, got)
+		}
+	}
+	var gone *Currency
+	if gone.LedgerDecimals(10) != 10 || gone.Decimals() != 0 {
+		t.Error("a currency the venue no longer lists keeps its stored scale")
+	}
+	if cur.LedgerDecimals(MaxCurrencyDecimals+1) != 8 {
+		t.Error("an impossible stored scale is ignored")
+	}
+}

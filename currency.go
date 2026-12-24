@@ -65,6 +65,26 @@ func currencyDecimals(precision float64, mode int) int {
 	return min(res, MaxCurrencyDecimals)
 }
 
+// Decimals is the number of decimals Precision stands for, 0 when it says nothing.
+func (c *Currency) Decimals() int {
+	if c == nil {
+		return 0
+	}
+	return currencyDecimals(c.Precision, c.PrecMode)
+}
+
+// LedgerDecimals is the number of decimals a ledger keeps amounts of this currency in. persisted is the scale the
+// ledger already stores for the currency, negative when it has none. A stored scale stays in force: earlier
+// releases derived it from market precisions, so it may be finer than Precision today (Bybit USDT 13, rounding it
+// would lose money) or coarser. Only a ledger without one takes Decimals. Safe on a nil currency (not listed any
+// more).
+func (c *Currency) LedgerDecimals(persisted int) int {
+	if persisted >= 0 && persisted <= MaxCurrencyDecimals {
+		return persisted
+	}
+	return c.Decimals()
+}
+
 // setCurrencies builds the currency catalogue from the venue's currency list (may be nil) and the markets. The
 // inputs can come from the process-wide cache and are not modified.
 func (e *Exchange) setCurrencies(currencies CurrencyMap, markets MarketMap) {

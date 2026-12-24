@@ -238,7 +238,63 @@ Bitget 的 `6h` 及以上、HTX 的 `1d` 及以上周期使用 UTC 00:00 起点�
 ### 币种精度（破坏性）
 
 - `Currency.Precision` 一律为小数位数（`PrecMode=DecimalPlace`）：固定 8 位，场所币种列表给出更细精度时用之，上限 18；不再从市场精度推断，因此与市场加载顺序无关。
-- 由 `Currency.Precision` 派生并已持久化的值（如 banbot 的 `money_scale`）可能与旧版本不同，需要按新值重建。
+- 由 `Currency.Precision` 派生并已持久化的值（如 banbot 的 `money_scale`）与旧版本不同。**已持久化的小数位继续有效，不要按新值改写或舍入**：旧值来自市场精度，可能比 8 更细（按 8 舍入会丢金额），也可能更粗，且部分场所两次加载结果不同，无法由本库重新推算。调用方：
+  1. 打开已有账本时，按结算币取账本里存的小数位（同一币种多个值取最大），用 `Currency.LedgerDecimals(stored)` 作为该币种下所有品种（含新增品种）的小数位；
+  2. 没有账本记录时传 `-1`，取当前精度；
+  3. 与配置中声明值、已存描述的一致性比较都在套用上述结果之后进行。
+
+  需要统一到 8 位时只能把更粗的值放大（无损），不能把更细的值缩小。
+
+下表是用线上公开市场数据对比旧规则（v1.0.1，无密钥）与现规则得到的变化（2026-12）：
+
+| 场所 | 市场 | 旧小数位 → 新（仅列有变化的结算/计价币） |
+|---|---|---|
+| binance | spot | BIDR,BVND,IDR,IDRT: 2→8 |
+| binance | option | USDT: 2→8 |
+| bybit | spot | BTC: 11→8；USDT: 13→8；PLN: 6→8；AED,RLUSD,USD,USD1,USDE,USDG,XUSD: 7→8；ETH,EUR,USDC: 9→8 |
+| bybit | linear | USDC: 7→8 |
+| bybit | inverse | AAVE,ADA,AVAX,BCH,BTC,DOGE,DOT,ETH,HYPE,LINK,LTC,MNT,NEAR,SOL,SUI,UNI,XLM,XRP: 0→8 |
+| bybit | option | USDT: 5→8 |
+| okx | spot | EUR,USDC,USDT: 12→8；BRL1: 3→8；AED,PLN: 4→8；AUD,SGD,USD: 5→8；SOL: 7→8；BRL,BTC: 9→8 |
+| okx | linear | USDT: 无（币种缺失）→8 |
+| okx | inverse | ADA,BCH,BTC,DOGE,DOT,ETC,ETH,FIL,HYPE,LINK,LTC,SOL,SUI,UNI,XRP: 无（币种缺失）→8 |
+| okx | option | BTC,ETH,USD: 无（币种缺失）→8 |
+| gate | spot | USD,USDC: 10→8；ETH: 11→8；BTC,USDT: 14→8；RLUSD: 4→8；GUSD: 5→8；USD1: 7→8 |
+| gate | linear | USDT: 11→8 |
+| gate | inverse | BTC: 0→8 |
+| bitget | spot | USDT: 13→8；U,USDE: 2→8；RLUSD,SOL: 4→8；EUR,USD,USD1: 5→8；USDC: 9→8 |
+| bitget | linear | USDC,USDT: 10→8 |
+| kucoin | spot | ETH: 10→8；BTC,USDT: 12→8；USDG: 2→8；EUR: 4→8；KCS,USD1: 6→8；TRX,USDC: 9→8 |
+| kucoin | linear | USDT: 10→8；USDC: 4→8 |
+| kucoin | inverse | BTC,ETH,SOL,XRP: 0→8 |
+| htx | spot | USDC,USDD: 10→8；ETH,HT: 12→8；BTC,USDT: 14→8；GBP,RUB,UAH: 2→8；BRL,TRY: 3→8；EUR,EUROC,KGST,PYUSD,TRX,USD1: 4→8；USTC: 5→8；HUSD,TUSD: 6→8 |
+| htx | linear | USDT: 10→8 |
+| htx | inverse | BTC,DOGE,ETH,TRX,XRP: 0→8 |
+| mexc | spot | BTC: 10→8；USDC: 13→8；USDT: 14→8；EUR: 9→8 |
+| mexc | linear | USDT: 11→8；USD1: 5→8；USDC: 9→8 |
+| mexc | inverse | ADA,AVAX,BTC,DOGE,ETH,LINK,LTC,SOL,SUI,XRP: 0→8 |
+| bingx | spot | USDT: 16→8；WHALES: 3→8；DOG,ETH,L3,ZKL: 4→8；BTC: 6→8 |
+| bingx | linear | USDC: 7→8 |
+| kraken | spot | BTC: 10 或 8（两次运行不同）→8；EUR,USD: 11→8；USD1: 2→8；EUROP: 2 或 5（两次运行不同）→8；AUSD,EURC: 2 或 8（两次运行不同）→8；AED,JPY: 3→8；DAI: 3 或 8（两次运行不同）→8；CHF,RLUSD,USDD,USDQ,USDR: 5→8；EURCV,FIDD,PYUSD,SOFID: 5 或 2（两次运行不同）→8；CAD,GBP,USDC,USDT: 9→8；AUD: 9 或 8（两次运行不同）→8 |
+| kraken | linear | USD: 11→8 |
+| coinbase | spot | AUD,BRL,CAD,SGD: 4→8；INR: 5→8 |
+| cryptocom | spot | USD: 11→8；BTC: 14→8；CRO,PYUSD: 2→8；EUR: 6→8；USDT: 9→8 |
+| cryptocom | linear | USD: 11→8 |
+| deribit | spot | USDE: 1→8；USDT: 4→8 |
+| deribit | inverse | ETH: 0→8；BTC: 不可用→8 |
+| deribit | option | ETH: 1→8；BTC: 2→8；USDC: 不可用→8 |
+| backpack | spot | USDC: 9→8 |
+| backpack | linear | USDC: 7→8 |
+| hyperliquid | spot | USDE: 6→8；USDH,USDT0: 7→8 |
+| hyperliquid | linear | USDC: 6→8 |
+| lighter | spot | USDC: 6→8 |
+| paradex | linear | USDC: 无（币种缺失）→8 |
+| extended | linear | USD: 6→8 |
+| grvt | linear | USDT: 7→8 |
+| edgex | linear | USDC: 7→8 |
+| pacifica | spot | USDC: 2→8 |
+| pacifica | linear | USDC: 6→8 |
+| dydx | linear | USDC: 5→8 |
 
 ### 服务器时间
 
