@@ -51,7 +51,8 @@ func TestVenueClockOffsetAndRejection(t *testing.T) {
 		}
 	}
 	refuse = 1
-	if err := call(read); err != nil || timeReads != 1 {
+	// one measurement: the median of three reads
+	if err := call(read); err != nil || timeReads != 3 {
 		t.Fatalf("read: %v after %d time reads", err, timeReads)
 	}
 	if off, ok := exg.ClockOffset(); !ok || off < ahead-1000 || off > ahead+100 {

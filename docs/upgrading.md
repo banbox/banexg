@@ -302,6 +302,10 @@ Bitget 的 `6h` 及以上、HTX 的 `1d` 及以上周期使用 UTC 00:00 起点�
 - 实现 `ServerClockFetcher` 的场所：Binance、Aster、OKX、Bybit、KuCoin、HTX、MEXC、Deribit、GRVT、Backpack、Coinbase、Kraken、Gate、Bitget、BingX、Lighter、Paradex、edgeX、dYdX、Hyperliquid（未成文接口）。
 - 时间类拒绝返回新错误码 `errs.CodeClockSkew`（只读请求自动重签一次，交易请求不重发）。Crypto.com、Pacifica、Extended 没有时间接口，只返回该错误。
 - SDK 用本地时间打戳的订单簿置 `LocalStamp=true`。
+- 测量取 3 次采样的中位数并按往返时间的一半补偿。以下结果不采信，继续用上一次可信偏移（从未测到则用本机时间）：报错或无法解析、不像时间的值（秒、零、2020 年以前或 2100 年以后）、时间倒退、采样彼此不一致、偏移超过 24 小时；偏移或其变化超过 30 秒须第二轮采样确认。
+- 只有实例的第一次测量会被等待（上限 5 秒且不超过调用方的 context），之后都在后台进行。撤单、`reduceOnly`/`closePosition` 请求从不等待测量；自定义撤单路径可先调 `HurryClock()`。
+- 需要确认偏移可信时调用 `SyncClock(ctx)`：没有可信偏移返回 `errs.CodeClockSkew` 及原因。普通请求不会因此失败。
+- `ServerTimeBy` 读到不像毫秒时间的值返回 `CodeInvalidResponse`。
 
 ### 账户凭证
 

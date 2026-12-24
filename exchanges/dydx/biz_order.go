@@ -331,6 +331,7 @@ func (e *Dydx) CreateOrder(symbol, odType, side string, amount, price float64, p
 // up in the Indexer. params: banexg.ParamClientOrderId + ParamOrderFlags address an order by client id (flags default
 // to 64, long-term), ParamGoodTilBlock / banexg.ParamGoodTillDate bound the cancel message. The result carries the tx hash.
 func (e *Dydx) CancelOrder(id string, symbol string, params map[string]interface{}) (*banexg.Order, *errs.Error) {
+	e.HurryClock() // never wait for a clock measurement to cancel
 	args := utils.SafeParams(params)
 	if _, err := e.LoadMarkets(false, nil); err != nil {
 		return nil, err

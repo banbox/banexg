@@ -197,6 +197,7 @@ func (e *Hyperliquid) orderFromResult(market *banexg.Market, spec *orderSpec, re
 
 // CancelOrder cancels by oid, or by client order id when id is 0x + 32 hex (or params ParamClientOrderId).
 func (e *Hyperliquid) CancelOrder(id string, symbol string, params map[string]interface{}) (*banexg.Order, *errs.Error) {
+	e.HurryClock() // never wait for a clock measurement to cancel
 	args, market, err := e.LoadArgsMarket(symbol, params)
 	if err != nil {
 		return nil, err

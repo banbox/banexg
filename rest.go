@@ -83,7 +83,11 @@ func (e *Exchange) RequestApi(ctx context.Context, cacheKey string, api *Entry, 
 	// Traffic control, block if concurrency is full
 	// 流量控制，如果并发已满则阻塞
 	if api.Auth && e.Clock == nil && e.WsDecoder == nil {
-		e.syncClock(ctx, false) // before taking a request slot, within the caller's deadline
+		// before taking a request slot, within the caller's deadline
+		if reducesRisk(api, params) {
+			e.HurryClock()
+		}
+		e.syncClock(ctx, false, !e.clock.noWait.Load())
 	}
 	if ctx.Value(clockSyncKey{}) == nil {
 		sem := GetHostFlowChan(api.RawHost)
@@ -197,7 +201,7 @@ func (e *Exchange) RequestApi(ctx context.Context, cacheKey string, api *Entry, 
 		e.cacheApiRes(api, &result)
 	}
 	if api.Auth || sign.Private {
-		if clockErr := e.clockError(result.Content, result.Error); clockErr != nil {
+		if clockErr := e.clockError(result.Content, result.Error, !api.Risky); clockErr != nil {
 			result.Error = clockErr
 		}
 	}

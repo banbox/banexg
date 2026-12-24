@@ -24,12 +24,12 @@ func TestFetchServerTimeUsesTheMarketTypesEndpoint(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	e.Hosts.Prod[HostPublic] = serve("spot", `{"serverTime":1111}`)
-	e.Hosts.Prod[HostFApiPublic] = serve("linear", `{"serverTime":2222}`)
-	if got, err := e.FetchServerTime(nil); err != nil || got != 1111 {
+	e.Hosts.Prod[HostPublic] = serve("spot", `{"serverTime":1798000001111}`)
+	e.Hosts.Prod[HostFApiPublic] = serve("linear", `{"serverTime":1798000002222}`)
+	if got, err := e.FetchServerTime(nil); err != nil || got != 1798000001111 {
 		t.Fatalf("spot: %d %v", got, err)
 	}
-	if got, err := e.FetchServerTime(map[string]interface{}{banexg.ParamMarket: banexg.MarketLinear}); err != nil || got != 2222 {
+	if got, err := e.FetchServerTime(map[string]interface{}{banexg.ParamMarket: banexg.MarketLinear}); err != nil || got != 1798000002222 {
 		t.Fatalf("linear: %d %v", got, err)
 	}
 	if paths["spot"] == "" || paths["linear"] == "" {

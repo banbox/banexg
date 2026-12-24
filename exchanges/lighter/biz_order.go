@@ -182,6 +182,7 @@ func parseIndex(id string) (int64, *errs.Error) {
 
 // CancelOrder cancels by order index or client order index (the two ranges do not overlap).
 func (e *Lighter) CancelOrder(id string, symbol string, params map[string]interface{}) (*banexg.Order, *errs.Error) {
+	e.HurryClock() // never wait for a clock measurement to cancel
 	args, market, err := e.LoadArgsMarket(symbol, params)
 	if err != nil {
 		return nil, err
