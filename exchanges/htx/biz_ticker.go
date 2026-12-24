@@ -2,7 +2,6 @@ package htx
 
 import (
 	"encoding/json"
-	"math"
 	"slices"
 	"strings"
 
@@ -229,9 +228,8 @@ func (e *HTX) FetchOHLCV(symbol, timeframe string, since int64, limit int, param
 	return res, nil
 }
 
-// reqKlines returns the kline rows of a kline response (those carry `data` as a top-level array).
 // fetchPriceOHLCV reads mark, index or premium index klines of a swap. These endpoints only return the latest
-// `size` (at most 2000) bars, so a range is cut out of them and a start older than that is CodeDataNotFound.
+// `size` (at most 2000) bars, so a range is cut out of them; a start older than that gets the oldest bars retained.
 func (e *HTX) fetchPriceOHLCV(market *banexg.Market, price, period string, tfMS, since, until int64, limit int) ([]*banexg.Kline, *errs.Error) {
 	methods := map[string][2]string{
 		banexg.PriceTypeMark:         {MethodLinGetMarkKline, MethodInvGetMarkKline},
@@ -262,17 +260,12 @@ func (e *HTX) fetchPriceOHLCV(market *banexg.Market, price, period string, tfMS,
 		return nil, err
 	}
 	res := make([]*banexg.Kline, 0, len(rows))
-	oldest := int64(math.MaxInt64)
 	for _, r := range rows {
 		t := r.Id * 1000
-		oldest = min(oldest, t)
 		if t >= since && (until <= 0 || t < until) {
 			res = append(res, &banexg.Kline{Time: t, Open: float64(r.Open), High: float64(r.High), Low: float64(r.Low),
 				Close: float64(r.Close)})
 		}
-	}
-	if since > 0 && len(rows) >= 2000 && oldest >= since+tfMS {
-		return nil, errs.NewMsg(errs.CodeDataNotFound, "htx serves only the latest 2000 %s klines, since %d is older", price, since)
 	}
 	slices.SortFunc(res, func(a, b *banexg.Kline) int { return int(a.Time - b.Time) })
 	if limit > 0 && len(res) > limit {
@@ -285,6 +278,7 @@ func (e *HTX) fetchPriceOHLCV(market *banexg.Market, price, period string, tfMS,
 	return res, nil
 }
 
+// reqKlines returns the kline rows of a kline response (those carry `data` as a top-level array).
 func reqKlines(e *HTX, method string, args map[string]interface{}) ([]*kline, *errs.Error) {
 	items, _, err := reqList[kline](e, "FetchOHLCV", method, args)
 	return items, err
