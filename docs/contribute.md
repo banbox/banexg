@@ -74,7 +74,7 @@ EUR/USD                         # 外汇
 
 ## 五、调试与测试
 - `OptDebugApi` 输出全部请求，`OptDebugWs` 输出全部ws消息；`SetDump/SetReplay` 录制回放。
-- 离线测试用 `banexgtest`，默认 `go test ./...` 不访问任何场所：引入 `banexgtest` 即关闭默认的场所时钟读取（`DefaultTimeSync`，用到时钟的测试显式设 `OptTimeSync: true`）；公共端点冒烟测试由 `BANEXG_LIVE=1` 门控。
+- 离线测试用 `banexgtest`，默认 `go test ./...` 不访问任何场所：引入 `banexgtest` 即关闭默认的场所时钟读取（`DefaultTimeSync`，用到时钟的测试显式设 `OptTimeSync: true`）；并拦截出网：任何指向非回环地址的请求或域名解析都会让测试进程崩溃（堆栈里指明是哪个测试），因此 REST 与 WS 主机都要指向本地桩；每个含测试的目录都要引入它（没有其他用途时加 `hermetic_test.go`，由 `TestEveryTestDirIsHermetic` 检查）；`BANEXG_LIVE=1` 或 `OKX_LIVE=1` 时上述两项都不生效；公共端点冒烟测试由 `BANEXG_LIVE=1` 门控。
 - 需要 `local.json` 或真实账户的测试用 `TestApi_` 前缀，只由用户手动单个执行。
 - `go test -run TestXxx -v ./exchanges/<name>`
 

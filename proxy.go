@@ -67,6 +67,15 @@ func SetProxy(proxyUrl string) *errs.Error {
 	return nil
 }
 
+// SetProxyFunc installs f as the process-wide proxy selector, like SetProxy with a fixed URL. It sees the URL of
+// every request sent through the global proxy, so tests can use it to refuse hosts. f must accept a nil request.
+func SetProxyFunc(f func(*http.Request) (*url.URL, error)) {
+	globalProxy = f
+	if t, ok := http.DefaultTransport.(*http.Transport); ok {
+		t.Proxy = f
+	}
+}
+
 // GetProxy returns the current global proxy URL string, or empty if not set.
 func GetProxy() string {
 	if globalProxy == nil {
