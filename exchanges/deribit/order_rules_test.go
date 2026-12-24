@@ -9,7 +9,10 @@ import (
 
 func TestOrderRules(t *testing.T) {
 	exg := newTestExg(t)
-	loadMarkets(t, exg)
+	exg.Markets = banexg.MarketMap{} // assigned directly, so no instrument is fetched
+	for _, m := range loadMarkets(t, exg) {
+		exg.Markets[m.Symbol] = m
+	}
 	for _, c := range []struct {
 		odType string
 		price  float64

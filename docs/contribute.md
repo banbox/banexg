@@ -74,7 +74,7 @@ EUR/USD                         # 外汇
 
 ## 五、调试与测试
 - `OptDebugApi` 输出全部请求，`OptDebugWs` 输出全部ws消息；`SetDump/SetReplay` 录制回放。
-- 离线测试用 `banexgtest`；公共端点冒烟测试由 `BANEXG_LIVE=1` 门控。
+- 离线测试用 `banexgtest`，默认 `go test ./...` 不访问任何场所：引入 `banexgtest` 即关闭默认的场所时钟读取（`DefaultTimeSync`，用到时钟的测试显式设 `OptTimeSync: true`）；公共端点冒烟测试由 `BANEXG_LIVE=1` 门控。
 - 需要 `local.json` 或真实账户的测试用 `TestApi_` 前缀，只由用户手动单个执行。
 - `go test -run TestXxx -v ./exchanges/<name>`
 

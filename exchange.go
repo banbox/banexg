@@ -47,8 +47,8 @@ func (e *Exchange) Init() *errs.Error {
 		}
 	}
 	utils.SetFieldBy(&e.UserAgent, e.Options, OptUserAgent, "")
-	timeSync := true
-	utils.SetFieldBy(&timeSync, e.Options, OptTimeSync, true)
+	timeSync := DefaultTimeSync
+	utils.SetFieldBy(&timeSync, e.Options, OptTimeSync, DefaultTimeSync)
 	e.clock.off = !timeSync
 	utils.SetFieldBy(&e.RateLimit, e.Options, OptMinIntervalMs, e.RateLimit)
 	if e.EnableRateLimit == BoolNull {

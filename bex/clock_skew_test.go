@@ -32,7 +32,7 @@ func TestVenueClockOffsetAndRejection(t *testing.T) {
 		}
 		return banexgtest.OK(`{"code":"0","data":[],"msg":""}`)
 	})
-	v, err := New("okx", map[string]interface{}{banexg.OptProxy: "no", banexg.OptApiKey: "k", banexg.OptApiSecret: "s",
+	v, err := New("okx", map[string]interface{}{banexg.OptProxy: "no", banexg.OptTimeSync: true, banexg.OptApiKey: "k", banexg.OptApiSecret: "s",
 		banexg.OptPassword: "p", banexg.OptHosts: map[string]interface{}{"public": srv.URL, "private": srv.URL}})
 	if err != nil {
 		t.Fatal(err)

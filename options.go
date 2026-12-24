@@ -40,3 +40,7 @@ const (
 	OptRecvWindow    = "RecvWindow"
 	OptTimeSync      = "TimeSync" // bool, default true: measure the venue clock for request timestamps (see VenueMilliSeconds)
 )
+
+// DefaultTimeSync is what OptTimeSync is when an exchange does not set it. Test support turns it off (banexgtest)
+// so that offline tests never read a real venue clock.
+var DefaultTimeSync = true

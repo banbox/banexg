@@ -15,6 +15,9 @@ import (
 func newFutExchange(t *testing.T, h banexgtest.Handler, wsURL string) *Kraken {
 	t.Helper()
 	srv := banexgtest.NewStub(t, func(r *banexgtest.Req) banexgtest.Reply {
+		if r.Path == "/0/public/AssetPairs" {
+			return banexgtest.OK(banexgtest.Fixture(t, "asset_pairs.json"))
+		}
 		if r.Path == "/derivatives/api/v3/instruments" {
 			return banexgtest.OK(banexgtest.Fixture(t, "instruments.json"))
 		}
@@ -23,7 +26,7 @@ func newFutExchange(t *testing.T, h banexgtest.Handler, wsURL string) *Kraken {
 		}
 		return banexgtest.Reply{404, "not found"}
 	})
-	hosts := map[string]interface{}{HostFutures: srv.URL}
+	hosts := map[string]interface{}{HostFutures: srv.URL, HostSpot: srv.URL}
 	if wsURL != "" {
 		hosts[HostWsFutures] = wsURL
 	}
