@@ -363,7 +363,8 @@ func (e *OKX) createAlgoOrder(market *banexg.Market, odType, side string, amount
 		return nil, res.Error
 	}
 	if len(res.Result) == 0 {
-		return nil, errs.NewMsg(errs.CodeDataNotFound, "empty algo order result")
+		// the request was answered but proves no refusal: the order may exist
+		return nil, errs.NewMsg(errs.CodeInvalidResponse, "empty algo order result")
 	}
 	item := res.Result[0]
 	if scode := mapStr(item, "sCode"); scode != "" && scode != "0" {
@@ -371,7 +372,7 @@ func (e *OKX) createAlgoOrder(market *banexg.Market, odType, side string, amount
 	}
 	algoId := mapStr(item, FldAlgoId)
 	if algoId == "" {
-		return nil, errs.NewMsg(errs.CodeDataNotFound, "empty algoId")
+		return nil, errs.NewMsg(errs.CodeInvalidResponse, "empty algoId")
 	}
 	clientID := mapStr(item, FldAlgoClOrdId)
 	if clientID == "" {

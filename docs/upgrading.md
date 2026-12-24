@@ -117,7 +117,7 @@
 ### 下单安全
 
 - 交易请求在网络错误、超时、408、5xx 后**不再重发**，返回 `CodeExecutionUnknown`；调用方须先按订单号/clientOrderId 对账。交易请求默认重试 0 次，读请求 1 次。
-- **结果未知（下单）**：`CreateOrder` 的请求一旦可能到达场所，无法证明被拒绝的失败（无应答、408/5xx、HTTP 成功但应答无法解析或缺订单号）一律返回 `CodeExecutionUnknown`，且 `Error.Data` 是 `*banexg.OrderUnknown{ClientOrderID}`（用 `banexg.UnknownOrderOf(err)` 读取）。订单可能已存在：不得当作新订单重下，先按 client order id 查询。场所明确拒绝仍是原错误码。撤单等交易请求的应答无法解析同样返回 `CodeExecutionUnknown`。
+- **结果未知（下单）**：`CreateOrder` 的请求一旦可能到达场所，无法证明被拒绝的失败（无应答、408/5xx、HTTP 成功但应答无法解析或缺订单号）一律返回 `CodeExecutionUnknown`，且 `Error.Data` 是 `*banexg.OrderUnknown{ClientOrderID}`（用 `banexg.UnknownOrderOf(err)` 读取）。订单可能已存在：不得当作新订单重下，先按 client order id 查询。场所明确拒绝仍是原错误码。撤单等交易请求的应答无法解析同样返回 `CodeExecutionUnknown`。仅校验的现货/杠杆下单（`params.test`）场所应答为空即成功，返回的订单没有 ID。
 - `NoTrade` 账户的交易操作返回 `CodeNoTrade`；`NoTrade`、账户选择等取值类型错误直接报错，不再回落到默认账户。
 - 下单参数校验更严：类型错误或非法值 `CodeParamInvalid`，场所不支持的选项或订单类型 `CodeNotSupport`，不再静默忽略；多个场所对改名键返回 `CodeParamInvalid` 并给出新键名（不是所有旧键都有此提示，请按上表全量替换）。
 - `take_profit_*` 一律是止盈触发，`stop_*` 一律是止损触发；与它们一起传的 `triggerPrice` 按类型解释。触发价不会被静默丢弃。

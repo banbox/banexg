@@ -420,9 +420,9 @@ func (e *Binance) CreateOrder(symbol, odType, side string, amount float64, price
 	} else if market.Type == banexg.MarketMargin || marginMode != "" {
 		method = MethodSapiPostMarginOrder
 	}
+	test := false
 	if market.Spot || market.Type == banexg.MarketMargin {
-		test := utils.GetMapVal(args, ParamTest, false)
-		if test {
+		if test = utils.PopMapVal(args, ParamTest, false); test {
 			method += "Test"
 		}
 	}
@@ -449,6 +449,10 @@ func (e *Binance) CreateOrder(symbol, odType, side string, amount float64, price
 			return e.createAlgoOrder(market, algoArgs, tryNum)
 		}
 		return nil, rsp.Error
+	}
+	if test {
+		// validation only: nothing is placed, so the answer names no order
+		return &banexg.Order{ClientOrderID: clientOrderId, Symbol: market.Symbol, Type: odType, Side: side, Amount: amount, Price: price}, nil
 	}
 	var mapSymbol = func(mid string) string {
 		return market.Symbol

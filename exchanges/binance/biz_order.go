@@ -600,7 +600,7 @@ func parseOrder[T IBnbOrder](mapSymbol func(string) string, rsp *banexg.HttpRes)
 		return nil, errs.New(errs.CodeUnmarshalFail, err)
 	}
 	order := completeOrderQuantities((*data).ToStdOrder(mapSymbol, raw))
-	if order.ID == "0" || order.ID == "" {
+	if order.ID == "0" || order.ID == "" || order.ID == "algo:0" {
 		return nil, errs.NewMsg(errs.CodeInvalidResponse, "order answer has no orderId")
 	}
 	return order, nil
