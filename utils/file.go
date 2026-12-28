@@ -82,6 +82,10 @@ func WriteCacheFile(key, content string, expSecs int) *errs.Error {
 	if err != nil {
 		return errs.New(errs.CodeIOReadFail, err)
 	}
+	// a process with a new home directory (a supervised bot) has no user cache directory yet
+	if err := os.MkdirAll(cacheDir, 0o700); err != nil {
+		return errs.New(errs.CodeIOWriteFail, err)
+	}
 	path := filepath.Join(cacheDir, "banexg_"+key)
 	file, err := os.Create(path)
 	if err != nil {
