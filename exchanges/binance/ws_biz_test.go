@@ -272,10 +272,11 @@ func TestDumpCompress(t *testing.T) {
 	}
 }
 
-// skipWithoutWsDump skips the tests that read the capture TestWsDump records on this machine.
+// skipWithoutWsDump skips the tests that read the capture TestWsDump records on this machine, also when an
+// interrupted recording left it empty.
 func skipWithoutWsDump(t *testing.T) {
 	t.Helper()
-	if _, err := os.Stat(getWsDumpPath()); errors.Is(err, fs.ErrNotExist) {
+	if info, err := os.Stat(getWsDumpPath()); errors.Is(err, fs.ErrNotExist) || err == nil && info.Size() == 0 {
 		t.Skipf("needs the websocket capture %s recorded by TestWsDump", getWsDumpPath())
 	}
 }
