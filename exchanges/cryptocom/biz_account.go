@@ -47,21 +47,22 @@ func (e *Cryptocom) parsePosition(p *PositionRsp, info *banexg.Info) *banexg.Pos
 	if cost == 0 {
 		cost = float64(p.Cost)
 	}
+	m := e.MarketByID(p.Instrument, "")
+	symbol, contractSize := p.Instrument, 1.0
+	if m != nil {
+		symbol, contractSize = m.Symbol, banexg.SizeMul(m)
+	}
 	var entry float64
 	if qty != 0 {
-		entry = math.Abs(cost / qty)
+		entry = math.Abs(cost / (qty * contractSize))
 	}
 	mark := float64(p.MarkPrice)
 	notional := math.Abs(float64(p.Cost))
-	symbol, contractSize := p.Instrument, 1.0
-	if m := e.MarketByID(p.Instrument, ""); m != nil {
-		symbol, contractSize = m.Symbol, banexg.SizeMul(m)
-	}
 	if mark > 0 {
 		notional = size * contractSize * mark
 	}
 	pos := &banexg.Position{
-		Symbol: symbol, Side: side, Contracts: size * contractSize, ContractSize: contractSize, EntryPrice: entry,
+		Symbol: symbol, Side: side, Contracts: size * amountMul(m), ContractSize: contractSize, EntryPrice: entry,
 		MarkPrice: mark, Notional: notional, Leverage: int(math.Round(float64(p.Leverage))),
 		InitialMargin: float64(p.Margin), MaintMargin: float64(p.MaintMargin), UnrealizedPnl: float64(p.OpenPnl),
 		LiquidationPrice: float64(p.LiqPrice), MarginMode: banexg.MarginCross, TimeStamp: int64(p.UpdateMs), Info: info,

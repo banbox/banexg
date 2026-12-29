@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"maps"
+	"math"
 	"net/http"
 	"slices"
 	"strings"
@@ -193,6 +194,9 @@ func parseInstrument(e *OKX, inst *Instrument) *banexg.Market {
 	lotSz := parseFloat(inst.LotSz)
 	minSz := parseFloat(inst.MinSz)
 	ctVal := parseFloat(inst.CtVal)
+	if ctMult := parseFloat(inst.CtMult); ctMult > 0 { // one contract is ctVal x ctMult (BTC options: 1 x 0.01 BTC)
+		ctVal = math.Round(ctVal*ctMult*1e10) / 1e10
+	}
 	created := parseInt(inst.ListTime)
 
 	mktType := parseMarketType(inst.InstType, inst.CtType)
@@ -202,7 +206,6 @@ func parseInstrument(e *OKX, inst *Instrument) *banexg.Market {
 	isSpot := inst.InstType == InstTypeSpot
 	isMargin := inst.InstType == InstTypeMargin
 	symbol := inst.InstId
-	baseCode, quoteCode, settleCode := inst.BaseCcy, inst.QuoteCcy, inst.SettleCcy
 	if e != nil {
 		if mktType == banexg.MarketOption {
 			// options have no baseCcy/quoteCcy: take them from the family, e.g. BTC-USD or BTC-USD_UM
@@ -221,7 +224,6 @@ func parseInstrument(e *OKX, inst *Instrument) *banexg.Market {
 			if settle == "" {
 				settle = inst.SettleCcy
 			}
-			baseCode, quoteCode, settleCode = base, quote, settle
 			if settle != "" && symbol != "" {
 				symbol = symbol + ":" + settle
 			}
@@ -269,7 +271,6 @@ func parseInstrument(e *OKX, inst *Instrument) *banexg.Market {
 			if settle == "" {
 				settle = inst.SettleCcy
 			}
-			baseCode, quoteCode, settleCode = base, quote, settle
 			if settle != "" && symbol != "" {
 				symbol = symbol + ":" + settle
 			}
@@ -291,6 +292,17 @@ func parseInstrument(e *OKX, inst *Instrument) *banexg.Market {
 			if base != "" && quote != "" {
 				symbol = base + "/" + quote
 			}
+		}
+	}
+
+	// OKX leaves baseCcy/quoteCcy empty for derivatives, so take the codes from the unified symbol
+	baseCode, quoteCode, settleCode := inst.BaseCcy, inst.QuoteCcy, inst.SettleCcy
+	if base, rest, ok := strings.Cut(symbol, "/"); ok {
+		quote, settle, _ := strings.Cut(rest, ":")
+		settle, _, _ = strings.Cut(settle, "-")
+		baseCode, quoteCode = base, quote
+		if settle != "" {
+			settleCode = settle
 		}
 	}
 

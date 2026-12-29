@@ -1,9 +1,9 @@
 package paradex
 
 import (
-	"encoding/json"
 	"math"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/banbox/banexg"
@@ -197,8 +197,10 @@ func parseKline(row []utils.Num) *banexg.Kline {
 	return k
 }
 
-// FetchOHLCV reads last price candles (resolutions 1,3,5,15,30,60 minutes). Buckets without trades are
-// absent. params: banexg.ParamUntil is the end time in ms (exclusive).
+// FetchOHLCV reads last price candles (resolutions 1,3,5,15,30,60 minutes; 4h and 1d are aggregated from the
+// hourly ones). The venue omits buckets without trades; closed ones are filled in as flat zero volume bars at the
+// previous close, so a quiet market yields the same continuous series as the other venues. params:
+// banexg.ParamUntil is the end time in ms (exclusive).
 func (e *Paradex) FetchOHLCV(symbol, timeframe string, since int64, limit int, params map[string]interface{}) ([]*banexg.Kline, *errs.Error) {
 	args, m, err := e.LoadArgsMarket(symbol, params)
 	if err != nil {
@@ -218,6 +220,8 @@ func (e *Paradex) FetchOHLCV(symbol, timeframe string, since int64, limit int, p
 	}
 	kind := map[string]string{"": "last", banexg.PriceTypeMark: "mark", banexg.PriceTypeIndex: "underlying"}[price]
 	tfMs := int64(tfSecs) * 1000
+	baseMins, _ := strconv.Atoi(resolution)
+	baseMs := int64(baseMins) * 60000
 	if limit <= 0 {
 		limit = defKlineLimit
 	}
@@ -232,22 +236,34 @@ func (e *Paradex) FetchOHLCV(symbol, timeframe string, since int64, limit int, p
 	if start <= 0 {
 		start = end - int64(limit)*tfMs
 	}
+	stop := end
+	if tfMs > baseMs {
+		// whole buckets only: the first one opening at or after start, the last one read to its end
+		start = (start + tfMs - 1) / tfMs * tfMs
+		stop = (end + tfMs - 1) / tfMs * tfMs
+	}
 	var res []*banexg.Kline
 	// the endpoint caps the number of bars per request, so long ranges are read in windows
-	for from := start; from < end; from += int64(maxKlineBars) * tfMs {
-		to := min(from+int64(maxKlineBars)*tfMs, end)
+	for from := start; from < stop; from += int64(maxKlineBars) * baseMs {
+		to := min(from+int64(maxKlineBars)*baseMs, stop)
 		rows, err := e.fetchKlines(m.ID, resolution, kind, from, to-1)
 		if err != nil {
 			return nil, err
 		}
 		for _, k := range rows {
-			if k.Time >= start && k.Time < end {
+			if k.Time >= start && k.Time < stop {
 				res = append(res, k)
 			}
 		}
 	}
 	slices.SortFunc(res, func(a, b *banexg.Kline) int { return int(a.Time - b.Time) })
 	res = slices.CompactFunc(res, func(a, b *banexg.Kline) bool { return a.Time == b.Time })
+	if tfMs > baseMs {
+		res = banexg.AggKlines(res, func(ms int64) int64 { return ms - ms%tfMs })
+	}
+	if res, err = e.fillQuietBars(m.ID, resolution, kind, res, start, end, tfMs, baseMs); err != nil {
+		return nil, err
+	}
 	if len(res) > limit {
 		if since > 0 {
 			res = res[:limit]
@@ -259,6 +275,45 @@ func (e *Paradex) FetchOHLCV(symbol, timeframe string, since int64, limit int, p
 		banexg.ClearVolume(res)
 	}
 	return res, nil
+}
+
+// klineCloseLag is how long after its end a bucket without a candle is taken to have had no trades. A candle shows a
+// trade at once, and a live poller asks a couple of seconds after the close: a longer wait would deliver quiet bars
+// one period late.
+const klineCloseLag = int64(1000)
+
+// fillQuietBars adds a flat bar for every closed bucket of [start, end) without trades that follows a known close:
+// one of bars, else the last candle of the maxKlineBars resolution steps before start.
+func (e *Paradex) fillQuietBars(market, resolution, priceKind string, bars []*banexg.Kline, start, end, tfMs, baseMs int64) ([]*banexg.Kline, *errs.Error) {
+	first := (start + tfMs - 1) / tfMs * tfMs
+	end = min(end, e.MilliSeconds()-klineCloseLag-tfMs+1)
+	if first >= end {
+		return bars, nil
+	}
+	prev := 0.0
+	if len(bars) == 0 || bars[0].Time > first {
+		rows, err := e.fetchKlines(market, resolution, priceKind, first-int64(maxKlineBars)*baseMs, first-1)
+		if err != nil {
+			return nil, err
+		}
+		last := int64(0)
+		for _, k := range rows {
+			if k.Time < first && k.Time >= last {
+				last, prev = k.Time, k.Close
+			}
+		}
+	}
+	res := make([]*banexg.Kline, 0, len(bars))
+	i := 0
+	for t := first; t < end; t += tfMs {
+		for ; i < len(bars) && bars[i].Time < t; i++ {
+			res, prev = append(res, bars[i]), bars[i].Close
+		}
+		if (i >= len(bars) || bars[i].Time != t) && prev > 0 {
+			res = append(res, &banexg.Kline{Time: t, Open: prev, High: prev, Low: prev, Close: prev})
+		}
+	}
+	return append(res, bars[i:]...), nil
 }
 
 func (e *Paradex) fetchKlines(market, resolution, priceKind string, start, end int64) ([]*banexg.Kline, *errs.Error) {
@@ -340,69 +395,95 @@ func (e *Paradex) FetchFundingRates(symbols []string, params map[string]interfac
 	return res, nil
 }
 
-// FetchFundingRateHistory returns the funding samples ascending. The API samples every few seconds, so
-// without limit only the latest 100 are returned.
+// Paradex funding accrues continuously: funding/data publishes, every few seconds, the funding index (the
+// cumulative USDC paid by one long unit) and the current 8h premium and rate. A position pays the growth of the
+// index while it is held, so the history is reported as hourly settlements whose rate is that growth over the
+// price; the settlements of any range add up to what the venue charged.
+const (
+	fundingSettleMs  = int64(3600 * 1000)
+	fundingSettleLag = int64(10 * 1000) // a boundary is read once its samples are published
+	minPricedRate    = 1e-7             // below this premium/rate does not give a usable price
+)
+
+// FetchFundingRateHistory returns the hourly funding settlements ascending: the first limit from since, or the
+// latest limit (100 by default) without since. Each settlement takes one request.
 func (e *Paradex) FetchFundingRateHistory(symbol string, since int64, limit int, params map[string]interface{}) ([]*banexg.FundingRate, *errs.Error) {
 	args, m, err := e.LoadArgsMarket(symbol, params)
 	if err != nil {
 		return nil, err
 	}
-	until := utils.GetMapVal(args, banexg.ParamUntil, int64(0))
+	ctx := banexg.ContextFromParams(args)
+	end := e.MilliSeconds() - fundingSettleLag
+	if until := utils.GetMapVal(args, banexg.ParamUntil, int64(0)); until > 0 {
+		end = min(end, until)
+	}
+	end -= end % fundingSettleMs
+	var at int64
 	if since > 0 {
-		return e.fundingPeriods(m, since, until, limit)
-	}
-	if limit <= 0 {
-		limit = defPageSize
-	}
-	base := map[string]interface{}{"market": m.ID}
-	if until > 0 {
-		base["end_at"] = until
+		from := max(since, m.Created)
+		at = (from + fundingSettleMs - 1) / fundingSettleMs * fundingSettleMs
+	} else {
+		if limit <= 0 {
+			limit = defPageSize
+		}
+		at = max(end-int64(limit-1)*fundingSettleMs, fundingSettleMs)
 	}
 	var res []*banexg.FundingRate
-	err = e.pagedRows(false, MethodFundingData, base, limit, func(raw json.RawMessage) (int, *errs.Error) {
-		rows, infos, err := utils.DecodeList[FundingRow](raw)
-		if err != nil {
-			return 0, err
+	var prev *FundingRow
+	for ; at <= end && (limit <= 0 || len(res) < limit); at += fundingSettleMs {
+		if cErr := ctx.Err(); cErr != nil {
+			return nil, errs.New(errs.CodeRunTime, cErr)
 		}
-		for i, r := range rows {
-			res = append(res, &banexg.FundingRate{Symbol: m.Symbol, FundingRate: float64(r.FundingRate), Timestamp: r.CreatedAt, Info: infos[i]})
+		if prev == nil {
+			if prev, err = e.fundingSample(m.ID, at-fundingSettleMs); err != nil {
+				return nil, err
+			}
 		}
-		return len(rows), nil
-	})
-	if err != nil {
-		return nil, err
-	}
-	return banexg.TrimFunding(res, 0, limit, defPageSize), nil
-}
-
-// fundingPeriods is the funding history from since. Paradex accrues funding continuously and publishes a sample every
-// few seconds, so one row per funding period is returned: the last sample before each period boundary (UTC multiples
-// of fundingPeriodMs). The market summary history gives exactly those samples, many periods per request.
-// https://docs.paradex.trade/api/prod/markets-v-2/get-markets-summary-history
-func (e *Paradex) fundingPeriods(m *banexg.Market, since, until int64, limit int) ([]*banexg.FundingRate, *errs.Error) {
-	now := e.MilliSeconds()
-	if until <= 0 || until > now {
-		until = now
-	}
-	var res []*banexg.FundingRate
-	last := until / fundingPeriodMs * fundingPeriodMs // the end of the newest complete period
-	for start := since / fundingPeriodMs * fundingPeriodMs; start < last && (limit <= 0 || len(res) < limit); {
-		end := min(last, start+summaryMaxPoints*fundingPeriodMs)
-		rows, infos, err := listOf[FundingRow](e, false, MethodSummaryHistory,
-			map[string]interface{}{"symbol": m.ID, "start": start, "end": end, "resolution": fundingResolution})
+		cur, err := e.fundingSample(m.ID, at)
 		if err != nil {
 			return nil, err
 		}
-		for i, r := range rows {
-			if r.CreatedAt >= since && r.CreatedAt < end {
-				res = append(res, &banexg.FundingRate{Symbol: m.Symbol, FundingRate: float64(r.FundingRate),
-					Timestamp: r.CreatedAt, Info: infos[i]})
-			}
+		if prev != nil && cur != nil {
+			res = append(res, fundingSettlement(m.Symbol, at, prev, cur))
 		}
-		start = end
-	}
-	if limit > 0 && len(res) > limit {
-		res = res[:limit]
+		prev = cur
 	}
 	return res, nil
+}
+
+// fundingSample is the last funding sample at or before at, nil when the market has none yet.
+func (e *Paradex) fundingSample(market string, at int64) (*FundingRow, *errs.Error) {
+	text, err := e.request(false, MethodFundingData, map[string]interface{}{"market": market, "end_at": at, "page_size": 1})
+	if err != nil {
+		return nil, err
+	}
+	var p page
+	if err = utils.UnmarshalTo([]byte(text), &p); err != nil {
+		return nil, err
+	}
+	rows, _, err := utils.DecodeList[FundingRow](p.Results)
+	if err != nil || len(rows) == 0 {
+		return nil, err
+	}
+	return rows[0], nil
+}
+
+// fundingSettlement turns the index growth between two samples into a rate of the price the venue used
+// (premium / rate).
+func fundingSettlement(symbol string, at int64, prev, cur *FundingRow) *banexg.FundingRate {
+	price := 0.0
+	for _, r := range []*FundingRow{cur, prev} {
+		if rate := float64(r.FundingRate); math.Abs(rate) >= minPricedRate {
+			price = float64(r.FundingPremium) / rate
+			break
+		}
+	}
+	delta := float64(cur.FundingIndex) - float64(prev.FundingIndex)
+	rate := 0.0
+	if price > 0 {
+		rate = delta / price
+	}
+	return &banexg.FundingRate{Symbol: symbol, FundingRate: rate, Timestamp: at, Info: banexg.InfoOf(map[string]interface{}{
+		"fundingIntervalHours": fundingSettleMs / 3600000, "fundingIndexDelta": delta,
+	})}
 }

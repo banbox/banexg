@@ -301,6 +301,7 @@ func (e *MEXC) onFutAsset(client *banexg.WsClient, msg *wsEnvelope) *errs.Error 
 	if asset.Total == 0 { // pushes may omit equity: available + margin + frozen + unrealized
 		asset.Total = asset.Free + asset.Used + asset.UPol
 	}
+	asset.UsedFromTotal()
 	if bal := e.mergeAsset(client.AccName, banexg.MarketLinear, int64(msg.Ts), asset); bal != nil {
 		banexg.WriteOutChan(e.Exchange, client.Prefix(outBalance), bal, true)
 	}

@@ -65,13 +65,13 @@ func TestSetLeverageDecodeFailureReturnsError(t *testing.T) {
 
 func TestFutureAssetFreeUsesAvailableBalance(t *testing.T) {
 	id := func(s string) string { return s }
-	a := &FutureAsset{Asset: "USDT", WalletBalance: "100", MaintMargin: "10", MarginBalance: "95", AvailableBalance: "70"}
-	if got := a.ToStdAsset(id); got.Free != 70 || got.Used != 10 || got.Total != 95 {
+	a := &FutureAsset{Asset: "USDT", WalletBalance: "100", MaintMargin: "10", InitialMargin: "20", MarginBalance: "95", AvailableBalance: "70"}
+	if got := a.ToStdAsset(id); got.Free != 70 || got.Used != 25 || got.Total != 95 || got.Margin != 20 {
 		t.Fatalf("unexpected asset: %+v", got)
 	}
 	a.AvailableBalance = ""
-	if got := a.ToStdAsset(id); got.Free != 90 {
-		t.Fatalf("fallback should be wallet-maint, got %+v", got)
+	if got := a.ToStdAsset(id); got.Free != 75 || got.Used != 20 {
+		t.Fatalf("fallback should be margin balance minus initial margin, got %+v", got)
 	}
 }
 

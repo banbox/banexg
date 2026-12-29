@@ -138,12 +138,13 @@ func parseBalance(e *OKX, bal *Balance, info map[string]interface{}) *banexg.Bal
 		if total == 0 {
 			total = parseFloat(d.CashBal)
 		}
-		res.Assets[code] = &banexg.Asset{
+		res.Assets[code] = (&banexg.Asset{
 			Code:  code,
 			Free:  free,
 			Used:  used,
 			Total: total,
-		}
+			UPol:  parseFloat(d.Upl),
+		}).UsedFromTotal()
 	}
 	return res.Init()
 }

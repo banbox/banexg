@@ -31,10 +31,16 @@ func (e *Saxo) FetchBalance(params map[string]interface{}) (*banexg.Balances, *e
 
 func balanceOf(b *Balance, info *banexg.Info, now int64) *banexg.Balances {
 	ccy := b.Currency
-	total, free := float64(b.CashBalance), float64(b.CashAvailableForTrading)
+	// Total is the venue's account value (open profit of margined positions, UPol, included) without the
+	// holdings of fully paid instruments, which stay positions.
+	upl := float64(b.UnrealizedMarginProfitLoss)
+	total, free := float64(b.TotalValue-b.NonMarginPositionsValue), float64(b.CashAvailableForTrading)
+	if b.TotalValue == 0 {
+		total = float64(b.CashBalance) + upl
+	}
 	return (&banexg.Balances{
 		TimeStamp: now,
-		Assets: map[string]*banexg.Asset{ccy: {Code: ccy, Free: free, Used: total - free, Total: total, UPol: float64(b.UnrealizedMarginProfitLoss),
+		Assets: map[string]*banexg.Asset{ccy: {Code: ccy, Free: free, Used: total - free, Total: total, UPol: upl,
 			Equity: float64(b.TotalValue), Margin: float64(b.MarginUsedByCurrentPositions), MarginFree: float64(b.MarginAvailableForTrading)}},
 		Info: info,
 	}).Init()

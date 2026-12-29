@@ -8,7 +8,9 @@ import (
 
 	"github.com/banbox/banexg"
 	"github.com/banbox/banexg/errs"
+	"github.com/banbox/banexg/log"
 	"github.com/banbox/banexg/utils"
+	"go.uber.org/zap"
 )
 
 func isBnbOrderType(market *banexg.Market, odType string) bool {
@@ -201,6 +203,9 @@ func (e *Binance) CreateOrder(symbol, odType, side string, amount float64, price
 			odType = bnLimitMaker
 		} else {
 			timeInForce = banexg.TimeInForceGTX
+			if market.Option {
+				args["postOnly"] = true // options also document this flag
+			}
 		}
 	}
 	isMarket := odType == banexg.OdTypeMarket
@@ -262,7 +267,7 @@ func (e *Binance) CreateOrder(symbol, odType, side string, amount float64, price
 		brokerId := utils.GetMapVal(params, banexg.ParamBrokerId, "")
 		clientOrderId = brokerId + utils.UUID(22)
 	}
-	args["newClientOrderId"] = clientOrderId
+	args["newClientOrderId"] = clientOrderId // optionOrderArgs renames it for the options API
 	odRspType := "RESULT"
 	if market.Spot || market.Type == banexg.MarketMargin {
 		if rspType, ok := e.newOrderRespType[odType]; ok {
@@ -355,7 +360,7 @@ func (e *Binance) CreateOrder(symbol, odType, side string, amount float64, price
 		if err != nil {
 			return nil, err
 		}
-		args["quantity"] = amtStr
+		args["quantity"] = optDiv(amtStr, optUnit(market))
 	}
 	if priceRequired {
 		if price == 0 {
@@ -365,7 +370,7 @@ func (e *Binance) CreateOrder(symbol, odType, side string, amount float64, price
 		if err != nil {
 			return nil, err
 		}
-		args["price"] = priceStr
+		args["price"] = optQty(priceStr, optUnit(market)) // the venue premium is per contract
 	}
 	// futures stop / take profit limit orders take GTX too
 	if postOnly && market.Contract && (odType == bnStop || odType == bnTakeProfit) {
@@ -407,9 +412,8 @@ func (e *Binance) CreateOrder(symbol, odType, side string, amount float64, price
 			return nil, err
 		}
 	}
-	// option markets are also Linear: decide them first
 	method := MethodPrivatePostOrder
-	if market.Option {
+	if market.Option { // option markets are Linear too: decide them first
 		method = MethodEapiPrivatePostOrder
 	} else if sor {
 		method = MethodPrivatePostSorOrder
@@ -458,13 +462,44 @@ func (e *Binance) CreateOrder(symbol, odType, side string, amount float64, price
 		return market.Symbol
 	}
 	if method == MethodFapiPrivatePostOrder {
-		return parseOrder[*FutureOrder](mapSymbol, rsp)
+		od, err := parseOrder[*FutureOrder](mapSymbol, rsp)
+		return e.withFillPrice(market, od, params), err
 	} else if method == MethodDapiPrivatePostOrder {
-		return e.parseInverseOrder(mapSymbol, rsp)
+		od, err := e.parseInverseOrder(mapSymbol, rsp)
+		return e.withFillPrice(market, od, params), err
 	} else if method == MethodEapiPrivatePostOrder {
-		return parseOrder[*OptionOrder](mapSymbol, rsp)
+		return e.parseOptionOrder(mapSymbol, rsp)
 	} else {
 		// spot margin sor
 		return parseOrder[*SpotOrder](mapSymbol, rsp)
 	}
+}
+
+// withFillPrice returns a filled contract order with its average price and cost. The venue's new/modify/cancel
+// responses may carry executedQty but neither avgPrice nor cumQuote, even with newOrderRespType=RESULT, so the order
+// is queried once. The order already stands: a failed or older query leaves the response as it is (Average and Cost
+// 0), and the caller can FetchOrder it again.
+func (e *Binance) withFillPrice(market *banexg.Market, od *banexg.Order, params map[string]interface{}) *banexg.Order {
+	if od == nil || od.Filled <= 0 || od.Average > 0 || od.ID == "" {
+		return od
+	}
+	query := map[string]interface{}{}
+	for _, key := range []string{banexg.ParamAccount, banexg.ParamContext} {
+		if val, ok := params[key]; ok {
+			query[key] = val
+		}
+	}
+	got, err := e.FetchOrder(market.Symbol, od.ID, query)
+	if err != nil {
+		log.Warn("query fill price of order fail", zap.String("symbol", market.Symbol), zap.String("id", od.ID), zap.String("err", err.Short()))
+		return od
+	}
+	if got.Average <= 0 || got.Filled < od.Filled {
+		return od
+	}
+	if got.Filled > od.Filled {
+		return got // later executions: the query is the newer state
+	}
+	od.Average, od.Cost = got.Average, got.Cost
+	return od
 }

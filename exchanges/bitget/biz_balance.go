@@ -1,6 +1,7 @@
 package bitget
 
 import (
+	"slices"
 	"strconv"
 
 	"github.com/banbox/banexg"
@@ -59,7 +60,7 @@ func (e *Bitget) FetchBalance(params map[string]interface{}) (*banexg.Balances, 
 			if total == 0 {
 				total = free + used
 			}
-			res.Assets[code] = &banexg.Asset{Code: code, Free: free, Used: used, Total: total, UPol: utils.StrToFloat(item.UnrealizedPL)}
+			res.Assets[code] = (&banexg.Asset{Code: code, Free: free, Used: used, Total: total, UPol: utils.StrToFloat(item.UnrealizedPL)}).UsedFromTotal()
 		}
 	}
 	res.Info = banexg.InfoOf(map[string]interface{}{"data": infoMaps(all)})
@@ -220,15 +221,14 @@ func (e *Bitget) FetchIncomeHistory(inType, symbol string, since int64, limit in
 				result = append(result, inc)
 			}
 		}
-		if len(arr) < 100 || (limit > 0 && len(result) >= limit) {
+		// bills come newest first: with since the whole range is needed to find its oldest rows
+		if len(arr) < 100 || (since <= 0 && limit > 0 && len(result) >= limit) {
 			break
 		}
 		args["idLessThan"] = arr[len(arr)-1].BillId
 	}
-	if limit > 0 && len(result) > limit {
-		result = result[:limit]
-	}
-	return result, nil
+	slices.Reverse(result)
+	return banexg.PageIncomes(result, since, limit), nil
 }
 
 func (e *Bitget) parseBill(b *Bill, marketType string) *banexg.Income {

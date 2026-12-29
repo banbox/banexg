@@ -422,7 +422,7 @@ func TestBalances(t *testing.T) {
 	}
 	fb, err := exg.FetchBalance(map[string]interface{}{banexg.ParamMarket: banexg.MarketLinear})
 	a := fb.Assets["USDT"]
-	if err != nil || a.Free != 32.8 || a.Used != 4 || a.Total != 37 || a.UPol != 0.2 {
+	if err != nil || a.Free != 32.8 || a.Used != 4.2 || a.Total != 37 || a.UPol != 0.2 {
 		t.Fatalf("%v %+v", err, a)
 	}
 }

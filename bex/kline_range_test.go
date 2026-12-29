@@ -46,7 +46,7 @@ func TestKlineRequestsAreBoundedFromSince(t *testing.T) {
 		unit                                 int64 // ms per unit of the venue's time params
 		last                                 int64 // offset of the last instant asked, in ms after since
 	}{
-		{"cryptocom", "spot", "get-candlestick", `{"code":0,"result":{"data":[]}}`, "start_ts", "end_ts", 1, 3*hour - 1},
+		{"cryptocom", "spot", "get-candlestick", `{"code":0,"result":{"data":[]}}`, "start_ts", "end_ts", 1, 3 * hour},
 		{"bingx", "linear", "swap/v3/quote/klines", `{"code":0,"data":[]}`, "startTime", "endTime", 1, 3*hour - 1},
 		{"bingx", "spot", "market/his/v1/kline", `{"code":0,"data":[]}`, "startTime", "endTime", 1, 3*hour - 1},
 		{"htx", "linear", "linear-swap-ex/market/history/kline", `{"status":"ok","data":[]}`, "from", "to", 1000, 3 * hour},

@@ -374,8 +374,8 @@ func (e *HTX) handleWsKline(client *banexg.WsClient, market *banexg.Market, peri
 		Close: float64(k.Close), Volume: float64(k.Amount), Quote: float64(k.Vol), TradeNum: int64(k.Count)}
 	if market.Linear {
 		line.Quote = float64(k.Turn)
-	} else if market.Inverse {
-		line.Volume, line.Quote = float64(k.Vol), banexg.FillCost(market, float64(k.Vol), 0)
+	} else if market.Inverse { // amount is the base coin volume, vol counts contracts
+		line.Quote = banexg.FillCost(market, float64(k.Vol), 0)
 	}
 	banexg.WriteOutChan(e.Exchange, client.Prefix("candle"),
 		&banexg.PairTFKline{Symbol: market.Symbol, TimeFrame: tf, Kline: *line}, true)

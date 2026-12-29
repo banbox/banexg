@@ -37,14 +37,13 @@ func (e *Exchange) SafeCurrencyCode(currId string) string {
 }
 
 // A currency's precision is the number of decimals its amounts are kept with (PrecModeDecimalPlace). Callers
-// persist it and compare it across processes (a bot and its hub), so it must not depend on market order, on which
-// markets exist today or were loaded, or (in practice) on whether the process holds an API key. The rule:
+// persist it and compare it across processes (a bot and its hub), so it must not depend on market order or (in
+// practice) on whether the process holds an API key. The rule:
 //
-//	MinCurrencyDecimals, or the decimals of the venue's own currency list when that is finer
-//	(at most MaxCurrencyDecimals)
+//	the decimals of the venue's own currency list when it has the currency, else of the finest step the markets
+//	state for it; never fewer than MinCurrencyDecimals and at most MaxCurrencyDecimals
 //
-// Market precisions are order rules of one pair (price tick, amount step, quote step: Bybit declares up to 13
-// decimals for USDT on some pairs) and are not used.
+// A scale already stored by a ledger stays in force: see Currency.LedgerDecimals.
 const (
 	MinCurrencyDecimals = 8
 	MaxCurrencyDecimals = 18
@@ -88,58 +87,93 @@ func (c *Currency) LedgerDecimals(persisted int) int {
 // setCurrencies builds the currency catalogue from the venue's currency list (may be nil) and the markets. The
 // inputs can come from the process-wide cache and are not modified.
 func (e *Exchange) setCurrencies(currencies CurrencyMap, markets MarketMap) {
-	codes := make(map[string]bool)
+	var currs = make([]*Currency, 0)
+	var defCurrPrec, defCurrPrecMode = float64(8), PrecModeDecimalPlace
 	ids := make(map[string]string) // venue currency id -> code
-	codeID := make(map[string]string)
-	add := func(code, id string) {
-		if code == "" {
-			return
+	add := func(curr Currency) {
+		if curr.ID == "" {
+			curr.ID = curr.Code
 		}
-		codes[code] = true
-		if id == "" {
-			return
+		if old, ok := ids[curr.ID]; !ok || curr.Code < old {
+			ids[curr.ID] = curr.Code
 		}
-		if old, ok := ids[id]; !ok || code < old {
-			ids[id] = code
-		}
-		if old := codeID[code]; old == "" || id < old {
-			codeID[code] = id
-		}
+		currs = append(currs, &curr)
 	}
 	for _, market := range markets {
-		add(market.Base, market.BaseID)
-		add(market.Quote, market.QuoteID)
-		add(market.Settle, market.SettleID)
+		prec := market.Precision
+		if prec == nil {
+			prec = &Precision{}
+		}
+		if market.Base != "" {
+			curr := Currency{
+				ID:        market.BaseID,
+				Code:      market.Base,
+				Precision: prec.Base,
+				PrecMode:  prec.ModeBase,
+			}
+			if curr.Precision == 0 {
+				if prec.Amount > 0 {
+					curr.Precision = prec.Amount
+					curr.PrecMode = prec.ModeAmount
+				} else {
+					curr.Precision = defCurrPrec
+					curr.PrecMode = defCurrPrecMode
+				}
+			}
+			add(curr)
+		}
+		if market.Quote != "" {
+			curr := Currency{
+				ID:        market.QuoteID,
+				Code:      market.Quote,
+				Precision: prec.Quote,
+				PrecMode:  prec.ModeQuote,
+			}
+			if curr.Precision == 0 {
+				if prec.Price > 0 {
+					curr.Precision = prec.Price
+					curr.PrecMode = prec.ModePrice
+				} else {
+					curr.Precision = defCurrPrec
+					curr.PrecMode = defCurrPrecMode
+				}
+			}
+			add(curr)
+		}
+		// contracts may settle in neither side of the pair (BTC/USD:USDC): it is a currency of the venue too
+		if market.Settle != "" && market.Settle != market.Base && market.Settle != market.Quote {
+			add(Currency{ID: market.SettleID, Code: market.Settle, Precision: defCurrPrec, PrecMode: defCurrPrecMode})
+		}
 	}
-	for code, curr := range currencies {
-		add(code, curr.ID)
+	var highPrecs = make(map[string]*Currency)
+	for _, curr := range currs {
+		if old, ok := highPrecs[curr.Code]; !ok || finerCurrency(curr, old) {
+			highPrecs[curr.Code] = curr
+		}
 	}
-
 	e.CurrByCodeLock.Lock()
 	currByCode := maps.Clone(e.CurrenciesByCode)
 	e.CurrByCodeLock.Unlock()
 	if currByCode == nil {
-		currByCode = make(CurrencyMap, len(codes))
+		currByCode = make(CurrencyMap, len(highPrecs))
 	}
-	for code := range codes {
-		var curr Currency
-		if src := currencies[code]; src != nil {
-			curr = *src
-		} else {
-			if old := currByCode[code]; old != nil {
-				curr = *old
-			}
-			curr.Code = code
-			curr.ID = codeID[code]
+	for code, v := range highPrecs {
+		if old, ok := currByCode[code]; ok {
+			curr := *old
+			curr.ID, curr.Precision, curr.PrecMode = v.ID, v.Precision, v.PrecMode
+			v = &curr
 		}
-		if curr.ID == "" {
-			curr.ID = code
-		}
-		num := MinCurrencyDecimals
-		if src := currencies[code]; src != nil {
-			num = max(num, currencyDecimals(src.Precision, src.PrecMode))
-		}
-		curr.Precision, curr.PrecMode = float64(num), PrecModeDecimalPlace
+		currByCode[code] = v
+	}
+	// the venue's own list overrides what the markets suggest
+	for code, v := range currencies {
+		currByCode[code] = v
+		ids[v.ID] = code
+	}
+	// money is never kept coarser than MinCurrencyDecimals
+	for code, v := range currByCode {
+		curr := *v
+		curr.Precision, curr.PrecMode = float64(max(MinCurrencyDecimals, v.Decimals())), PrecModeDecimalPlace
 		currByCode[code] = &curr
 	}
 	currById := make(CurrencyMap, len(currByCode))
@@ -158,6 +192,20 @@ func (e *Exchange) setCurrencies(currencies CurrencyMap, markets MarketMap) {
 	e.CurrenciesById = currById
 	e.CurrByIdLock.Unlock()
 	e.CurrByCodeLock.Unlock()
+}
+
+// finerCurrency reports whether a describes a finer money step than b. Markets state precision either as a tick
+// size or as a number of decimals, so both are compared as decimals; ties are broken on mode and id, which keeps
+// the result independent of the order the markets are visited in.
+func finerCurrency(a, b *Currency) bool {
+	qa, qb := a.Decimals(), b.Decimals()
+	if qa != qb {
+		return qa > qb
+	}
+	if a.PrecMode != b.PrecMode {
+		return a.PrecMode < b.PrecMode
+	}
+	return a.ID < b.ID
 }
 
 /*

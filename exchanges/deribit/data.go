@@ -40,6 +40,7 @@ const (
 	MethodCancel            = "cancel"
 	MethodEdit              = "edit"
 	MethodGetOrderState     = "getOrderState"
+	MethodGetOrderTrades    = "getOrderTrades"
 	MethodGetOpenOrders     = "getOpenOrders"
 	MethodGetOpenOrdersBy   = "getOpenOrdersByInstrument"
 	MethodGetOrderHistory   = "getOrderHistory"

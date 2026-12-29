@@ -46,6 +46,7 @@ func New(options map[string]interface{}) (*KuCoin, *errs.Error) {
 				Inverse: &banexg.TradeFee{FeeSide: "base", Taker: 0.0006, Maker: 0.0002, Percentage: true},
 			},
 			Apis: map[string]*banexg.Entry{
+				MethodServerTime:      pub(HostSpot, "GET", "api/v1/timestamp"),
 				MethodSpotBullet:      pub(HostSpot, "POST", "api/v1/bullet-public"),
 				MethodSpotBulletPriv:  priv(HostSpot, "POST", "api/v1/bullet-private"),
 				MethodFutBullet:       pub(HostFutures, "POST", "api/v1/bullet-public"),

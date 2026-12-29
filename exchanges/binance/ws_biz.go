@@ -417,6 +417,7 @@ func (e *Binance) WatchBalance(params map[string]interface{}) (chan *banexg.Bala
 	acc.LockBalance.Unlock()
 	args := utils.SafeParams(params)
 	chanKey := client.Prefix("balance")
+	e.setBalanceQuery(chanKey, params)
 	create := func(cap int) chan *banexg.Balances { return make(chan *banexg.Balances, cap) }
 	out := banexg.GetWsOutChan(e.Exchange, chanKey, create, args)
 	e.AddWsChanRefs(chanKey, "account")
@@ -517,10 +518,21 @@ func (e *Binance) prepareMarkPrices(isSub bool, symbols []string, params map[str
 	if err != nil {
 		return "", nil, err
 	}
+	option := marketType == banexg.MarketOption
 	if len(symbols) == 0 {
+		if option {
+			return "", nil, errs.NewMsg(errs.CodeParamRequired, "WatchMarkPrices requires symbols for options")
+		}
 		symbols = []string{"!markPrice@arr" + intv}
 	}
+	if option && intv != "" {
+		return "", nil, errs.NewMsg(errs.CodeNotSupport, "option mark prices have a fixed push speed")
+	}
 	err = e.WriteWSMsg(client, 0, isSub, symbols, func(m *banexg.Market, _ int) string {
+		if m.Option { // options push the whole chain of an underlying
+			under, _ := m.Info.Get("underlying").(string)
+			return strings.ToLower(under) + "@optionMarkPrice"
+		}
 		return m.LowercaseID + "@markPrice" + intv
 	}, nil)
 	if err != nil {
@@ -541,12 +553,16 @@ func (e *Binance) handleMarkPrices(client *banexg.WsClient, msgList []map[string
 	var marketId string
 	for _, msg := range msgList {
 		marketId, _ = utils.SafeMapVal(msg, "s", "")
-		markPrice, _ := utils.SafeMapVal(msg, "p", float64(0))
-		symbol := e.MarketByID(marketId, client.MarketType).SymbolOrEmpty()
-		if symbol == "" {
+		priceKey := "p"
+		if client.MarketType == banexg.MarketOption {
+			priceKey = "mp"
+		}
+		markPrice, _ := utils.SafeMapVal(msg, priceKey, float64(0))
+		market := e.MarketByID(marketId, client.MarketType)
+		if market.SymbolOrEmpty() == "" {
 			continue
 		}
-		res[symbol] = markPrice
+		res[market.Symbol] = optDiv(markPrice, optUnit(market))
 	}
 	maps.Copy(data, res)
 	e.MarkPriceLock.Unlock()
@@ -564,9 +580,11 @@ func (e *Binance) handleMarkPrices(client *banexg.WsClient, msgList []map[string
 		marketId = strings.Split(marketId, "_")[0]
 		subsKey = marketId + "@markPrice"
 	} else {
-		// 期权，使用-隔开的第一个
-		marketId = strings.Split(marketId, "-")[0]
-		subsKey = marketId + "@markPrice"
+		// options are subscribed per underlying, e.g. BTC-... -> btcusdt@optionMarkPrice
+		if market := e.MarketByID(strings.ToUpper(marketId), client.MarketType); market != nil {
+			under, _ := market.Info.Get("underlying").(string)
+			subsKey = strings.ToLower(under) + "@optionMarkPrice"
+		}
 	}
 	client.SetSubsKeyStamp(subsKey, bntp.UTCStamp())
 	chanKey := client.Prefix(client.MarketType + "@markPrice")
@@ -577,10 +595,14 @@ func (e *Binance) handleTrade(client *banexg.WsClient, msg map[string]string) {
 	// event: aggTrade/trade
 	event, _ := utils.SafeMapVal(msg, "e", "trade")
 	var isAggTrade = event == "aggTrade"
-	var chanKey = client.Prefix(client.MarketType + "@" + event)
+	stream := event
+	if client.MarketType == banexg.MarketOption && event == "trade" {
+		stream = "optionTrade" // the option trade stream is subscribed by this name but pushes "trade" events
+	}
+	var chanKey = client.Prefix(client.MarketType + "@" + stream)
 	marketId, _ := utils.SafeMapVal(msg, "s", "")
 	var symbol = e.MarketByID(marketId, client.MarketType).SymbolOrEmpty()
-	client.SetSubsKeyStamp(strings.ToLower(marketId)+"@"+event, bntp.UTCStamp())
+	client.SetSubsKeyStamp(strings.ToLower(marketId)+"@"+stream, bntp.UTCStamp())
 	var tradeId string
 	if isAggTrade {
 		tradeId, _ = utils.SafeMapVal(msg, "a", "")
@@ -591,12 +613,15 @@ func (e *Binance) handleTrade(client *banexg.WsClient, msg map[string]string) {
 	quality, _ := utils.SafeMapVal(msg, "q", float64(0))
 	price, _ := utils.SafeMapVal(msg, "p", float64(0))
 	tradeTime, _ := utils.SafeMapVal(msg, "T", int64(0))
+	market := e.MarketByID(marketId, client.MarketType)
+	unit := optUnit(market)
+	quality, price = optQty(quality, unit), optDiv(price, unit)
 	var trade = &banexg.Trade{
 		ID:        tradeId,
 		Symbol:    symbol,
 		Amount:    quality,
 		Price:     price,
-		Cost:      banexg.FillCost(e.MarketByID(marketId, client.MarketType), quality, price),
+		Cost:      banexg.FillCost(market, quality, price),
 		Timestamp: tradeTime,
 		Maker:     maker,
 		Info:      banexg.InfoOf(utils.ToStdMap(msg)),
@@ -620,6 +645,10 @@ type WsKline struct {
 	High       string `json:"h"`
 	Low        string `json:"l"`
 	Volume     string `json:"v"`
+	Quote      string `json:"q"`
+	BuyVolume  string `json:"V"`
+	BuyQuote   string `json:"Q"` // declared so that "Q" never matches "q" (JSON keys match case-insensitively)
+	TradeNum   int64  `json:"n"`
 	LastId     int64  `json:"L"`
 }
 
@@ -655,13 +684,21 @@ func (e *Binance) handleOHLCV(client *banexg.WsClient, msg map[string]string) {
 		marketId = k.PairSymbol
 	}
 	client.SetSubsKeyStamp(strings.ToLower(marketId)+"@"+event, bntp.UTCStamp())
+	market := e.MarketByID(marketId, client.MarketType)
 	o, _ := strconv.ParseFloat(k.Open, 64)
 	c, _ := strconv.ParseFloat(k.Close, 64)
 	h, _ := strconv.ParseFloat(k.High, 64)
 	l, _ := strconv.ParseFloat(k.Low, 64)
 	v, _ := strconv.ParseFloat(k.Volume, 64)
+	quote, _ := strconv.ParseFloat(k.Quote, 64)
+	buyVol, _ := strconv.ParseFloat(k.BuyVolume, 64)
+	if market != nil && market.Inverse {
+		// dstream: v/V count contracts, q/Q are base coin amounts
+		buyQuote, _ := strconv.ParseFloat(k.BuyQuote, 64)
+		v, quote, buyVol = quote, banexg.FillCost(market, v, 0), buyQuote
+	}
 	var kline = &banexg.PairTFKline{
-		Symbol:    e.MarketByID(marketId, client.MarketType).SymbolOrEmpty(),
+		Symbol:    market.SymbolOrEmpty(),
 		TimeFrame: k.TimeFrame,
 		Kline: banexg.Kline{
 			Time:   k.OpenTime,
@@ -670,8 +707,13 @@ func (e *Binance) handleOHLCV(client *banexg.WsClient, msg map[string]string) {
 			High:   h,
 			Low:    l,
 			Volume: v,
+			// the same extra fields the REST klines carry
+			Quote:     quote,
+			BuyVolume: buyVol,
+			TradeNum:  k.TradeNum,
 		},
 	}
+	scaleOptionKlines(market, &kline.Kline)
 	banexg.WriteOutChan(e.Exchange, chanKey, kline, true)
 }
 
@@ -729,58 +771,137 @@ func (e *Binance) handleBalance(client *banexg.WsClient, msg map[string]string) 
 		log.Error("account for ws not found", zap.String("name", client.AccName))
 		return
 	}
-	acc.LockBalance.Lock()
-	balances, ok := acc.MarBalances[client.MarketType]
-	if !ok {
-		balances = &banexg.Balances{
-			Assets: map[string]*banexg.Asset{},
-		}
-		acc.MarBalances[client.MarketType] = balances
-	}
-	acc.LockBalance.Unlock()
 	evtTime, _ := utils.SafeMapVal(msg, "E", int64(0))
-	balances.TimeStamp = evtTime
-	if event == "balanceUpdate" {
-		// 现货：余额更新，提现充值划转触发
-		currencyId, _ := utils.SafeMapVal(msg, "a", "")
-		code := e.SafeCurrencyCode(currencyId)
-		delta, _ := utils.SafeMapVal(msg, "d", float64(0))
-		if asset, ok := balances.Assets[code]; ok {
-			asset.Free += delta
-		}
-	} else if event == "outboundAccountPosition" {
+	var items []struct {
+		Asset string `json:"a"`
+		Free  string `json:"f"`
+		Lock  string `json:"l"`
+	}
+	if event == "outboundAccountPosition" {
 		// 现货：余额变动
 		text, _ := utils.SafeMapVal(msg, "B", "")
-		items := make([]struct {
-			Asset string `json:"a"`
-			Free  string `json:"f"`
-			Lock  string `json:"l"`
-		}, 0)
-		err := utils.UnmarshalString(text, &items, utils.JsonNumDefault)
-		if err != nil {
+		if err := utils.UnmarshalString(text, &items, utils.JsonNumDefault); err != nil {
 			log.Error("unmarshal balance fail", zap.String("text", text), zap.Error(err))
+			return
+		}
+	} else if event != "balanceUpdate" {
+		log.Error("invalid balance update", zap.String("event", event))
+		return
+	}
+	balances := updateBalances(acc, client.MarketType, evtTime, func(assets map[string]*banexg.Asset) {
+		if event == "balanceUpdate" {
+			// 现货：余额更新，提现充值划转触发
+			currencyId, _ := utils.SafeMapVal(msg, "a", "")
+			delta, _ := utils.SafeMapVal(msg, "d", float64(0))
+			if asset, ok := assets[e.SafeCurrencyCode(currencyId)]; ok {
+				asset.Free += delta
+				asset.Total = asset.Free + asset.Used
+			}
 			return
 		}
 		for _, item := range items {
 			code := e.SafeCurrencyCode(item.Asset)
-			asset, ok := balances.Assets[code]
-			free, _ := strconv.ParseFloat(item.Free, 64)
-			lock, _ := strconv.ParseFloat(item.Lock, 64)
-			total := free + lock
-			if ok {
-				asset.Free = free
-				asset.Used = lock
-				asset.Total = total
-			} else {
-				asset = &banexg.Asset{Code: code, Free: free, Used: lock, Total: total}
-				balances.Assets[code] = asset
+			asset, ok := assets[code]
+			if !ok {
+				asset = &banexg.Asset{Code: code}
+				assets[code] = asset
 			}
+			asset.Free, _ = strconv.ParseFloat(item.Free, 64)
+			asset.Used, _ = strconv.ParseFloat(item.Lock, 64)
+			asset.Total = asset.Free + asset.Used
 		}
-	} else {
-		log.Error("invalid balance update", zap.String("event", event))
+	})
+	banexg.WriteOutChan(e.Exchange, client.Prefix("balance"), balances, true)
+}
+
+// updateBalances applies change to a copy of the cached balances of a market type and caches the copy: objects
+// already handed to readers are never written again.
+func updateBalances(acc *banexg.Account, marketType string, evtTime int64, change func(map[string]*banexg.Asset)) *banexg.Balances {
+	acc.LockBalance.Lock()
+	defer acc.LockBalance.Unlock()
+	res := &banexg.Balances{TimeStamp: evtTime, Assets: map[string]*banexg.Asset{}}
+	if old := acc.MarBalances[marketType]; old != nil {
+		res.Info, res.IsolatedAssets = old.Info, old.IsolatedAssets
+		for code, asset := range old.Assets {
+			item := *asset
+			res.Assets[code] = &item
+		}
 	}
-	chanKey := client.Prefix("balance")
-	banexg.WriteOutChan(e.Exchange, chanKey, balances, true)
+	change(res.Assets)
+	res.Init()
+	acc.MarBalances[marketType] = res
+	return res
+}
+
+// balanceSync is the state of the REST refresh behind one contract balance stream.
+type balanceSync struct {
+	query          map[string]interface{} // the WatchBalance params
+	running, dirty bool
+}
+
+func (e *Binance) balanceSyncOf(chanKey string) *balanceSync {
+	if e.balanceSyncs == nil {
+		e.balanceSyncs = map[string]*balanceSync{}
+	}
+	res := e.balanceSyncs[chanKey]
+	if res == nil {
+		res = &balanceSync{}
+		e.balanceSyncs[chanKey] = res
+	}
+	return res
+}
+
+func (e *Binance) setBalanceQuery(chanKey string, params map[string]interface{}) {
+	e.balanceSyncLock.Lock()
+	defer e.balanceSyncLock.Unlock()
+	e.balanceSyncOf(chanKey).query = maps.Clone(params)
+}
+
+// refreshBalance replaces the estimate of a contract account update with a REST snapshot and pushes it: the
+// update carries only wallet balances, not the margin in use. Updates arriving during a request share the next one.
+// A failed request pushes the cached estimate.
+func (e *Binance) refreshBalance(accName, marketType, chanKey string) {
+	e.balanceSyncLock.Lock()
+	state := e.balanceSyncOf(chanKey)
+	if state.running {
+		state.dirty = true
+		e.balanceSyncLock.Unlock()
+		return
+	}
+	state.running = true
+	query := state.query
+	e.balanceSyncLock.Unlock()
+	go func() {
+		for {
+			params := maps.Clone(query)
+			if params == nil {
+				params = map[string]interface{}{}
+			}
+			params[banexg.ParamAccount], params[banexg.ParamMarket] = accName, marketType
+			balances, err := e.FetchBalance(params)
+			if acc, accErr := e.GetAccount(accName); accErr == nil {
+				acc.LockBalance.Lock()
+				if err == nil {
+					acc.MarBalances[marketType] = balances
+				} else {
+					log.Warn("refresh balance of account update fail", zap.String("err", err.Short()))
+					balances = acc.MarBalances[marketType]
+				}
+				acc.LockBalance.Unlock()
+				if balances != nil {
+					banexg.WriteOutChan(e.Exchange, chanKey, balances, true)
+				}
+			}
+			e.balanceSyncLock.Lock()
+			if !state.dirty {
+				state.running = false
+				e.balanceSyncLock.Unlock()
+				return
+			}
+			state.dirty = false
+			e.balanceSyncLock.Unlock()
+		}
+	}()
 }
 
 type ContractAsset struct {
@@ -821,15 +942,6 @@ func (e *Binance) handleAccountUpdate(client *banexg.WsClient, msg map[string]st
 		log.Error("account for ws client not found", zap.String("name", client.AccName))
 		return
 	}
-	acc.LockBalance.Lock()
-	balances, ok := acc.MarBalances[client.MarketType]
-	if !ok {
-		balances = &banexg.Balances{
-			Assets: map[string]*banexg.Asset{},
-		}
-		acc.MarBalances[client.MarketType] = balances
-	}
-	acc.LockBalance.Unlock()
 	acc.LockPos.Lock()
 	positions, ok := acc.MarPositions[client.MarketType]
 	if !ok {
@@ -842,7 +954,7 @@ func (e *Binance) handleAccountUpdate(client *banexg.WsClient, msg map[string]st
 		posMap[wsPosKey(p.Symbol, p.Hedged, p.Side)] = p
 	}
 	evtTime, _ := utils.SafeMapVal(msg, "E", int64(0))
-	balances.TimeStamp = evtTime
+	var balances *banexg.Balances
 	if client.MarketType != banexg.MarketOption {
 		// linear/inverse
 		text, _ := msg["a"]
@@ -856,18 +968,22 @@ func (e *Binance) handleAccountUpdate(client *banexg.WsClient, msg map[string]st
 			log.Error("unmarshal account update fail", zap.Error(err_), zap.String("text", text))
 			return
 		}
-		for _, item := range Data.Balances {
-			code := e.SafeCurrencyCode(item.Asset)
-			asset, ok := balances.Assets[code]
-			// 收到币安wb/cw值完全相同，bc始终是0，只能检测到总资产数量，无法获知可用余额变化
-			walletBalance, _ := strconv.ParseFloat(item.WalletBalance, 64)
-			if ok {
-				asset.Free = walletBalance
-			} else {
-				asset = &banexg.Asset{Code: code, Free: walletBalance}
-				balances.Assets[code] = asset
+		balances = updateBalances(acc, client.MarketType, evtTime, func(assets map[string]*banexg.Asset) {
+			for _, item := range Data.Balances {
+				code := e.SafeCurrencyCode(item.Asset)
+				wallet, _ := strconv.ParseFloat(item.WalletBalance, 64)
+				asset, ok := assets[code]
+				if !ok {
+					assets[code] = &banexg.Asset{Code: code, Free: wallet, Total: wallet}
+					continue
+				}
+				// estimate until the refresh below: what left the wallet leaves Free, margin in use stays
+				total := wallet + asset.UPol
+				asset.Free = max(0, asset.Free+total-asset.Total)
+				asset.Total = total
+				asset.UsedFromTotal()
 			}
-		}
+		})
 		var posList struct {
 			P []json.RawMessage `json:"P"`
 		}
@@ -921,8 +1037,12 @@ func (e *Binance) handleAccountUpdate(client *banexg.WsClient, msg map[string]st
 		// TODO: support account update for option market
 		return
 	}
-	if updBalance {
-		banexg.WriteOutChan(e.Exchange, client.Prefix("balance"), balances, true)
+	if chanKey := client.Prefix("balance"); updBalance && e.HasWsOutChan(chanKey) {
+		if e.IsReplay() {
+			banexg.WriteOutChan(e.Exchange, chanKey, balances, true)
+		} else {
+			e.refreshBalance(client.AccName, client.MarketType, chanKey)
+		}
 	}
 	if updPosition {
 		acc.LockPos.Lock()
@@ -951,11 +1071,18 @@ func (e *Binance) handleOrderUpdate(client *banexg.WsClient, msg map[string]stri
 		return
 	}
 	trade.Symbol = market.Symbol
+	if unit := optUnit(market); unit != 1 { // contracts and premiums per contract, like the REST orders
+		trade.Amount, trade.Filled = optQty(trade.Amount, unit), optQty(trade.Filled, unit)
+		trade.Price, trade.Average = optDiv(trade.Price, unit), optDiv(trade.Average, unit)
+	}
 	if market.Inverse {
 		trade.Cost = banexg.FillCost(market, trade.Amount, trade.Price) // the push has no quote amount for contracts
 	}
 	if trade.Fee != nil {
 		trade.Fee.Currency = e.SafeCurrencyCode(trade.Fee.Currency)
+		if c := trade.Fee.Currency; c != market.Base && c != market.Quote && c != market.Settle {
+			trade.Fee.QuoteCost = 0 // e.g. the BNB discount: the push has no price to value it
+		}
 	}
 
 	banexg.WriteOutChan(e.Exchange, client.Prefix("mytrades"), &trade, false)

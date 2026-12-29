@@ -20,18 +20,16 @@ import (
 )
 
 func TestWatchOrderBook(t *testing.T) {
-	needLocal(t)
-	testWatchOrderBook("ETH/USDT:USDT", 100)
+	testWatchOrderBook(t, "ETH/USDT:USDT", 100)
 }
 
 func TestWatchOrderBookLimit(t *testing.T) {
-	needLocal(t)
-	//testWatchOrderBook("ETH/USDT", 10)
-	testWatchOrderBook("ETH/USDT:USDT", 10)
+	//testWatchOrderBook(t, "ETH/USDT", 10)
+	testWatchOrderBook(t, "ETH/USDT:USDT", 10)
 }
 
-func testWatchOrderBook(symbol string, depthLimit int) {
-	exg := getBinance(nil)
+func testWatchOrderBook(t *testing.T, symbol string, depthLimit int) {
+	exg := getBinance(t, nil)
 	out, err := exg.WatchOrderBooks([]string{symbol}, depthLimit, nil)
 	if err != nil {
 		panic(err)
@@ -170,7 +168,7 @@ func TestWatchOrderBookOut(t *testing.T) {
 		Path:    "testdata/ws_odbook_msg.log",
 		msgChan: make(chan []byte, 10),
 	}
-	exg := getBinance(map[string]interface{}{
+	exg := getBinance(t, map[string]interface{}{
 		banexg.OptWsConn: conn,
 	})
 	// 模拟网络请求
@@ -225,8 +223,7 @@ mainFor:
 }
 
 func TestWatchTrades(t *testing.T) {
-	needLocal(t)
-	exg := getBinance(nil)
+	exg := getBinance(t, nil)
 	var symbols = []string{"ETC/USDT:USDT"}
 	exg.MarketType = banexg.MarketLinear
 	out, err := exg.WatchTrades(symbols, nil)
@@ -254,8 +251,7 @@ mainFor:
 }
 
 func TestWatchMyTrades(t *testing.T) {
-	needLocal(t)
-	exg := getBinance(nil)
+	exg := getBinance(t, nil)
 	exg.MarketType = banexg.MarketLinear
 	out, err := exg.WatchMyTrades(nil)
 	if err != nil {

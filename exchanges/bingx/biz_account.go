@@ -47,19 +47,23 @@ func parseSpotBalance(e *BingX, b *spotBalance) *banexg.Balances {
 	return res.Init()
 }
 
-// parseSwapBalance: Total is the wallet balance (unrealized pnl excluded and reported in UPol), Free the
-// available margin and Used the margin in use plus frozen margin.
+// parseSwapBalance: Total is the equity (wallet balance plus unrealized pnl, which UPol repeats), Free the
+// available margin and Used the rest.
 func parseSwapBalance(e *BingX, items []*swapBalance) *banexg.Balances {
 	res := &banexg.Balances{Assets: map[string]*banexg.Asset{}, TimeStamp: e.MilliSeconds()}
 	for _, it := range items {
 		code := e.SafeCurrencyCode(it.Asset)
-		res.Assets[code] = &banexg.Asset{
+		total := float64(it.Equity)
+		if it.Equity == 0 {
+			total = float64(it.Balance + it.Unrealized)
+		}
+		res.Assets[code] = (&banexg.Asset{
 			Code:  code,
 			Free:  float64(it.Available),
 			Used:  float64(it.Used + it.Frozen),
-			Total: float64(it.Balance),
+			Total: total,
 			UPol:  float64(it.Unrealized),
-		}
+		}).UsedFromTotal()
 	}
 	return res.Init()
 }

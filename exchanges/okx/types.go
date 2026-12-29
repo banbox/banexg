@@ -85,6 +85,7 @@ type BalanceDetail struct {
 	AvailBal  string `json:"availBal"`
 	FrozenBal string `json:"frozenBal"`
 	AvailEq   string `json:"availEq"`
+	Upl       string `json:"upl"` // unrealized pnl, already inside eq
 }
 
 // Bill describes /account/bills response item.

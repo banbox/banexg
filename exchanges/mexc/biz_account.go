@@ -45,8 +45,8 @@ func (e *MEXC) FetchBalance(params map[string]interface{}) (*banexg.Balances, *e
 	}
 	for _, a := range items {
 		code := e.SafeCurrencyCode(a.Currency)
-		res.Assets[code] = &banexg.Asset{Code: code, Free: float64(a.AvailableBalance),
-			Used: float64(a.PositionMargin + a.FrozenBalance), Total: float64(a.Equity), UPol: float64(a.Unrealized)}
+		res.Assets[code] = (&banexg.Asset{Code: code, Free: float64(a.AvailableBalance),
+			Used: float64(a.PositionMargin + a.FrozenBalance), Total: float64(a.Equity), UPol: float64(a.Unrealized)}).UsedFromTotal()
 	}
 	return res.Init(), nil
 }

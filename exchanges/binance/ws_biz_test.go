@@ -3,7 +3,9 @@ package binance
 import (
 	"compress/gzip"
 	"encoding/gob"
+	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -32,7 +34,7 @@ func testWatchOHLCVs(t *testing.T, isFake bool) {
 			panic(err)
 		}
 	}
-	exg := getBinance(map[string]interface{}{
+	exg := getBinance(t, map[string]interface{}{
 		banexg.OptDebugWs: true,
 	})
 	if isFake {
@@ -77,8 +79,7 @@ mainFor:
 }
 
 func TestWatchBalance(t *testing.T) {
-	needLocal(t)
-	exg := getBinance(nil)
+	exg := getBinance(t, nil)
 	exg.MarketType = banexg.MarketLinear
 	out, err := exg.WatchBalance(nil)
 	if err != nil {
@@ -105,8 +106,7 @@ mainFor:
 }
 
 func TestWatchPositions(t *testing.T) {
-	needLocal(t)
-	exg := getBinance(nil)
+	exg := getBinance(t, nil)
 	exg.MarketType = banexg.MarketLinear
 	out, err := exg.WatchPositions(nil)
 	if err != nil {
@@ -135,8 +135,7 @@ mainFor:
 }
 
 func TestWatchMarkPrices(t *testing.T) {
-	needLocal(t)
-	exg := getBinance(nil)
+	exg := getBinance(t, nil)
 	exg.MarketType = banexg.MarketLinear
 	symbols := []string{"BTC/USDT:USDT", "ETH/USDT:USDT"}
 	out, err := exg.WatchMarkPrices(symbols, map[string]interface{}{
@@ -168,8 +167,7 @@ mainFor:
 }
 
 func TestWsDump(t *testing.T) {
-	needLocal(t)
-	exg := getBinance(map[string]interface{}{
+	exg := getBinance(t, map[string]interface{}{
 		banexg.OptDumpPath: getWsDumpPath(),
 	})
 	exg.MarketType = banexg.MarketLinear
@@ -191,8 +189,8 @@ func TestWsDump(t *testing.T) {
 }
 
 func TestWsReplay(t *testing.T) {
-	needLocal(t)
-	exg := getBinance(map[string]interface{}{
+	skipWithoutWsDump(t)
+	exg := getBinance(t, map[string]interface{}{
 		banexg.OptReplayPath: getWsDumpPath(),
 	})
 	exg.MarketType = banexg.MarketLinear
@@ -238,7 +236,7 @@ func getWsDumpPath() string {
 }
 
 func TestDumpCompress(t *testing.T) {
-	needLocal(t)
+	skipWithoutWsDump(t)
 	inPath := getWsDumpPath()
 	file, err := os.Open(inPath)
 	if err != nil {
@@ -271,5 +269,13 @@ func TestDumpCompress(t *testing.T) {
 		if err != nil {
 			panic(err)
 		}
+	}
+}
+
+// skipWithoutWsDump skips the tests that read the capture TestWsDump records on this machine.
+func skipWithoutWsDump(t *testing.T) {
+	t.Helper()
+	if _, err := os.Stat(getWsDumpPath()); errors.Is(err, fs.ErrNotExist) {
+		t.Skipf("needs the websocket capture %s recorded by TestWsDump", getWsDumpPath())
 	}
 }

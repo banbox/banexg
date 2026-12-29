@@ -110,6 +110,10 @@ func spotKlineZone(args map[string]interface{}) {
 	}
 }
 
+// spotMinuteRetentionMS is how far back the spot kline endpoint serves 1m candles, kept a minute
+// inside the venue's 7 days so that a clamped request is still accepted.
+const spotMinuteRetentionMS = 7*24*60*60*1000 - 60*1000
+
 // FetchOHLCV returns ascending klines. The endpoints answer newest-first; with since the earliest `limit` bars
 // from since are returned, without since the latest `limit` bars (max 1440). params: until (end time ms).
 func (e *BingX) FetchOHLCV(symbol, timeframe string, since int64, limit int, params map[string]interface{}) ([]*banexg.Kline, *errs.Error) {
@@ -140,8 +144,21 @@ func (e *BingX) FetchOHLCV(symbol, timeframe string, since int64, limit int, par
 	if n <= 0 && since > 0 {
 		n = 500
 	}
-	// the spot endpoint refuses starts older than a few days (7 for 1m), those are read from the history endpoint
+	// spot 1m candles are kept for a few days only and an older range is rejected: like a listing
+	// date, the retention bounds the history
+	if market.Spot && timeframe == "1m" && since > 0 {
+		if oldest := now - spotMinuteRetentionMS; since < oldest {
+			if until > 0 && until < oldest {
+				return []*banexg.Kline{}, nil
+			}
+			since = oldest
+		}
+	}
+	// the spot endpoint refuses starts older than a few days, other timeframes read those from the history endpoint
 	recent := now - spotRecentMS
+	if timeframe == "1m" {
+		recent = 0
+	}
 	if market.Spot && since <= 0 && until > 0 && until < recent {
 		if n <= 0 {
 			n = 500
@@ -207,7 +224,7 @@ func (e *BingX) klinePage(market *banexg.Market, price, spotMethod string, args 
 	if market.Spot {
 		spotKlineZone(args)
 		rows, err := reqData[[][]utils.Num](e, "FetchOHLCV", spotMethod, args)
-		if err != nil {
+		if err != nil && err.Code != errs.CodeDataNotFound {
 			return nil, err
 		}
 		for _, r := range rows {

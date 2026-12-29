@@ -55,6 +55,7 @@ func New(options map[string]interface{}) (*MEXC, *errs.Error) {
 				Inverse: &banexg.TradeFee{FeeSide: "base", Taker: 0.0001, Maker: 0, Percentage: true},
 			},
 			Apis: map[string]*banexg.Entry{
+				MethodServerTime:        pub(spotPre+"time", 1),
 				MethodSpotGetInfo:       pub(spotPre+"exchangeInfo", 25),
 				MethodSpotGetTicker24h:  pub(spotPre+"ticker/24hr", 25),
 				MethodSpotGetDepth:      pub(spotPre+"depth", 3),

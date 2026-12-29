@@ -169,26 +169,21 @@ func TestMarketData(t *testing.T) {
 		t.Fatalf("change must be Last-PreviousClose: %+v", tk)
 	}
 	ks, err := exg.FetchOHLCV(sym, "1h", 1796702400000, 10, nil)
-	if err != nil || len(ks) != 2 {
+	// the fixture holds two traded hours, the quiet ones after them are flat
+	if err != nil || len(ks) != 10 {
 		t.Fatalf("klines %v %v", err, ks)
 	}
-	for _, k := range ks {
-		if k.Low > k.Open || k.Low > k.Close || k.High < k.Open || k.High < k.Close || k.Volume <= 0 || k.Quote <= 0 {
+	for i, k := range ks {
+		if i >= 2 && (k.Volume != 0 || k.Open != ks[1].Close || k.High != k.Low) {
+			t.Fatalf("quiet bar %+v", k)
+		}
+		if i < 2 && (k.Low > k.Open || k.Low > k.Close || k.High < k.Open || k.High < k.Close || k.Volume <= 0 || k.Quote <= 0) {
 			t.Fatalf("bad kline %+v", k)
 		}
 	}
 	ob, err := exg.FetchOrderBook(sym, 2, nil)
 	if err != nil || len(ob.Asks.Price) == 0 || ob.Bids.Price[0] <= 0 {
 		t.Fatalf("book %v %+v", err, ob)
-	}
-	rates, err := exg.FetchFundingRateHistory(sym, 0, 3, nil)
-	if err != nil || len(rates) == 0 {
-		t.Fatalf("funding %v %v", err, rates)
-	}
-	for i := 1; i < len(rates); i++ {
-		if rates[i].Timestamp < rates[i-1].Timestamp {
-			t.Fatal("funding history must be ascending")
-		}
 	}
 }
 
@@ -275,7 +270,7 @@ func TestAccount(t *testing.T) {
 		t.Fatal(err)
 	}
 	a := bal.Assets["USDC"]
-	if a == nil || a.Free != 800 || a.Used != 100 || a.Total != 1000.5 || a.UPol != 9.5 {
+	if a == nil || a.Free != 800 || a.Used != 210 || a.Total != 1010 || a.UPol != 9.5 {
 		t.Fatalf("balance %+v", a)
 	}
 	ps, err := exg.FetchPositions(nil, nil)

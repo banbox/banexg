@@ -104,12 +104,12 @@ func midOf(p *price) float64 {
 }
 
 // parseTicker maps a price row. There is no last trade price: Last is the mid price. Open is the oracle
-// price 24 hours ago (yesterday_price) and the volume is only reported in USD.
+// price 24 hours ago (yesterday_price) and the volume is only reported in USD, counting both sides (see candleToKline).
 func parseTicker(m *banexg.Market, p *price) *banexg.Ticker {
 	last, prev := midOf(p), float64(p.YesterdayPrice)
 	t := &banexg.Ticker{
 		Symbol: m.Symbol, TimeStamp: p.Timestamp, Last: last, Close: last, Open: prev, PreviousClose: prev,
-		QuoteVolume: float64(p.Volume24h), MarkPrice: float64(p.Mark), IndexPrice: float64(p.Oracle),
+		QuoteVolume: float64(p.Volume24h) / 2, MarkPrice: float64(p.Mark), IndexPrice: float64(p.Oracle),
 	}
 	if prev > 0 {
 		t.Change = last - prev
@@ -225,8 +225,12 @@ func (e *Pacifica) FetchOHLCV(symbol, timeframe string, since int64, limit int, 
 	}
 	since = max(since, market.Created/tfMS*tfMS) // nothing exists before the listing
 	res := make([]*banexg.Kline, 0, min(limit, maxKlines))
+	sparse := false
 	for cur := since; cur < end && len(res) < limit; {
 		n := min(limit-len(res), maxKlines)
+		if sparse {
+			n = maxKlines // widen over an empty window, or a small limit crawls through it
+		}
 		pageEnd := min(end, cur+int64(n)*tfMS)
 		rows, _, err := getList[candle](e, "FetchOHLCV", method, map[string]interface{}{
 			"symbol": market.ID, "interval": interval, "start_time": cur, "end_time": pageEnd, "limit": n})
@@ -239,6 +243,7 @@ func (e *Pacifica) FetchOHLCV(symbol, timeframe string, since int64, limit int, 
 			}
 		}
 		cur = pageEnd
+		sparse = len(rows) == 0
 		if len(rows) > 0 {
 			cur = max(cur, rows[len(rows)-1].Start+tfMS)
 		}
@@ -246,12 +251,17 @@ func (e *Pacifica) FetchOHLCV(symbol, timeframe string, since int64, limit int, 
 	if price != "" {
 		banexg.ClearVolume(res)
 	}
+	if len(res) > limit {
+		res = res[:limit]
+	}
 	return res, nil
 }
 
+// candleToKline counts each match once: the venue's candles and 24h volume add up both the taker and the maker row of
+// every trade, twice the trade stream.
 func candleToKline(c *candle) *banexg.Kline {
 	return &banexg.Kline{Time: c.Start, Open: float64(c.Open), High: float64(c.High), Low: float64(c.Low),
-		Close: float64(c.Close), Volume: float64(c.Volume), TradeNum: c.Trades}
+		Close: float64(c.Close), Volume: float64(c.Volume) / 2, TradeNum: c.Trades / 2}
 }
 
 func (e *Pacifica) FetchFundingRate(symbol string, params map[string]interface{}) (*banexg.FundingRateCur, *errs.Error) {

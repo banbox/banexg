@@ -75,7 +75,7 @@ func linearWsRoute(msgHash string) string {
 	if idx := strings.LastIndexByte(name, '@'); idx >= 0 {
 		name = name[idx+1:]
 	}
-	if name == "depth" || name == "bookTicker" {
+	if name == "depth" || name == "bookTicker" || name == "optionTrade" {
 		return linearWsRoutePublic
 	}
 	return linearWsRouteMarket
@@ -392,6 +392,16 @@ func (e *Binance) handleOrderBook(client *banexg.WsClient, msg map[string]string
 	if market == nil {
 		log.Error("no market for ws depth update", urlZap, zap.String("symbol", marketId))
 		return
+	}
+	if unit := optUnit(market); unit != 1 { // before buffering: cached deltas must be in base units too
+		for _, key := range []string{"a", "b"} {
+			scaled, err := scaleOptionBookSide(msg[key], unit)
+			if err != nil {
+				log.Error("scale option depth fail", urlZap, zap.String("symbol", marketId), zap.Error(err))
+				return
+			}
+			msg[key] = scaled
+		}
 	}
 	symbol := market.Symbol
 	e.OdBookLock.Lock()

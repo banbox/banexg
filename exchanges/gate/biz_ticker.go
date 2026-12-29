@@ -112,6 +112,9 @@ func parseTicker(e *Gate, t *Ticker, info *banexg.Info, marketType string) *bane
 	}
 }
 
+// maxHistoryPoints is how far back gate serves candles of one interval, counted in points from now.
+const maxHistoryPoints = 10000
+
 // FetchOHLCV supports params[banexg.ParamPriceType] = "mark" | "index" for futures price klines.
 func (e *Gate) FetchOHLCV(symbol, timeframe string, since int64, limit int, params map[string]interface{}) ([]*banexg.Kline, *errs.Error) {
 	args, market, err := e.LoadArgsMarket(symbol, params)
@@ -174,6 +177,13 @@ func (e *Gate) FetchOHLCV(symbol, timeframe string, since int64, limit int, para
 		} else if from <= 0 {
 			from = to - int64(n-1)*int64(secs)
 		}
+		// gate rejects candles older than its 10000 point horizon; like a listing date, it bounds the history
+		if oldest := e.MilliSeconds()/1000 - (maxHistoryPoints-1)*int64(secs); from < oldest {
+			if to < oldest {
+				return []*banexg.Kline{}, nil
+			}
+			from = oldest
+		}
 		args["from"], args["to"] = from, max(from, min(to, e.MilliSeconds()/1000)) // keep `to` out of the future
 	} else {
 		args["limit"] = n
@@ -217,8 +227,16 @@ func parseFutKlines(raw json.RawMessage, market *banexg.Market) ([]*banexg.Kline
 }
 
 func futCandleToKline(r *FutCandle, market *banexg.Market) *banexg.Kline {
-	return &banexg.Kline{Time: int64(r.T) * 1000, Open: float64(r.O), High: float64(r.H), Low: float64(r.L),
+	k := &banexg.Kline{Time: int64(r.T) * 1000, Open: float64(r.O), High: float64(r.H), Low: float64(r.L),
 		Close: float64(r.C), Volume: float64(r.V) * banexg.SizeMul(market), Quote: float64(r.Sum)}
+	if k.Quote == 0 {
+		k.Quote = float64(r.A) // contract candle pushes name the turnover "a"
+	}
+	if market.Inverse { // v counts 1 USD contracts and no coin volume is served
+		k.Quote = banexg.FillCost(market, float64(r.V), 0)
+		k.Volume = banexg.EstBaseVolume(k.Quote, k.High, k.Low, k.Close)
+	}
+	return k
 }
 
 func (e *Gate) FetchOrderBook(symbol string, limit int, params map[string]interface{}) (*banexg.OrderBook, *errs.Error) {

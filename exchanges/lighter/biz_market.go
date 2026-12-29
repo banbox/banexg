@@ -258,8 +258,14 @@ func (e *Lighter) FetchOHLCV(symbol, timeframe string, since int64, limit int, p
 		since = end - int64(limit)*tfMS
 	}
 	out := make([]*banexg.Kline, 0, limit)
+	sparse := false
 	for cur := since; cur < end && len(out) < limit; {
-		pageEnd := min(end, cur+int64(min(limit-len(out), candlePageSize))*tfMS)
+		span := min(limit-len(out), candlePageSize)
+		if sparse {
+			// an empty window (no trades, or before listing) is widened, or a small limit crawls through it
+			span = candlePageSize
+		}
+		pageEnd := min(end, cur+int64(span)*tfMS)
 		raw, err := e.RequestData("FetchOHLCV", MethodCandles, map[string]interface{}{"market_id": market.ID, "resolution": res,
 			"start_timestamp": cur, "end_timestamp": pageEnd, "count_back": 0})
 		if err != nil {
@@ -278,6 +284,7 @@ func (e *Lighter) FetchOHLCV(symbol, timeframe string, since int64, limit int, p
 			}
 		}
 		cur = pageEnd
+		sparse = len(rsp.C) == 0
 		if len(rsp.C) > 0 {
 			cur = max(cur, rsp.C[len(rsp.C)-1].T+tfMS)
 		}
@@ -338,6 +345,9 @@ func (e *Lighter) FetchFundingRateHistory(symbol string, since int64, limit int,
 		return nil, err
 	}
 	until := utils.GetMapVal(args, banexg.ParamUntil, int64(0))
+	if since > 0 && until > 0 && since >= until || since >= e.MilliSeconds() {
+		return []*banexg.FundingRate{}, nil // nothing has settled yet; the venue rejects an empty range
+	}
 	return banexg.FundingBackward(since, until, limit, 100, func(end int64) ([]*banexg.FundingRate, *errs.Error) {
 		if end <= 0 {
 			end = e.MilliSeconds()

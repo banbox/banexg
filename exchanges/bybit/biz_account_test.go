@@ -48,7 +48,7 @@ func TestParseBybitBalance(t *testing.T) {
 
 	asset := parsed.Assets["USDT"]
 	assertFloatNear(t, asset.Free, 80)
-	assertFloatNear(t, asset.Used, 15)
+	assertFloatNear(t, asset.Used, 40) // equity not available: 15 occupied plus the rest of the equity above the wallet
 	assertFloatNear(t, asset.Total, 120)
 	assertFloatNear(t, asset.Debt, 7)
 	assertFloatNear(t, asset.UPol, 1.5)

@@ -118,18 +118,20 @@ func (e *Cryptocom) FetchOHLCV(symbol, timeframe string, since int64, limit int,
 	}
 	args["instrument_name"], args["timeframe"] = market.ID, period
 	var res []*banexg.Kline
+	now, emptyRun := e.MilliSeconds(), 0
 	for len(res) < limit {
 		req := utils.SafeParams(args)
 		count := min(maxCandles, limit-len(res))
 		req["count"] = count
-		// the venue answers with the NEWEST `count` candles of the range, so a forward page needs its own end
-		var pageEnd int64
+		// the venue returns the last `count` candles of [start_ts, end_ts), so paging forward
+		// must bound every request to a window of `count` candles
+		var end int64
 		if forward {
-			pageEnd = since + int64(count)*tfMs - 1
-			if until > 0 {
-				pageEnd = min(pageEnd, until)
+			end = since + int64(count)*tfMs
+			if until > 0 && until < end {
+				end = until
 			}
-			req["start_ts"], req["end_ts"] = since, pageEnd
+			req["start_ts"], req["end_ts"] = since, end
 		} else if until > 0 {
 			req["end_ts"] = until
 		}
@@ -150,10 +152,16 @@ func (e *Cryptocom) FetchOHLCV(symbol, timeframe string, since int64, limit int,
 		slices.SortFunc(page, func(a, b *banexg.Kline) int { return int(a.Time - b.Time) })
 		if forward {
 			res = append(res, page...)
-			since = pageEnd + 1 // a window without trades does not end the range
-			if since > e.MilliSeconds() || until > 0 && since > until {
+			if len(page) == 0 {
+				emptyRun++
+			} else {
+				emptyRun = 0
+			}
+			// a short or empty window is a gap, not the end of the data
+			if end >= now || (until > 0 && end >= until) || emptyRun >= maxEmptyWindows {
 				break
 			}
+			since = end
 			continue
 		}
 		if len(page) == 0 {

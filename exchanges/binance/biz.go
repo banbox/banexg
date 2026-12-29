@@ -409,6 +409,7 @@ func (e *Binance) mapMarket(mar *BnbMarket, info *banexg.Info) *banexg.Market {
 	if isOption {
 		market.Exercise = banexg.ExerciseEuropean // Binance options are European style and cash settled
 		market.Rules = &banexg.TradeRules{Delivery: banexg.DeliveryCash}
+		scaleOptionMarket(&market)
 	}
 	return &market
 }
@@ -742,16 +743,20 @@ func (e *Binance) FetchOHLCV(symbol, timeframe string, since int64, limit int, p
 	if priceType != "" {
 		return parseBnbPriceOHLCV(rsp)
 	}
-	// spot, fapi and eapi rows share one layout: [openTime,o,h,l,c,vol,closeTime,quoteVol,trades,takerVol,takerQuote,..]
-	volIndex, buyVolIdx, quoteIdx, quoteMul := 5, 9, 7, 1.0
-	if market.Inverse {
-		// dapi has no quote volume: bar[5] is contracts, each worth ContractSize quote units
-		volIndex, buyVolIdx, quoteIdx = 7, 10, 5
-		if market.ContractSize > 0 {
-			quoteMul = market.ContractSize
-		}
+	volIndex, buyVolIdx, quoteIdx, quoteMul := klineColumns(market)
+	klines, err := parseBnbOHLCV(rsp, volIndex, buyVolIdx, quoteIdx, quoteMul)
+	scaleOptionKlines(market, klines...)
+	return klines, err
+}
+
+// klineColumns locates volume, taker buy volume and quote volume in a kline row (REST array or Vision CSV); quote
+// values are scaled by quoteMul. dapi has no quote volume: columns 5/9 count contracts, each worth ContractSize
+// quote units, and 7/10 are base coin amounts. Options share the spot layout, volume in contracts (scaleOptionKlines).
+func klineColumns(market *banexg.Market) (volIndex, buyVolIndex, quoteIndex int, quoteMul float64) {
+	if market == nil || !market.Inverse {
+		return 5, 9, 7, 1
 	}
-	return parseBnbOHLCV(rsp, volIndex, buyVolIdx, quoteIdx, quoteMul)
+	return 7, 10, 5, banexg.FillCost(market, 1, 0)
 }
 
 /*
@@ -777,7 +782,9 @@ func (e *Binance) SetLeverage(leverage float64, symbol string, params map[string
 		return nil, err
 	}
 	var method string
-	if market.Linear && !market.Option {
+	if market.Option { // option markets are Linear too
+		return nil, errs.NewMsg(errs.CodeNotSupport, "%v options have no leverage setting", e.Name)
+	} else if market.Linear {
 		method = MethodFapiPrivatePostLeverage
 	} else if market.Inverse {
 		method = MethodDapiPrivatePostLeverage
@@ -821,7 +828,9 @@ func (e *Binance) SetMarginMode(symbol, mode string, params map[string]interface
 		return nil, err
 	}
 	var method string
-	if market.Linear && !market.Option {
+	if market.Option {
+		return nil, banexg.ErrMarginModeUnsupported(e.Name, "options have no margin mode setting")
+	} else if market.Linear {
 		method = MethodFapiPrivatePostMarginType
 	} else if market.Inverse {
 		method = MethodDapiPrivatePostMarginType
@@ -1209,7 +1218,9 @@ func (e *Binance) FetchFundingRate(symbol string, params map[string]interface{})
 	}
 	args["symbol"] = market.ID
 	var method string
-	if market.Linear && !market.Option {
+	if market.Option {
+		return nil, errs.NewMsg(errs.CodeUnsupportMarket, "options have no funding rate")
+	} else if market.Linear {
 		method = MethodFapiPublicGetPremiumIndex
 	} else if market.Inverse {
 		method = MethodDapiPublicGetPremiumIndex

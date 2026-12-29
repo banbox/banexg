@@ -43,7 +43,7 @@ func TestParseBybitWsKlineItem(t *testing.T) {
 		"volume":   "12.5",
 		"turnover": "200",
 	}
-	kline := parseBybitWsKlineItem(item)
+	kline := parseBybitWsKlineItem(item, false)
 	if kline == nil {
 		t.Fatalf("unexpected nil kline")
 	}

@@ -101,7 +101,7 @@ func TestWsAccountAndPositions(t *testing.T) {
 
 	wsText(exg, client, `{"action":"snapshot","arg":{"instType":"USDT-FUTURES","channel":"account","coin":"default"},"data":[{"marginCoin":"USDT","frozen":"2","available":"98","maxOpenPosAvailable":"98","equity":"105","unrealizedPL":"5"}]}`)
 	b := <-bals
-	if a := b.Assets["USDT"]; a == nil || a.Free != 98 || a.Used != 2 || a.Total != 105 || a.UPol != 5 {
+	if a := b.Assets["USDT"]; a == nil || a.Free != 98 || a.Used != 7 || a.Total != 105 || a.UPol != 5 {
 		t.Fatalf("balance: %+v", b.Assets["USDT"])
 	}
 	wsText(exg, client, `{"action":"snapshot","arg":{"instType":"USDT-FUTURES","channel":"positions","instId":"default"},"data":[{"posId":"1","instId":"BTCUSDT","marginCoin":"USDT","marginSize":"20","marginMode":"crossed","holdSide":"long","posMode":"hedge_mode","total":"0.1","available":"0.1","openPriceAvg":"46000","leverage":20,"unrealizedPL":"3","liquidationPrice":"40000","cTime":"1700000000000","uTime":"1700000001000"}]}`)

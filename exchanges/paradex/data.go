@@ -8,31 +8,29 @@ import (
 
 // Host keys of Exchange.Hosts.
 const (
-	HostApi   = "api"    // REST, includes the /v1 prefix
-	HostApiV2 = "api_v2" // REST, includes the /v2 prefix
-	HostWs    = "ws"     // websocket
+	HostApi = "api" // REST, includes the /v1 prefix
+	HostWs  = "ws"  // websocket
 )
 
 // Method names of Exchange.Apis.
 const (
-	MethodMarkets        = "markets"
-	MethodSummary        = "summary"
-	MethodKlines         = "klines"
-	MethodBook           = "book"
-	MethodSummaryHistory = "summaryHistory"
-	MethodFundingData    = "fundingData"
-	MethodCreateOrder    = "createOrder"
-	MethodModifyOrder    = "modifyOrder"
-	MethodCancelOrder    = "cancelOrder"
-	MethodCancelByCid    = "cancelByClientId"
-	MethodGetOrder       = "getOrder"
-	MethodGetByCid       = "getOrderByClientId"
-	MethodOpenOrders     = "openOrders"
-	MethodOrderHistory   = "orderHistory"
-	MethodFills          = "fills"
-	MethodPositions      = "positions"
-	MethodBalance        = "balance"
-	MethodAccount        = "account"
+	MethodMarkets      = "markets"
+	MethodSummary      = "summary"
+	MethodKlines       = "klines"
+	MethodBook         = "book"
+	MethodFundingData  = "fundingData"
+	MethodCreateOrder  = "createOrder"
+	MethodModifyOrder  = "modifyOrder"
+	MethodCancelOrder  = "cancelOrder"
+	MethodCancelByCid  = "cancelByClientId"
+	MethodGetOrder     = "getOrder"
+	MethodGetByCid     = "getOrderByClientId"
+	MethodOpenOrders   = "openOrders"
+	MethodOrderHistory = "orderHistory"
+	MethodFills        = "fills"
+	MethodPositions    = "positions"
+	MethodBalance      = "balance"
+	MethodAccount      = "account"
 )
 
 // Websocket channels (the market symbol or ALL is appended after a dot).
@@ -58,14 +56,12 @@ const (
 	defKlineLimit = 500
 	defPageSize   = 100
 	maxPageSize   = 1000
-	// funding_period_hours of the perpetuals
-	fundingPeriodMs   = int64(8 * 3600 * 1000)
-	fundingResolution = "8h" // the summary history interval of one funding period
-	summaryMaxPoints  = 5000 // most intervals one summary history request serves
 )
 
-// timeFrameMap maps the standard timeframes to the kline resolution in minutes.
-var timeFrameMap = map[string]string{"1m": "1", "3m": "3", "5m": "5", "15m": "15", "30m": "30", "1h": "60"}
+// timeFrameMap maps the standard timeframes to the kline resolution in minutes. The venue has no candles above one
+// hour: 4h and 1d are built from hourly ones on UTC boundaries.
+var timeFrameMap = map[string]string{"1m": "1", "3m": "3", "5m": "5", "15m": "15", "30m": "30", "1h": "60",
+	"4h": "60", "1d": "60"}
 
 // ParamRecvWindow limits (ms) how long after its signature time an order is still accepted.
 const ParamRecvWindow = "recvWindow"

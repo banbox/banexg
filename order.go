@@ -8,6 +8,7 @@ import (
 
 	"github.com/banbox/banexg/errs"
 	"github.com/banbox/banexg/utils"
+	"github.com/shopspring/decimal"
 )
 
 // DefaultTif is the time in force of an order that sets none: the option TimeInForce when configured, else DAY for
@@ -32,15 +33,16 @@ func (e *Exchange) PopTif(args map[string]interface{}, m *Market) string {
 
 // Order quantities and cost. Amount, Filled and Remaining (and Trade/MyTrade.Amount, Position.Contracts, order book
 // sizes, ticker volumes) are in base-asset units for crypto spot and contract markets: the adapter converts to and
-// from the venue's contracts with Market.ContractSize (SizeMul) on both the order and the response side. Two
-// exceptions keep the venue's unit, with Market.ContractSize telling what one unit is worth: inverse contracts
-// (Market.Inverse) count contracts whose face value is ContractSize in the quote currency, and lot-quoted
+// from the venue's contracts with Market.ContractSize (SizeMul) on both the order and the response side; options
+// follow this rule on every venue, coin-settled ones included, their price being the premium per base unit. Two
+// exceptions keep the venue's unit, with Market.ContractSize telling what one unit is worth: inverse futures and
+// swaps (Market.Inverse) count contracts whose face value is ContractSize in the quote currency, and lot-quoted
 // instruments (Market.Asset set: futures, CFDs, shares, FX lots) count lots/shares/units, their notional being
 // quantity x ContractSize x price. Cost is the quote-currency value of the fills, Filled x Average in
 // that same unit: NO contract multiplier is added on top, so Cost/Filled is always the fill price and
 // Cost-delta/Filled-delta the price of a partial fill (FillTracker relies on this). The notional of a lot-quoted
 // market is Cost x SizeMul(market). Trade.Cost follows the same rule (Amount x Price). The exception is inverse
-// contracts (Market.Inverse): their Order/Trade/MyTrade Cost is the quote-currency face value of the fills,
+// futures and swaps: their Order/Trade/MyTrade Cost is the quote-currency face value of the fills,
 // Filled x ContractSize (0 while nothing is filled), independent of the price; use banexg.FillCost. FillTracker
 // therefore takes the price of an inverse fill from Average, not from Cost.
 type Order struct {
@@ -111,13 +113,6 @@ func MergeMyTrades(trades []*MyTrade) (*Order, *errs.Error) {
 		Fee:                 &Fee{},
 	}
 	od.Trades = append(od.Trades, &first.Trade)
-	if first.Fee != nil {
-		od.Fee.Cost = first.Fee.Cost
-		od.Fee.QuoteCost = first.Fee.QuoteCost
-		od.Fee.Currency = first.Fee.Currency
-		od.Fee.IsMaker = first.Fee.IsMaker
-		od.Fee.Rate = first.Fee.Rate
-	}
 	var statusDone bool
 	for _, trade := range trades[1:] {
 		if trade.Amount == 0 {
@@ -137,24 +132,67 @@ func MergeMyTrades(trades []*MyTrade) (*Order, *errs.Error) {
 		od.Price = trade.Average
 		od.ReduceOnly = od.ReduceOnly && trade.ReduceOnly
 		od.Trades = append(od.Trades, &trade.Trade)
-		if trade.Fee != nil {
-			od.Fee.Cost += trade.Fee.Cost
-			od.Fee.QuoteCost += trade.Fee.QuoteCost
-			od.Fee.Currency = trade.Fee.Currency
-			od.Fee.IsMaker = trade.Fee.IsMaker
-			od.Fee.Rate = trade.Fee.Rate
-		}
 		if !statusDone {
 			od.Status = trade.State
 			statusDone = IsOrderDone(trade.State)
 		}
 	}
 
+	fees := make([]*Fee, len(od.Trades))
+	for i, trade := range od.Trades {
+		fees[i] = trade.Fee
+	}
+	if fee := SumFees(fees); fee != nil {
+		od.Fee = fee
+	}
 	if od.Average == 0 && od.Filled > 0 {
 		od.Average = od.Cost / od.Filled
 		od.Price = od.Average
 	}
 	return od, nil
+}
+
+// SumFees adds the fees of the executions of one order. A Fee holds one currency, so amounts of different
+// currencies are never added: a mixed sum has an empty Currency and a zero Cost, and the caller reads the trades'
+// own fees. QuoteCost is the total quote value, 0 when a charged execution has none. nil when there is no fee.
+func SumFees(fees []*Fee) *Fee {
+	var res *Fee
+	var cost, quote decimal.Decimal
+	currency, mixed, quoteKnown := "", false, true
+	for _, fee := range fees {
+		if fee == nil {
+			continue
+		}
+		if res == nil {
+			res = &Fee{Currency: fee.Currency}
+		}
+		res.IsMaker, res.Rate = fee.IsMaker, fee.Rate
+		if fee.Cost == 0 {
+			continue
+		}
+		if currency == "" {
+			currency = fee.Currency
+		}
+		mixed = mixed || fee.Currency != currency
+		quoteKnown = quoteKnown && fee.QuoteCost != 0
+		cost = cost.Add(decimal.NewFromFloat(fee.Cost))
+		quote = quote.Add(decimal.NewFromFloat(fee.QuoteCost))
+	}
+	if res == nil {
+		return nil
+	}
+	if currency != "" {
+		res.Currency = currency
+	}
+	if mixed {
+		res.Currency = ""
+	} else {
+		res.Cost = cost.InexactFloat64()
+	}
+	if quoteKnown {
+		res.QuoteCost = quote.InexactFloat64()
+	}
+	return res
 }
 
 func IsOrderDone(status string) bool {

@@ -270,6 +270,10 @@ func TestParseTicker(t *testing.T) {
 	if _, ok := og.Info.Map()["greeks"]; !ok || og.Info.Map()["mark_iv"] == nil || og.Info.Map()["underlying_price"] == nil {
 		t.Fatalf("option greeks/iv must stay in Info: %v", og.Info)
 	}
+	exg.MarketsById[otk.InstrumentName] = []*banexg.Market{{ID: otk.InstrumentName, Symbol: "BTC/USD:BTC-261211-40000-C", Type: banexg.MarketOption, Option: true, Inverse: true}}
+	if og = exg.parseTicker(otk, oinfo); og.QuoteVolume != 0 { // a coin-settled option has no turnover in its price unit
+		t.Fatalf("option quote volume: %v", og.QuoteVolume)
+	}
 }
 
 func bookMsg(typ string, prev, id int64, bids, asks string) *wsBook {

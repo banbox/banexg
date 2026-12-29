@@ -41,7 +41,8 @@ const (
 const AlgoIDPrefix = "algo:"
 
 var (
-	// timeFrameMap are the futures granularity names; spot differs for minutes/hours/days
+	// timeFrameMap are the futures granularity names; spot differs for minutes/hours/days.
+	// Bitget's plain 6H and longer candles open on UTC+8 boundaries; the *utc names open on UTC ones.
 	timeFrameMap = map[string]string{
 		"1m": "1m", "3m": "3m", "5m": "5m", "15m": "15m", "30m": "30m",
 		"1h": "1H", "4h": "4H", "6h": "6Hutc", "12h": "12Hutc",

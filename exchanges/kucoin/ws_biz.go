@@ -468,7 +468,7 @@ func (e *KuCoin) handleWsCandle(client *banexg.WsClient, topic, arg string, raw 
 	kline := banexg.Kline{Time: ts, Open: utils.StrToFloat(c[1]), Close: utils.StrToFloat(c[2]), High: utils.StrToFloat(c[3]), Low: utils.StrToFloat(c[4]),
 		Volume: utils.StrToFloat(c[5]), Quote: utils.StrToFloat(c[6])}
 	if !spot { // futures pushes carry the turnover at [5] and the volume in lots at [6] (observed live)
-		kline.Volume, kline.Quote = utils.StrToFloat(c[6])*banexg.SizeMul(market), utils.StrToFloat(c[5])
+		setFutVolume(&kline, market, utils.StrToFloat(c[6]), utils.StrToFloat(c[5]))
 	}
 	e.stamp(client, topic, arg)
 	banexg.WriteOutChan(e.Exchange, client.Prefix("candle"), &banexg.PairTFKline{Kline: kline, Symbol: market.Symbol, TimeFrame: tf}, true)

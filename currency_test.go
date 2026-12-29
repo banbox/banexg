@@ -5,8 +5,8 @@ import (
 	"testing"
 )
 
-// The same markets in any order (MarketMap iteration is random) give the same currencies, and price ticks of a
-// cheap coin or a pair's quote step do not become the precision of the quote currency.
+// The same markets in any order (MarketMap iteration is random) give the same currencies: the finest step a market
+// states, never fewer than MinCurrencyDecimals, and the venue's own list where it has the currency.
 func TestCurrencyPrecisionDoesNotDependOnMarketOrder(t *testing.T) {
 	list := []*Market{
 		{Symbol: "BTC/USDT", Base: "BTC", Quote: "USDT", BaseID: "XBT", QuoteID: "USDT",
@@ -18,7 +18,7 @@ func TestCurrencyPrecisionDoesNotDependOnMarketOrder(t *testing.T) {
 		{Symbol: "ETH/BTC:BTC", Base: "ETH", Quote: "BTC", Settle: "BTC", BaseID: "XETH", QuoteID: "BTC", SettleID: "BTC"},
 		{Symbol: "BTC/USD:USDC", Base: "BTC", Quote: "USD", Settle: "USDC", BaseID: "BTC", SettleID: "USDC"},
 	}
-	want := map[string]float64{"BTC": 8, "USDT": 8, "PEPE": 8, "WEI": 8, "ETH": 8, "USD": 8, "USDC": 8}
+	want := map[string]float64{"BTC": 8, "USDT": 10, "PEPE": 8, "WEI": 12, "ETH": 8, "USD": 8, "USDC": 8}
 	venueList := CurrencyMap{"USDT": {ID: "USDT", Code: "USDT", Name: "Tether", Precision: 6, PrecMode: PrecModeDecimalPlace},
 		"DAI": {ID: "DAI", Code: "DAI", Precision: 1e-10, PrecMode: PrecModeTickSize}}
 	var firstBtcID string
@@ -35,9 +35,10 @@ func TestCurrencyPrecisionDoesNotDependOnMarketOrder(t *testing.T) {
 		}
 		e.setCurrencies(currs, markets)
 		if round%2 == 1 {
-			want["DAI"] = 10
+			want["DAI"], want["USDT"] = 10, 8
 		} else {
 			delete(want, "DAI")
+			want["USDT"] = 10
 		}
 		for code, prec := range want {
 			c := e.CurrenciesByCode[code]
@@ -63,7 +64,7 @@ func TestCurrencyPrecisionDoesNotDependOnMarketOrder(t *testing.T) {
 func TestLedgerDecimalsKeepsPersistedScale(t *testing.T) {
 	e := &Exchange{}
 	e.setCurrencies(nil, MarketMap{"BTC/USDT": {Symbol: "BTC/USDT", Base: "BTC", Quote: "USDT",
-		Precision: &Precision{Quote: 1e-13, ModeQuote: PrecModeTickSize}}})
+		Precision: &Precision{Quote: 0.01, ModeQuote: PrecModeTickSize}}})
 	cur := e.CurrencyByCode("USDT")
 	if got := cur.LedgerDecimals(-1); got != 8 || cur.Decimals() != 8 {
 		t.Fatalf("new ledger: %d", got)

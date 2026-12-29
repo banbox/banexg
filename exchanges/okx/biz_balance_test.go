@@ -15,7 +15,7 @@ func TestParseBalance(t *testing.T) {
 		UTime:   "1705474164160",
 		TotalEq: "100",
 		Details: []BalanceDetail{
-			{Ccy: "USDT", Eq: "10", CashBal: "10", AvailBal: "8", FrozenBal: "2"},
+			{Ccy: "USDT", Eq: "10", CashBal: "10", AvailBal: "8", FrozenBal: "2", Upl: "-1.5"},
 		},
 	}
 	res := parseBalance(exg, bal, nil)
@@ -26,7 +26,7 @@ func TestParseBalance(t *testing.T) {
 	if ast == nil {
 		t.Fatalf("missing asset")
 	}
-	if ast.Free != 8 || ast.Used != 2 || ast.Total != 10 {
+	if ast.Free != 8 || ast.Used != 2 || ast.Total != 10 || ast.UPol != -1.5 {
 		t.Fatalf("unexpected asset: %+v", ast)
 	}
 }
@@ -184,8 +184,7 @@ func TestParsePositionsAll(t *testing.T) {
 // ============================================================================
 
 func TestAPI_FetchBalance(t *testing.T) {
-	needLocal(t)
-	exg := getExchange(nil)
+	exg := getExchange(t, nil)
 	balance, err := exg.FetchBalance(nil)
 	if err != nil {
 		panic(err)
@@ -199,8 +198,7 @@ func TestAPI_FetchBalance(t *testing.T) {
 }
 
 func TestAPI_FetchPositions(t *testing.T) {
-	needLocal(t)
-	exg := getExchange(nil)
+	exg := getExchange(t, nil)
 	// 设置市场为U本位合约市场
 	params := map[string]interface{}{
 		banexg.ParamMarket: banexg.MarketLinear,

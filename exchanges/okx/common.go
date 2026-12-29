@@ -174,13 +174,14 @@ func posSideReq(posSide string) string {
 	return "net"
 }
 
-// scaledByCtVal reports whether the order size must be scaled by ctVal between coins and contracts.
-// Inverse contracts have ctVal in quote currency (USD), so their amount stays in contracts.
+// scaledByCtVal reports whether the order size must be scaled by ContractSize (ctVal x ctMult) between coins and
+// contracts. Inverse futures and swaps have it in quote currency (USD), so their amount stays in contracts; options
+// count base units, coin-settled families included.
 func scaledByCtVal(market *banexg.Market) bool {
-	return market != nil && market.Contract && !market.Inverse && market.ContractSize > 0 && market.ContractSize != 1
+	return market != nil && market.Contract && banexg.SizeMul(market) != 1
 }
 
-// contractsToCoins converts OKX contracts to the banexg amount unit (coins; contracts for inverse).
+// contractsToCoins converts OKX contracts to the banexg amount unit (coins; contracts for inverse futures and swaps).
 func contractsToCoins(market *banexg.Market, sz float64) float64 {
 	if scaledByCtVal(market) {
 		return math.Round(sz*market.ContractSize*1e10) / 1e10

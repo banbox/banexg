@@ -33,6 +33,7 @@ Not supported: TWAP, vaults, subaccounts, withdrawals, batch orders, position TP
 - Create returns only the id (order reported open and unfilled).
 
 ## Limits
+- The venue counts both sides of every match in candle and 24h volumes; the adapter halves them to match the trade stream.
 
 - Tickers have no last trade: `Last` is the mid price.
 - `FetchOrders` filters account history locally.

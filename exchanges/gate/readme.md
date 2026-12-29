@@ -37,7 +37,7 @@ Other keys pass through to Gate (`stp_act`, `status`, `page`, ...).
 
 ## Limitations
 
-- Futures `WatchMyTrades` carries no fee.
+- Futures order rows of the REST API carry fee rates only: `FetchOrder` with `ParamCompleteOrder` sums the fee from the order's fills. `Order.Fee` / `WatchMyTrades` fees of futures come from the `fee` field of the `futures.orders` push (documented, not verified).
 - Order books have no incremental stream or sequence check.
 - One watch call may only mix symbols of one market type.
 - `my_trades_timerange` (used with `since`/`until`) can lag a fill by about a second.

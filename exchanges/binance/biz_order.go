@@ -23,8 +23,8 @@ func (e *Binance) FetchOrder(symbol, orderId string, params map[string]interface
 	}
 	isAlgo := utils.PopMapVal(args, banexg.ParamAlgoOrder, false)
 	complete := utils.PopMapVal(args, banexg.ParamCompleteOrder, false)
-	if complete && (!market.Linear || !market.Swap || isAlgo || strings.HasPrefix(orderId, "algo:")) {
-		return nil, errs.NewMsg(errs.CodeNotSupport, "complete order snapshot requires a regular linear perpetual order")
+	if complete && (!(market.Linear || market.Inverse) || !market.Swap || isAlgo || strings.HasPrefix(orderId, "algo:")) {
+		return nil, errs.NewMsg(errs.CodeNotSupport, "complete order snapshot requires a regular perpetual contract order")
 	}
 	if isAlgoMarketType(market.Type) && (isAlgo || strings.HasPrefix(orderId, "algo:")) {
 		clientOrderId := utils.PopMapVal(args, banexg.ParamClientOrderId, "")
@@ -72,15 +72,19 @@ func (e *Binance) FetchOrder(symbol, orderId string, params map[string]interface
 	case MethodPrivateGetOrder:
 		return parseOrder[*SpotOrder](mapSymbol, rsp)
 	case MethodEapiPrivateGetOrder:
-		return parseOrder[*OptionOrder](mapSymbol, rsp)
+		return e.parseOptionOrder(mapSymbol, rsp)
 	case MethodFapiPrivateGetOrder:
 		order, err := parseOrder[*FutureOrder](mapSymbol, rsp)
 		if err != nil || !complete {
 			return order, err
 		}
-		return e.completeLinearOrder(ctx, market, order, args, tryNum)
+		return e.completeContractOrder(ctx, market, order, args, tryNum)
 	case MethodDapiPrivateGetOrder:
-		return e.parseInverseOrder(mapSymbol, rsp)
+		order, err := e.parseInverseOrder(mapSymbol, rsp)
+		if err != nil || !complete {
+			return order, err
+		}
+		return e.completeContractOrder(ctx, market, order, args, tryNum)
 	case MethodSapiGetMarginOrder:
 		return parseOrder[*MarginOrder](mapSymbol, rsp)
 	default:
@@ -88,16 +92,21 @@ func (e *Binance) FetchOrder(symbol, orderId string, params map[string]interface
 	}
 }
 
-// completeLinearOrder joins the order snapshot with every individual execution.
-// A moving or incomplete execution history is rejected; callers can query again
-// without submitting another order.
-func (e *Binance) completeLinearOrder(ctx context.Context, market *banexg.Market, order *banexg.Order, orderArgs map[string]interface{}, retryNum int) (*banexg.Order, *errs.Error) {
+// completeContractOrder joins the order snapshot with every individual execution, which is the only place the
+// venue reports commissions. A moving or incomplete execution history is rejected; callers can query again
+// without submitting another order. USD-M snapshots carry the quote amount (cumQuote); COIN-M ones only the coin
+// amount (cumBase), so there Cost is the face value of the contracts and completeness rests on the quantity.
+func (e *Binance) completeContractOrder(ctx context.Context, market *banexg.Market, order *banexg.Order, orderArgs map[string]interface{}, retryNum int) (*banexg.Order, *errs.Error) {
 	status := utils.GetMapVal(order.Info.Map(), "status", "")
 	if _, ok := orderStateMap[status]; !ok {
 		return nil, errs.NewMsg(errs.CodeInvalidData, "missing or unsupported complete order status: %s", order.ID)
 	}
 	filled, qtyErr := decimal.NewFromString(utils.GetMapVal(order.Info.Map(), "executedQty", ""))
-	cost, costErr := decimal.NewFromString(utils.GetMapVal(order.Info.Map(), "cumQuote", ""))
+	costKey, tradesMethod := "cumQuote", MethodFapiPrivateGetUserTrades
+	if market.Inverse {
+		costKey, tradesMethod = "cumBase", MethodDapiPrivateGetUserTrades
+	}
+	cost, costErr := decimal.NewFromString(utils.GetMapVal(order.Info.Map(), costKey, ""))
 	amount, amountErr := decimal.NewFromString(utils.GetMapVal(order.Info.Map(), "origQty", ""))
 	orderID, idErr := strconv.ParseInt(order.ID, 10, 64)
 	if qtyErr != nil || costErr != nil || amountErr != nil || idErr != nil || orderID <= 0 || filled.IsNegative() || cost.IsNegative() || !amount.IsPositive() || filled.GreaterThan(amount) || market.Settle == "" || order.LastUpdateTimestamp <= 0 {
@@ -118,13 +127,14 @@ func (e *Binance) completeLinearOrder(ctx context.Context, market *banexg.Market
 	if account, ok := orderArgs[banexg.ParamAccount]; ok {
 		args[banexg.ParamAccount] = account
 	}
-	quantity, quote, fee := decimal.Zero, decimal.Zero, decimal.Zero
+	quantity, quote := decimal.Zero, decimal.Zero
+	var fees []*banexg.Fee
 	var cursor int64 = -1
 	seen := make(map[int64]bool)
 	order.Trades = nil
 	order.LastTradeTimestamp = 0
 	for {
-		rsp := e.RequestApiRetry(ctx, MethodFapiPrivateGetUserTrades, args, retryNum)
+		rsp := e.RequestApiRetry(ctx, tradesMethod, args, retryNum)
 		if rsp.Error != nil {
 			return nil, rsp.Error
 		}
@@ -147,21 +157,36 @@ func (e *Binance) completeLinearOrder(ctx context.Context, market *banexg.Market
 		lastID := cursor
 		for _, trade := range trades {
 			qty, qErr := decimal.NewFromString(trade.Qty)
-			quoteQty, cErr := decimal.NewFromString(trade.QuoteQty)
 			commission, fErr := decimal.NewFromString(trade.Commission)
 			price, pErr := decimal.NewFromString(trade.Price)
-			if qErr != nil || cErr != nil || fErr != nil || pErr != nil || !qty.IsPositive() || !price.IsPositive() || quoteQty.IsNegative() || trade.Time <= 0 || trade.Time > order.LastUpdateTimestamp || trade.Symbol != market.ID || strconv.FormatInt(trade.OrderID, 10) != order.ID || trade.CommissionAsset != market.Settle || trade.ID < 0 || trade.ID <= cursor || seen[trade.ID] {
+			var quoteQty decimal.Decimal
+			var cErr error
+			if market.Inverse {
+				quoteQty = decimal.NewFromFloat(banexg.FillCost(market, qty.InexactFloat64(), price.InexactFloat64()))
+			} else {
+				quoteQty, cErr = decimal.NewFromString(trade.QuoteQty)
+			}
+			if qErr != nil || cErr != nil || fErr != nil || pErr != nil || !qty.IsPositive() || !price.IsPositive() || quoteQty.IsNegative() || trade.Time <= 0 || trade.Time > order.LastUpdateTimestamp || trade.Symbol != market.ID || strconv.FormatInt(trade.OrderID, 10) != order.ID || trade.CommissionAsset == "" || trade.ID < 0 || trade.ID <= cursor || seen[trade.ID] {
 				return nil, errs.NewMsg(errs.CodeInvalidData, "incomplete or invalid execution history for order %s", order.ID)
 			}
 			seen[trade.ID] = true
 			lastID = max(lastID, trade.ID)
 			quantity = quantity.Add(qty)
 			quote = quote.Add(quoteQty)
-			fee = fee.Add(commission)
+			// the commission may be charged in another asset than the settlement one (BNB discount)
+			fee := &banexg.Fee{IsMaker: trade.Maker, Currency: e.SafeCurrencyCode(trade.CommissionAsset), Cost: commission.InexactFloat64()}
+			switch {
+			case fee.Currency != market.Settle: // no price to value it in quote
+			case market.Inverse: // a COIN-M commission is in coin, its quote value follows the fill price
+				fee.QuoteCost = commission.Mul(price).InexactFloat64()
+			default:
+				fee.QuoteCost = fee.Cost
+			}
+			fees = append(fees, fee)
 			order.LastTradeTimestamp = max(order.LastTradeTimestamp, trade.Time)
-			order.Trades = append(order.Trades, &banexg.Trade{ID: strconv.FormatInt(trade.ID, 10), Order: order.ID, Symbol: market.Symbol, Amount: qty.InexactFloat64(), Price: price.InexactFloat64(), Cost: quoteQty.InexactFloat64(), Timestamp: trade.Time, Side: strings.ToLower(trade.Side), Maker: trade.Maker, Fee: &banexg.Fee{Currency: market.Settle, Cost: commission.InexactFloat64(), QuoteCost: commission.InexactFloat64()}})
+			order.Trades = append(order.Trades, &banexg.Trade{ID: strconv.FormatInt(trade.ID, 10), Order: order.ID, Symbol: market.Symbol, Amount: qty.InexactFloat64(), Price: price.InexactFloat64(), Cost: quoteQty.InexactFloat64(), Timestamp: trade.Time, Side: strings.ToLower(trade.Side), Maker: trade.Maker, Fee: fee})
 		}
-		if quantity.GreaterThan(filled) || quote.GreaterThan(cost) {
+		if quantity.GreaterThan(filled) || !market.Inverse && quote.GreaterThan(cost) {
 			return nil, errs.NewMsg(errs.CodeInvalidData, "execution history exceeds order snapshot: %s", order.ID)
 		}
 		if len(trades) < 1000 {
@@ -173,12 +198,14 @@ func (e *Binance) completeLinearOrder(ctx context.Context, market *banexg.Market
 		cursor = lastID
 		args["fromId"] = cursor + 1
 	}
-	if !quantity.Equal(filled) || !quote.Equal(cost) {
+	if !quantity.Equal(filled) || !market.Inverse && !quote.Equal(cost) {
 		return nil, errs.NewMsg(errs.CodeInvalidData, "incomplete execution history for order %s", order.ID)
 	}
-	order.Fee.Cost = fee.InexactFloat64()
-	order.Fee.QuoteCost = order.Fee.Cost
-	order.Average = cost.Div(filled).InexactFloat64()
+	order.Fee = banexg.SumFees(fees)
+	order.Fee.IsMaker = false // per trade
+	if !market.Inverse {
+		order.Average = cost.Div(filled).InexactFloat64()
+	}
 	order.Remaining = amount.Sub(filled).InexactFloat64()
 	return order, nil
 }
@@ -232,7 +259,7 @@ func (e *Binance) FetchOrders(symbol string, since int64, limit int, params map[
 	if loopArgNum == 0 {
 		return nil, errs.NewMsg(errs.CodeParamInvalid, "one of since/limit/until is required")
 	}
-	if until == 0 && since == 0 {
+	if until == 0 {
 		until = bntp.UTCStamp()
 	}
 
@@ -287,7 +314,7 @@ func (e *Binance) doFetchOrders(args map[string]interface{}, method string, mark
 	case MethodPrivateGetAllOrders:
 		return parseOrders[*SpotOrder](mapSymbol, rsp)
 	case MethodEapiPrivateGetHistoryOrders:
-		return parseOrders[*OptionOrder](mapSymbol, rsp)
+		return e.parseOptionOrders(mapSymbol, rsp)
 	case MethodFapiPrivateGetAllOrders:
 		return parseOrders[*FutureOrder](mapSymbol, rsp)
 	case MethodDapiPrivateGetAllOrders:
@@ -387,7 +414,7 @@ func (e *Binance) FetchOpenOrders(symbol string, since int64, limit int, params 
 	case MethodPrivateGetOpenOrders:
 		return parseOrders[*SpotOrder](mapSymbol, rsp)
 	case MethodEapiPrivateGetOpenOrders:
-		return parseOrders[*OptionOrder](mapSymbol, rsp)
+		return e.parseOptionOrders(mapSymbol, rsp)
 	case MethodFapiPrivateGetOpenOrders:
 		return parseOrders[*FutureOrder](mapSymbol, rsp)
 	case MethodDapiPrivateGetOpenOrders:
@@ -492,9 +519,11 @@ func (e *Binance) EditOrder(symbol, orderId, side string, amount, price float64,
 		return market.Symbol
 	}
 	if method == MethodFapiPrivatePutOrder {
-		return parseOrder[*FutureOrder](mapSymbol, rsp)
+		od, err := parseOrder[*FutureOrder](mapSymbol, rsp)
+		return e.withFillPrice(market, od, params), err
 	} else if method == MethodDapiPrivatePutOrder {
-		return e.parseInverseOrder(mapSymbol, rsp)
+		od, err := e.parseInverseOrder(mapSymbol, rsp)
+		return e.withFillPrice(market, od, params), err
 	} else {
 		return nil, errs.NewMsg(errs.CodeRunTime, "invalid method for EditOrder: %s", method)
 	}
@@ -555,11 +584,13 @@ func (e *Binance) CancelOrder(id string, symbol string, params map[string]interf
 		return market.Symbol
 	}
 	if method == MethodFapiPrivateDeleteOrder {
-		return parseOrder[*FutureOrder](mapSymbol, rsp)
+		od, err := parseOrder[*FutureOrder](mapSymbol, rsp)
+		return e.withFillPrice(market, od, params), err
 	} else if method == MethodDapiPrivateDeleteOrder {
-		return e.parseInverseOrder(mapSymbol, rsp)
+		od, err := e.parseInverseOrder(mapSymbol, rsp)
+		return e.withFillPrice(market, od, params), err
 	} else if method == MethodEapiPrivateDeleteOrder {
-		return parseOrder[*OptionOrder](mapSymbol, rsp)
+		return e.parseOptionOrder(mapSymbol, rsp)
 	} else {
 		// spot margin sor
 		return parseOrder[*SpotOrder](mapSymbol, rsp)
@@ -700,27 +731,14 @@ func (o *SpotOrder) ToStdOrder(mapSymbol func(string) string, info *banexg.Info)
 	result.Timestamp = timeStamp
 	result.Datetime = utils.ISO8601(timeStamp)
 	// calc fee and average from trades
-	average, filled, feeAmt, feeAsset := calcFills(o.Fills)
+	average, filled, fee := calcFills(o.Fills, result.Symbol)
 	if filled > 0 {
 		result.Average = average
 		if result.Price == 0 {
 			result.Price = average
 		}
 		result.Filled = filled
-		if result.Fee == nil {
-			result.Fee = &banexg.Fee{
-				Currency: feeAsset,
-				Cost:     feeAmt,
-			}
-		} else {
-			result.Fee.Cost = feeAmt
-			result.Fee.Currency = feeAsset
-		}
-		if strings.HasPrefix(result.Symbol, feeAsset) {
-			result.Fee.QuoteCost = feeAmt * average
-		} else {
-			result.Fee.QuoteCost = feeAmt
-		}
+		result.Fee = fee
 	}
 	return result
 }
@@ -742,7 +760,7 @@ func (o *OptionOrder) ToStdOrder(mapSymbol func(string) string, info *banexg.Inf
 	result.Average = avgPrice
 	result.Amount = float64(o.Quantity)
 	result.Fee = &banexg.Fee{Currency: o.QuoteAsset, Cost: float64(o.Fee), QuoteCost: float64(o.Fee)}
-	result.PostOnly = o.PostOnly
+	result.PostOnly = o.PostOnly || result.PostOnly // or timeInForce GTX
 	return result
 }
 
@@ -844,24 +862,32 @@ func (e *Binance) parseInverseOrders(mapSymbol func(string) string, rsp *banexg.
 	return ods, err
 }
 
-func calcFills(fills []*SpotFill) (float64, float64, float64, string) {
+// calcFills returns the average price, quantity and fee of the fills of a spot order; symbol is BASE/QUOTE.
+func calcFills(fills []*SpotFill, symbol string) (float64, float64, *banexg.Fee) {
 	if len(fills) == 0 {
-		return 0, 0, 0, ""
+		return 0, 0, nil
 	}
-	var totCost, totAmt, totFee = float64(0), float64(0), float64(0)
-	var feeCurr string
+	base, quoteCode, _ := strings.Cut(symbol, "/")
+	var totCost, totAmt = float64(0), float64(0)
+	fees := make([]*banexg.Fee, 0, len(fills))
 	for _, f := range fills {
 		price, _ := strconv.ParseFloat(f.Price, 64)
 		qty, _ := strconv.ParseFloat(f.Qty, 64)
 		feeCost, _ := strconv.ParseFloat(f.Commission, 64)
-		feeCurr = f.CommissionAsset
+		fee := &banexg.Fee{Currency: f.CommissionAsset, Cost: feeCost}
+		switch f.CommissionAsset {
+		case base:
+			fee.QuoteCost = feeCost * price
+		case quoteCode:
+			fee.QuoteCost = feeCost
+		}
+		fees = append(fees, fee)
 		totAmt += qty
-		totFee += feeCost
 		totCost += qty * price
 	}
 	average := float64(0)
 	if totAmt > 0 {
 		average = totCost / totAmt
 	}
-	return average, totAmt, totFee, feeCurr
+	return average, totAmt, banexg.SumFees(fees)
 }

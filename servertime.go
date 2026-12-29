@@ -242,14 +242,14 @@ func (e *Exchange) ServerTimeBy(method, path string, unit time.Duration, params 
 	if rsp.Error != nil {
 		return 0, rsp.Error
 	}
-	res, err := parseServerTime(rsp.Content, path, unit)
+	res, err := parseClockTime(rsp.Content, path, unit)
 	if err == nil && (res < minVenueMS || res > maxVenueMS) {
 		return 0, errs.NewMsg(errs.CodeInvalidResponse, "implausible server time %d in %.200s", res, rsp.Content)
 	}
 	return res, err
 }
 
-func parseServerTime(content, path string, unit time.Duration) (int64, *errs.Error) {
+func parseClockTime(content, path string, unit time.Duration) (int64, *errs.Error) {
 	val := json.RawMessage(content)
 	if path != "" {
 		for _, key := range strings.Split(path, ".") {

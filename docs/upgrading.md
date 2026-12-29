@@ -1,6 +1,167 @@
-# 升级指南（相对上一发布版本）
+# 升级指南
 
-本次重构**不保留向后兼容**。各场所的完整选项、参数、凭证字段与能力，用 `bex.Describe(name)`（无需凭证）查询。
+- [从 v1.0.4 升级](#从-v104-升级)
+- [从 v1.0.3 升级](#从-v103-升级)
+- [从 v1.0.2 升级](#从-v102-升级)
+- [从 v1.0.1 升级](#从-v101-升级)
+- 更早版本升级到 v1.0 系列：另读第 1–8 节（文中“上一发布版本”指 v1.0 之前的版本）。
+
+## 从 v1.0.4 升级
+
+### Binance Vision 归档下载超时
+
+单次尝试连续 30 秒收不到响应头或数据即中止，换另一个下载地址重试（原来只能等单次总超时）；单次总超时由 2 分钟放宽到 10 分钟，慢速链路上的大文件不再被截断。仍最多尝试 6 次，全部停滞时返回 `CodeTimeout`（约 3.5 分钟，原来约 12.5 分钟）；传入的 `ctx` 取消后立即返回。公开接口不变。
+
+## 从 v1.0.3 升级
+
+### 账户余额：Total 一律是权益，UPol 一律是其中的浮盈亏
+
+`Asset.Total` 含未实现盈亏，`Asset.UPol` 是 `Total` 里已含的那部分（场所不报告时为 0），账户现金是 `Total - UPol`，`Free + Used = Total` 不变。以下场所此前不符合，数值有变化（离线单测验证，未用真实账户）：
+
+| 场所 | 旧 | 新 |
+|---|---|---|
+| bingx 永续（REST） | `Total` 是钱包余额（不含 `UPol`），`Used` 为占用加冻结保证金 | `Total` = `equity`，`Used` = `Total - Free` |
+| extended | `Total` 是钱包余额，`Used` 为初始保证金 | `Total` = `equity`，`Used` = `Total - Free` |
+| paradex | 结算币 `Total` 是代币余额，`Used` 为初始保证金 | `Total` = `account_value`，`Used` = `Total - Free` |
+| saxo | `Total` 是 `CashBalance` | `Total` = `TotalValue - NonMarginPositionsValue`（全额买入的持仓仍按持仓计） |
+| okx（REST 与推送） | 不填 `UPol` | `UPol` = `upl` |
+
+未覆盖（余额推送只带钱包余额或场所不给逐币浮盈亏，`UPol` 为 0 且 `Total` 可能不含浮盈亏）：bingx 合约的 `WatchBalance` 推送、kraken 合约（flex 账户）、lighter。
+
+## 从 v1.0.2 升级
+
+### 期权口径（破坏性）
+
+所有场所的加密期权（含币本位）统一为：数量是**基础币数量**，价格是**每 1 基础币的权利金**，`Cost = Filled × Average`。调用方不需要乘任何乘数（与 U 本位合约同一条规则，与 `Market.Inverse` 无关）。`Market.ContractSize` 只是场所一张对应的基础币数量。
+
+| 场所 | 旧 | 新 |
+|---|---|---|
+| binance | 数量为张、价格为每张权利金（DOGE 一张 1000、XRP 100，其余 1） | 数量 × unit、价格 ÷ unit：下单、订单、盘口、K 线、ticker、逐笔、标记价、精度与限额 |
+| okx | 数量为张，`ContractSize` 忽略 `ctMult`（恒为 1，实际一张 0.01 BTC 等） | `ContractSize = ctVal × ctMult`，数量换算为币（BTC-USD 币本位族同样换算） |
+| bybit、deribit | 已是基础币 | 不变 |
+
+- `banexg.SizeMul`、`FillCost`、`FillTracker` 不再把 `Inverse` 的期权当反向合约（deribit、okx 币本位期权）。
+- binance 期权此前下单发往 U 本位合约端点、客户端订单号参数名错误、订单响应无法解析，现已修复；`WatchTrades` 原先订到无数据的路由且推送进错通道，`WatchMarkPrices` 原先订不到数据，现改按标的订阅（须传 symbols）。下单与订单解析未用真实账户验证。
+- bybit 期权 ticker 的 `QuoteVolume`、deribit 币本位期权 ticker 的 `QuoteVolume` 现为 0（场所只给标的名义价值 / USD 额，不是权利金成交额）。
+- okx 币本位期权 ticker 的 `QuoteVolume` 原为张数，现为币数 × 最新价。
+- **需重下**：binance unit≠1 期权（DOGE、XRP）的 K 线（价格与成交量都变）；okx 期权 K 线不受影响（原本就按币）。
+
+### pacifica、extended 成交量（破坏性）
+
+两家的 K 线与 24 小时成交量把每笔成交按买卖双方各计一次，恰为公开逐笔之和的 2 倍；现在除以 2，与逐笔及其他场所一致。影响 `FetchOHLCV`、K 线推送（pacifica，含 `TradeNum`）与 ticker 的 `BaseVolume/QuoteVolume`。已落库的这两家 K 线成交量是旧值的 2 倍，需重新下载。
+
+其余此前未核对的场所（okx、bitget、bingx、hyperliquid、kraken、aster、backpack、lighter、dydx、paradex、grvt、edgex）成交量与逐笔一致。
+
+### Binance 合约下单返回值
+
+- U 本位下单响应即使带 `newOrderRespType=RESULT`，已成交订单也只有 `executedQty`，没有 `avgPrice`/`cumQuote`，此前 `CreateOrder` 返回的市价单 `Average`、`Cost` 为 0。现在合约（U 本位、币本位）的 `CreateOrder`/`EditOrder`/`CancelOrder` 返回值有成交量而缺均价时，多一次订单查询补齐；查询失败不影响下单结果，此时两项仍为 0，可再 `FetchOrder`。手续费仍需 `FetchOrder` + `ParamCompleteOrder`。
+
+### 账户余额的 Used
+
+余额统一为 `Free + Used = Total`（口径见 [exg_workflow.md](exg_workflow.md)“字段语义口径”第 10 条），`Total` 与 `Free` 多数场所不变：
+
+| 场所 | 变化 |
+|---|---|
+| binance（及 aster）U 本位、币本位 | `Used` 原为维持保证金，现为 `Total - Free`（即持仓与挂单的初始保证金）；新增填充 `Equity`、`Margin`（初始保证金）、`MarginFree`。`ParamSettledCash` 下 `Free` 不超过钱包余额。联合保证金模式 `Free` 可大于 `Total`，此时 `Used` 为初始保证金 |
+| okx | `Used` 原为 `frozenBal`，现为 `Total - Free`；推送中 `availBal` 为 0 时 `Free` 现为 0（原误取 `cashBal`） |
+| bybit | `Free` 在浮亏时按权益扣减；`Used` 为 `Total - Free`（含未计入 `Free` 的浮盈） |
+| bitget、gate、kucoin、mexc 合约 | `Used` 改为 `Total - Free`（bitget 原来缺持仓保证金） |
+
+binance 私有推送的余额也满足同一恒等式（原来合约只把钱包余额写进 `Free`、现货只改 `Free`，`Total/Used` 与 `Balances.Free/Used/Total` 三个 map 停在旧值）：合约账户更新只带钱包余额，现在收到后读一次 REST 快照再推送（进行中的读取合并后续事件；读取失败时推送按钱包变化推算的估计值；回放模式只推估计值）。场所不推送挂单占用的变化。每次推送是新对象，不再改写已推出的对象。
+
+需要维持保证金的调用方读 `Position.MaintMargin` 或 `Info`。账户的现金部分（不含浮盈亏）是 `Total - UPol`，不要在 `Free + Used` 上再加 `UPol`。
+
+### 手续费币种
+
+`Fee` 只有一个币种，不同币种的金额不相加。新增 `banexg.SumFees`：同币种求和；混合币种时 `Currency` 为空、`Cost` 为 0，逐笔读 `Order.Trades[i].Fee`；`QuoteCost` 在任一收费成交无法换算时为 0。`MergeMyTrades` 改用它（原来把不同币种相加、记为最后一个币种）。
+
+- binance `FetchOrder` + `ParamCompleteOrder`：手续费币种不是结算币（BNB 抵扣）时原来返回 `CodeInvalidData`，现在按成交的 `commissionAsset` 返回。
+- binance 现货下单返回的 `Fee`：多币种成交不再相加；BNB 等第三种币的 `QuoteCost` 现为 0（原来、以及 ws 成交推送原来，都误填了 BNB 数量）。
+
+### binance 新建算法单的查询
+
+场所在接受算法单后数秒内（实测最长 3.7 秒）查询返回“订单不存在”（最终一致性）。同一实例创建后 10 秒内的这类应答，`FetchOrder` 现返回 `CodeExecutionUnknown`（原为 `CodeOrderNotFound`，易被当成未下单）；稍后再查即可，适配器不在内部等待重试。其他实例或进程查询仍得到 `CodeOrderNotFound`。
+
+### binance 期权不支持的调用
+
+期权品种在目录里也标记为 `Linear`，以下调用原来发往 U 本位端点（或返回现货余额），现返回明确错误：`SetLeverage`、`SetMarginMode`（`CodeNotSupport`），`FetchFundingRate`（`CodeUnsupportMarket`），期权市场的 `FetchBalance`（`CodeNotSupport`，期权账户未实现）。期权 `postOnly` 下单现在同时发送 `postOnly=true` 与 `timeInForce=GTX`，订单按任一项识别为 post only。未用真实账户验证。
+
+### 合约订单手续费
+
+- deribit：订单对象没有手续费字段（buy/sell 结果里的即时成交除外）。`FetchOrder` 现支持 `ParamCompleteOrder`，读 `get_user_trades_by_order`（24 小时前的读历史记录）填 `Order.Fee` 与 `Trades`。未用真实账户验证。
+- gate：REST 合约订单行只有费率，没有金额。`FetchOrder` 现支持 `ParamCompleteOrder`：多一次私有请求读该订单成交，填 `Order.Fee` 与 `Trades`；成交与已成交量对不上时报错（稍后重查）。`futures.orders` 推送（及行内带 `fee` 时）填 `Order.Fee`，`WatchMyTrades` 按增量给出手续费。未用真实账户验证。
+
+## 从 v1.0.1 升级
+
+### 成交量单位（破坏性）
+
+口径见 [exg_workflow.md](exg_workflow.md)“字段语义口径”第 1 条：`Kline.Volume/BuyVolume`、`Ticker.BaseVolume` 为基础币数量（反向合约也是币数，不是张数），`Quote`、`Ticker.QuoteVolume` 为计价币成交额。订单、成交与盘口数量不变。
+
+### 需重新下载的历史数据
+
+已落库的数据不会自动改正，需删除后重新下载。“旧值”指 v1.0.1 返回的值。
+
+| 场所 / 数据 | 旧值 | 受影响路径 |
+|---|---|---|
+| binance 币本位 K 线 | `Quote` = 币数 | Vision 归档下载（`FetchOHLCVArchive`）；REST 下载的正确 |
+| binance 币本位 K 线 | `Volume` = 张数；`Quote`、`BuyVolume`、`TradeNum` = 0 | 实时 K 线 |
+| binance 现货、U 本位 K 线 | `Quote`、`BuyVolume`、`TradeNum` = 0 | 实时 K 线 |
+| bybit、mexc 反向 K 线 | `Volume` 与 `Quote` 对调（张数 / 币数） | REST、实时 K 线 |
+| htx 反向 K 线 | `Volume` = 张数 | REST、实时 K 线 |
+| gate 反向 K 线 | `Volume` = 张数（现为估算的币数） | REST、实时 K 线 |
+| gate 合约 K 线（正向与反向） | `Quote` = 0 | 实时 K 线 |
+| kucoin 反向 K 线 | `Volume` = 张数（现为估算的币数）；`Quote` = 0（REST）或张数（实时） | REST、实时 K 线 |
+| bitget 6h、12h、1d、3d、1w、1M K 线（现货与合约） | 按 UTC+8 切分（现按 UTC） | REST |
+| cryptocom K 线 | 带 `since` 的请求在其后超过一页（`min(300, limit)` 根）时只返回靠后的数据，可能有缺口 | REST 向后翻页 |
+| paradex 资金费历史 | 每几秒一条的 8 小时费率采样（现为每小时结算费率） | `FetchFundingRateHistory` |
+| backpack 资金费历史 | 含尚未结束周期的预估值 | `FetchFundingRateHistory` |
+
+ticker 同样改正：binance 币本位原来 `QuoteVolume` = 0；bybit、mexc 反向原来 `BaseVolume` 与 `QuoteVolume` 对调；htx 反向原来 `BaseVolume` 为面值成交额、`QuoteVolume` 再乘了一次面值。
+
+### 资金费
+
+- paradex `FetchFundingRateHistory` 改为**每小时结算**：`Timestamp` 是整点，`FundingRate` 是该小时实付费率（`Info.fundingIntervalHours` = 1），区间内求和即持仓实际支付。每条结算需一次请求；不带 `since` 默认最近 100 条，带 `since` 而 `limit <= 0` 则一直读到当前。`FetchFundingRate` 仍返回 8 小时费率。
+- backpack 不再返回进行中的周期。lighter 在所请求区间尚无结算时返回空列表而不是报错。
+- binance 币本位 `FetchFundingRate` 修复解码失败。
+
+### 资金流水（`FetchIncomeHistory`）分页
+
+统一约定（见 `IncomeFetcher`）：结果按时间**升序**；`since > 0` 返回自 `since`（含）起最早的 `limit` 条，用末条时间继续向后翻页（同一毫秒的行会重复，按 `TranID`/`TradeID` 去重）；`since <= 0` 返回最新的 `limit` 条。
+
+| 场所 | 旧行为 |
+|---|---|
+| okx、bitget | 降序（新到旧），带 `since` 时返回区间内最新的 `limit` 条 |
+| bybit | 降序；只带 `since` 时只覆盖其后 24 小时 |
+| hyperliquid | 升序但返回最新的 `limit` 条，且每类只读一页 |
+
+带 `since` 时，okx、bitget 需读完整个区间，bybit 按 7 天窗口逐段读到 `until` 或当前，请求数随跨度增加。binance 新增支持 `ParamUntil`。
+
+### 币本位订单与手续费（binance）
+
+`ParamCompleteOrder` 现支持币本位永续（原返回 `CodeNotSupport`）：手续费来自逐笔成交，币种为保证金币，`Fee.QuoteCost` = 手续费 × 成交价，`Cost` 为合约面值。普通订单查询仍不含手续费；`VerifyExecution` 仍只支持 U 本位。未用真实账户验证。
+
+### K 线
+
+- paradex 新增 `4h`、`1d`（由 1h 按 UTC 聚合）。场所省略的无成交周期，在结束 1 秒后以前收盘价补为零成交量的平线，序列连续。
+- cryptocom 带 `since` 时从 `since` 起连续返回。
+- gate 早于 10000 根历史上限、bingx 现货 1m 早于 7 天保留期的部分按历史起点处理：截断或返回空列表，不再报错。
+- hyperliquid、lighter、pacifica 在小 `limit` 遇到长段无数据时放宽请求窗口，请求数大幅减少。
+- binance 期权 K 线原先解码失败，现可用。
+
+### 市场与币种元数据
+
+- okx 衍生品的 `Market.Base/Quote/Settle` 原为空，现按统一 symbol 填充。
+- 从市场推断币种时（场所不提供币种列表），结算币与 base/quote 不同也会列出；精度取各市场中最细的步长，不再受市场遍历顺序影响。
+- grvt `Market.Created` 恒为 0（未知）：原值是合约创建时间，早于它仍有 K 线。
+
+### 时间
+
+- `FetchServerTime`（`ServerClockFetcher`）：除 binance 外，新增 backpack、bingx、bitget、bybit、coinbase、deribit、dydx、gate、htx、hyperliquid、kraken、kucoin、mexc、okx、paradex。
+- 用本地时钟打时间戳的订单簿现标记 `OrderBook.LocalStamp`：dydx、edgex，以及 bybit、coinbase、kraken 在场所未给时间时。edgex REST 订单簿的 `TimeStamp` 原为 0。
+
+### Go API
+
+新增 `banexg.PageIncomes`、`AggKlines`、`EstBaseVolume`、`(*Exchange).RequestServerTime`；删除 `binance.BnbOptionKline`。
 
 ## 1. 包路径与构造
 
@@ -126,7 +287,7 @@
 
 ### 数据口径
 
-- 数字货币数量一律为基础资产单位（反向合约为张数；手/股计价品种为场所单位）。okx 线性合约与期权的数量精度和最小量随之换算。
+- 数字货币的订单、成交与盘口数量一律为基础资产单位（反向合约为张数；手/股计价品种为场所单位）；K 线与 ticker 成交量见“成交量单位”。okx 线性合约与期权的数量精度和最小量随之换算。
 - `Order.Cost = Filled × Average`（不含合约乘数）；反向合约为计价币面值 `Filled × ContractSize`。
 - `Fee.Cost` 正数为支付，负数为返佣。
 - 单向持仓的 `PositionSide` 统一为 `both`。
@@ -212,7 +373,7 @@
 ### 资金费历史
 
 - 结果按时间升序。`since>0`：从第一条 `>= since` 的记录开始；`limit<=0` 取到 `until`（缺省当前）的全部记录，`limit>0` 取最早的 `limit` 条。`since<=0`：最新的 `limit` 条。
-- Paradex 带 `since` 时每个 8 小时结算周期取一条（来自 v2 市场概况历史，单次请求最多 5000 个周期）。
+- Paradex 资金费连续累计，历史按整点的小时结算返回（见“资金费”相关条目），每条结算一次请求。
 
 ### 历史数据的保留期
 
@@ -240,7 +401,7 @@
 ### 下单与推送
 
 - Binance/Aster 期权订单走 eapi；期权不支持的参数返回 `CodeNotSupport`。
-- Binance 期权订单应答按 eapi 文档解析（数量、价格、手续费为字符串或数字，撤单应答用 `createDate`）；订单数量与价格按合约张计。
+- Binance 期权订单应答按 eapi 文档解析（数量、价格、手续费为字符串或数字，撤单应答用 `createDate`）；订单数量与价格按第 2 节“期权口径”以基础币单位表示。
 - Bybit 合约的平仓单（`reduceOnly`，或双向持仓下卖 `long`/买 `short`）带单个 `stopLossPrice`/`takeProfitPrice` 时成为条件单本身，两者同时给出拒绝；非平仓单上的价格仍是附带的止盈止损。现货不支持 `reduceOnly`。
 - Bybit 现货（含杠杆现货）市价单不支持附带止盈止损（官方只文档化限价单）：带 `takeProfitPrice`/`stopLossPrice` 或原生 `takeProfit`/`stopLoss`/`tpOrderType`/`slOrderType`/`tpLimitPrice`/`slLimitPrice` 时返回 `CodeNotSupport`，不发请求。改用限价单附带，或另下条件单。
 - Bybit 期权不支持条件单（stop/take_profit 类型与 `triggerPrice` 返回 `CodeNotSupport`）。
@@ -252,64 +413,11 @@
 
 ### 币种精度（破坏性）
 
-- `Currency.Precision` 一律为小数位数（`PrecMode=DecimalPlace`）：固定 8 位，场所币种列表给出更细精度时用之，上限 18；不再从市场精度推断，因此与市场加载顺序无关。
-- 由 `Currency.Precision` 派生并已持久化的值（如 banbot 的 `money_scale`）与旧版本不同。**已持久化的小数位继续有效，不要按新值改写或舍入**：旧值来自市场精度，可能比 8 更细（按 8 舍入会丢金额），也可能更粗，且部分场所两次加载结果不同，无法由本库重新推算。调用方：
+- `Currency.Precision` 一律为小数位数（`PrecMode=DecimalPlace`）：场所币种列表含该币种时取列表精度，否则取市场声明的最细步长；不少于 8 位（`MinCurrencyDecimals`），不多于 18 位。结果与市场加载顺序无关。
+- 由 `Currency.Precision` 派生并已持久化的值（如 `money_scale`）可能与现值不同。**已持久化的小数位继续有效，不要按新值改写或舍入**。调用方：
   1. 打开已有账本时，按结算币取账本里存的小数位（同一币种多个值取最大），用 `Currency.LedgerDecimals(stored)` 作为该币种下所有品种（含新增品种）的小数位；
   2. 没有账本记录时传 `-1`，取当前精度；
   3. 与配置中声明值、已存描述的一致性比较都在套用上述结果之后进行。
-
-  需要统一到 8 位时只能把更粗的值放大（无损），不能把更细的值缩小。
-
-下表是用线上公开市场数据对比旧规则（v1.0.1，无密钥）与现规则得到的变化（2026-12）：
-
-| 场所 | 市场 | 旧小数位 → 新（仅列有变化的结算/计价币） |
-|---|---|---|
-| binance | spot | BIDR,BVND,IDR,IDRT: 2→8 |
-| binance | option | USDT: 2→8 |
-| bybit | spot | BTC: 11→8；USDT: 13→8；PLN: 6→8；AED,RLUSD,USD,USD1,USDE,USDG,XUSD: 7→8；ETH,EUR,USDC: 9→8 |
-| bybit | linear | USDC: 7→8 |
-| bybit | inverse | AAVE,ADA,AVAX,BCH,BTC,DOGE,DOT,ETH,HYPE,LINK,LTC,MNT,NEAR,SOL,SUI,UNI,XLM,XRP: 0→8 |
-| bybit | option | USDT: 5→8 |
-| okx | spot | EUR,USDC,USDT: 12→8；BRL1: 3→8；AED,PLN: 4→8；AUD,SGD,USD: 5→8；SOL: 7→8；BRL,BTC: 9→8 |
-| okx | linear | USDT: 无（币种缺失）→8 |
-| okx | inverse | ADA,BCH,BTC,DOGE,DOT,ETC,ETH,FIL,HYPE,LINK,LTC,SOL,SUI,UNI,XRP: 无（币种缺失）→8 |
-| okx | option | BTC,ETH,USD: 无（币种缺失）→8 |
-| gate | spot | USD,USDC: 10→8；ETH: 11→8；BTC,USDT: 14→8；RLUSD: 4→8；GUSD: 5→8；USD1: 7→8 |
-| gate | linear | USDT: 11→8 |
-| gate | inverse | BTC: 0→8 |
-| bitget | spot | USDT: 13→8；U,USDE: 2→8；RLUSD,SOL: 4→8；EUR,USD,USD1: 5→8；USDC: 9→8 |
-| bitget | linear | USDC,USDT: 10→8 |
-| kucoin | spot | ETH: 10→8；BTC,USDT: 12→8；USDG: 2→8；EUR: 4→8；KCS,USD1: 6→8；TRX,USDC: 9→8 |
-| kucoin | linear | USDT: 10→8；USDC: 4→8 |
-| kucoin | inverse | BTC,ETH,SOL,XRP: 0→8 |
-| htx | spot | USDC,USDD: 10→8；ETH,HT: 12→8；BTC,USDT: 14→8；GBP,RUB,UAH: 2→8；BRL,TRY: 3→8；EUR,EUROC,KGST,PYUSD,TRX,USD1: 4→8；USTC: 5→8；HUSD,TUSD: 6→8 |
-| htx | linear | USDT: 10→8 |
-| htx | inverse | BTC,DOGE,ETH,TRX,XRP: 0→8 |
-| mexc | spot | BTC: 10→8；USDC: 13→8；USDT: 14→8；EUR: 9→8 |
-| mexc | linear | USDT: 11→8；USD1: 5→8；USDC: 9→8 |
-| mexc | inverse | ADA,AVAX,BTC,DOGE,ETH,LINK,LTC,SOL,SUI,XRP: 0→8 |
-| bingx | spot | USDT: 16→8；WHALES: 3→8；DOG,ETH,L3,ZKL: 4→8；BTC: 6→8 |
-| bingx | linear | USDC: 7→8 |
-| kraken | spot | BTC: 10 或 8（两次运行不同）→8；EUR,USD: 11→8；USD1: 2→8；EUROP: 2 或 5（两次运行不同）→8；AUSD,EURC: 2 或 8（两次运行不同）→8；AED,JPY: 3→8；DAI: 3 或 8（两次运行不同）→8；CHF,RLUSD,USDD,USDQ,USDR: 5→8；EURCV,FIDD,PYUSD,SOFID: 5 或 2（两次运行不同）→8；CAD,GBP,USDC,USDT: 9→8；AUD: 9 或 8（两次运行不同）→8 |
-| kraken | linear | USD: 11→8 |
-| coinbase | spot | AUD,BRL,CAD,SGD: 4→8；INR: 5→8 |
-| cryptocom | spot | USD: 11→8；BTC: 14→8；CRO,PYUSD: 2→8；EUR: 6→8；USDT: 9→8 |
-| cryptocom | linear | USD: 11→8 |
-| deribit | spot | USDE: 1→8；USDT: 4→8 |
-| deribit | inverse | ETH: 0→8；BTC: 不可用→8 |
-| deribit | option | ETH: 1→8；BTC: 2→8；USDC: 不可用→8 |
-| backpack | spot | USDC: 9→8 |
-| backpack | linear | USDC: 7→8 |
-| hyperliquid | spot | USDE: 6→8；USDH,USDT0: 7→8 |
-| hyperliquid | linear | USDC: 6→8 |
-| lighter | spot | USDC: 6→8 |
-| paradex | linear | USDC: 无（币种缺失）→8 |
-| extended | linear | USD: 6→8 |
-| grvt | linear | USDT: 7→8 |
-| edgex | linear | USDC: 7→8 |
-| pacifica | spot | USDC: 2→8 |
-| pacifica | linear | USDC: 6→8 |
-| dydx | linear | USDC: 5→8 |
 
 ### 服务器时间
 

@@ -54,7 +54,7 @@ func TestCompleteOrderCumulativeExecution(t *testing.T) {
 		{"zero-cost-invalid", "0", "1", nil, 0, true},
 		{"missing-execution", "0.3", "30", []map[string]interface{}{completeTrade(1, "0.1", "10", "0.01", "USDT")}, 0, true},
 		{"newer-execution", "0.1", "10", []map[string]interface{}{completeTrade(1, "0.2", "20", "0.02", "USDT")}, 0, true},
-		{"wrong-fee-currency", "0.1", "10", []map[string]interface{}{completeTrade(1, "0.1", "10", "0.01", "BNB")}, 0, true},
+		{"missing-fee-currency", "0.1", "10", []map[string]interface{}{completeTrade(1, "0.1", "10", "0.01", "")}, 0, true},
 		{"duplicate-execution", "0.2", "20", []map[string]interface{}{completeTrade(1, "0.1", "10", "0.01", "USDT"), completeTrade(1, "0.1", "10", "0.01", "USDT")}, 0, true},
 		{"malformed-fee", "0.1", "10", []map[string]interface{}{completeTrade(1, "0.1", "10", "bad", "USDT")}, 0, true},
 		{"rebate", "0.1", "10", []map[string]interface{}{completeTrade(1, "0.1", "10", "-0.01", "USDT")}, -0.01, false},
@@ -202,5 +202,34 @@ func TestCompleteOrderContextDeadline(t *testing.T) {
 	order, err := e.FetchOrder("BTC/USDT:USDT", "42", map[string]interface{}{banexg.ParamCompleteOrder: true, banexg.ParamContext: ctx})
 	if err == nil || order != nil || time.Since(start) > time.Second {
 		t.Fatalf("deadline not honored: %v", err)
+	}
+}
+
+// Commissions in BNB (fee discount) are reported in BNB; mixed currencies are not added together.
+func TestCompleteOrderOtherFeeAsset(t *testing.T) {
+	for _, tc := range []struct {
+		name, second, wantCurrency string
+		wantFee                    float64
+	}{
+		{"bnb", "BNB", "BNB", 0.000003},
+		{"mixed", "USDT", "", 0},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			e := completeOrderExchange(t, func(w http.ResponseWriter, r *http.Request) {
+				if strings.HasSuffix(r.URL.Path, "/order") {
+					fmt.Fprint(w, completeOrderJSON("0.3", "30"))
+					return
+				}
+				json.NewEncoder(w).Encode([]map[string]interface{}{completeTrade(1, "0.1", "10", "0.000001", "BNB"), completeTrade(2, "0.2", "20", "0.000002", tc.second)})
+			})
+			od, err := e.FetchOrder("BTC/USDT:USDT", "42", map[string]interface{}{banexg.ParamCompleteOrder: true})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if od.Fee.Currency != tc.wantCurrency || od.Fee.Cost != tc.wantFee || od.Fee.QuoteCost != 0 ||
+				od.Trades[0].Fee.Currency != "BNB" || od.Trades[1].Fee.Currency != tc.second {
+				t.Fatalf("fee=%+v", od.Fee)
+			}
+		})
 	}
 }

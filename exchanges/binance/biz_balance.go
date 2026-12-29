@@ -64,6 +64,8 @@ func (e *Binance) FetchBalance(params map[string]interface{}) (*banexg.Balances,
 		method = MethodSapiGetMarginAccount
 	} else if marketType == "funding" {
 		method = MethodSapiPostAssetGetFundingAsset
+	} else if marketType == banexg.MarketOption {
+		return nil, errs.NewMsg(errs.CodeNotSupport, "FetchBalance of the option account is not implemented")
 	}
 	tryNum := e.GetRetryNum("FetchBalance", 1)
 	rsp := e.RequestApiRetry(ctx, method, args, tryNum)
@@ -181,6 +183,9 @@ func (e *Binance) FetchAccountPositions(symbols []string, params map[string]inte
 	return parseAccPosition(e, rsp, marketType)
 }
 
+// FetchIncomeHistory reads /fapi/v1/income or /dapi/v1/income. Without since the venue returns only the last 7 days
+// (the latest limit rows of them), and with only banexg.ParamUntil the 7 days before it. With since it pages forward
+// over any span: the first limit (default 100, max 1000) rows from since, not bounded to 7 days.
 func (e *Binance) FetchIncomeHistory(inType string, symbol string, since int64, limit int, params map[string]interface{}) ([]*banexg.Income, *errs.Error) {
 	args := utils.SafeParams(params)
 	var marketType string
@@ -207,6 +212,9 @@ func (e *Binance) FetchIncomeHistory(inType string, symbol string, since int64, 
 	// zero values must stay unsent: startTime=0 / limit=0 / incomeType= are not "unset" for the venue
 	if since > 0 {
 		args["startTime"] = since
+	}
+	if until := utils.PopMapVal(args, banexg.ParamUntil, int64(0)); until > 0 {
+		args["endTime"] = until
 	}
 	if limit > 0 {
 		args["limit"] = limit
@@ -685,7 +693,8 @@ func parseLinearBalances(getCurrCode func(string) string, rsp *banexg.HttpRes, s
 				return nil, errs.NewMsg(errs.CodeInvalidData, "invalid settled wallet cash")
 			}
 			asset.Total = wallet
-			asset.Used = asset.Total - asset.Free
+			asset.Free = min(asset.Free, wallet) // unrealized profit is not settled cash
+			asset.UsedFromTotal()
 		} else if asset.IsEmpty() {
 			continue
 		}
@@ -754,21 +763,26 @@ func (a SpotAsset) ToStdAsset(getCurrCode func(string) string) *banexg.Asset {
 	}
 }
 
+// ToStdAsset: Total is the margin balance (wallet plus unrealized pnl), Free the available balance and Used the
+// rest (initial margin of positions and open orders), so Free+Used=Total. In multi-assets mode Free is the
+// cross-collateral amount and may exceed Total, where Used is the initial margin.
 func (a *FutureAsset) ToStdAsset(getCurrCode func(string) string) *banexg.Asset {
 	code := getCurrCode(a.Asset)
-	used, _ := strconv.ParseFloat(a.MaintMargin, 64)
+	initial, _ := strconv.ParseFloat(a.InitialMargin, 64)
 	total, _ := strconv.ParseFloat(a.MarginBalance, 64)
 	uPol, _ := strconv.ParseFloat(a.UnrealizedProfit, 64)
-	balance, _ := strconv.ParseFloat(a.WalletBalance, 64)
-	free := balance - used
+	free := total - initial
 	if a.AvailableBalance != "" {
 		free, _ = strconv.ParseFloat(a.AvailableBalance, 64)
 	}
-	return &banexg.Asset{
-		Code:  code,
-		Free:  free,
-		Used:  used,
-		Total: total,
-		UPol:  uPol,
-	}
+	return (&banexg.Asset{
+		Code:       code,
+		Free:       free,
+		Used:       initial,
+		Total:      total,
+		UPol:       uPol,
+		Equity:     total,
+		Margin:     initial,
+		MarginFree: free,
+	}).UsedFromTotal()
 }

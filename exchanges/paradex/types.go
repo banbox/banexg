@@ -57,10 +57,12 @@ type Summary struct {
 }
 
 type FundingRow struct {
-	Market      string    `json:"market"`
-	FundingRate utils.Num `json:"funding_rate"`
-	PeriodHours float64   `json:"funding_period_hours"`
-	CreatedAt   int64     `json:"created_at"`
+	Market         string    `json:"market"`
+	FundingRate    utils.Num `json:"funding_rate"`
+	FundingIndex   utils.Num `json:"funding_index"` // cumulative USDC paid by one long unit
+	FundingPremium utils.Num `json:"funding_premium"`
+	PeriodHours    float64   `json:"funding_period_hours"`
+	CreatedAt      int64     `json:"created_at"`
 }
 
 type Trade struct {

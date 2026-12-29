@@ -202,7 +202,7 @@ func TestLivePositionsAndBalance(t *testing.T) {
 		t.Fatalf("position currency %q", pos[0].Currency)
 	}
 	bal, err := exg.FetchBalance(nil)
-	if err != nil || bal.Total["EUR"] != 1000000 || bal.Free["EUR"] != 999977.25 {
+	if err != nil || bal.Total["EUR"] != 999977.25 || bal.Free["EUR"] != 999977.25 {
 		t.Fatalf("balance %+v %v", bal, err)
 	}
 	if a := bal.Assets["EUR"]; a.Equity != 999977.25 || a.MarginFree != 999977.25 || a.Margin != 0 {
