@@ -41,6 +41,7 @@ Trading semantics:
 | `CodeOrderNotCancelable` | Order is final or cannot be canceled |
 | `CodeLeverageInvalid` | Leverage cannot be changed in the current account mode |
 | `CodePrecisionViolation` | Amount/price precision or step is invalid |
+| `CodeClockSkew` | The venue refused the request timestamp; the request was not executed. Synchronise the host clock |
 
 ## Mapping rules
 
@@ -89,7 +90,8 @@ without a recorded catalog fixture - bitget, bybit, okx, longbridge - have none)
 
 ## Handling `CodeExecutionUnknown`
 
-The venue may or may not have executed the request. The required handling:
+The venue may or may not have executed the request. From `CreateOrder`, `banexg.UnknownOrderOf(err)` returns the
+client order id the request carried (empty when it carried none). The required handling:
 
 1. Persist the order intent with its client order id **before** sending (`ParamClientOrderId`, or the id from
    `BuildClientOrderID`), so the id survives a crash.

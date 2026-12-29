@@ -7,7 +7,7 @@ On-chain perpetual (and spot) DEX. `bex.New("hyperliquid", opts)`.
 - `ApiSecret`: private key (hex) of the signer: master key or an approved API wallet.
 - `ApiKey`: account address that is queried; defaults to the signer address. Set it when signing with an API wallet.
 - `Env: "test"`: testnet.
-- `VaultAddress`: all signed actions act for this vault / sub-account.
+- `VaultAddress`: all signed actions act for this vault / sub-account (per account entry or top level).
 - `ExpiresAfter`: signed actions are rejected if they arrive later than now + this window (ms).
 
 ## Symbols

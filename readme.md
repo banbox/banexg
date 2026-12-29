@@ -205,6 +205,7 @@ Calls return `*errs.Error` (nil on success); branch on `err.Code`. Keep it typed
 | `CredsRequired`, `Unauthorized`, `NoTrade` | credentials missing or rejected, read-only account |
 | `RateLimit`, `TemporarilyBanned` | slow down |
 | `InsufficientFunds`, `InsufficientMargin`, `OrderRejected`, `OrderNotFound`, `PrecisionViolation` | order outcomes |
+| `ClockSkew` | the venue refused the request time (not executed); synchronise the host clock |
 | `SandboxNotSupport` | no test environment for this |
 
 Round with `PrecPrice` / `PrecAmount` before ordering. Venue-native fields are in each result's `Info` (`Info.Get("key")`, `Info.Map()`, `Info.Raw()`).

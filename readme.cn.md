@@ -206,6 +206,7 @@ if s, ok := exg.(banexg.MarginModeSetter); ok { // alpaca 为 false
 | `CredsRequired`、`Unauthorized`、`NoTrade` | 缺少或被拒的凭证、只读账户 |
 | `RateLimit`、`TemporarilyBanned` | 降低请求频率 |
 | `InsufficientFunds`、`InsufficientMargin`、`OrderRejected`、`OrderNotFound`、`PrecisionViolation` | 订单结果类 |
+| `ClockSkew` | 场所拒绝了请求时间（未执行）；请校准本机时钟 |
 | `SandboxNotSupport` | 没有对应的测试环境 |
 
 下单前用 `PrecPrice` / `PrecAmount` 取整。场所原始字段在各结果的 `Info` 中（`Info.Get("key")`、`Info.Map()`、`Info.Raw()`）。

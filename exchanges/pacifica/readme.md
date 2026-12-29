@@ -10,7 +10,7 @@ USDC linear perpetuals `BTC/USDC:USDC` and spot `SOL/USDC`. Amounts are base uni
 
 - `ApiKey`: main account address (base58); optional when the secret is the account's own key. Alone it is read-only.
 - `ApiSecret`: base58 private key (64-byte keypair or 32-byte seed). If it differs from `ApiKey` it acts as an agent wallet.
-- `ApiConfigKey`: optional API Config Key raising the REST rate limit (not applied to websocket).
+- `ApiConfigKey`: optional API Config Key raising the REST rate limit (not applied to websocket), per account entry or top level.
 - `RecvWindow`: signature expiry window ms, default 5000.
 - `Env: "test"`: testnet.
 

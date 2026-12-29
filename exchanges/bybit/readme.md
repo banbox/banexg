@@ -28,7 +28,8 @@
 ## Order notes
 
 - Types: `market`, `limit`, `stop_market`, `stop_limit`, `take_profit_market`, `take_profit_limit`, `trailing_stop_market`.
-- `stop_*` / `take_profit_*` create conditional orders from `triggerPrice` (or the matching `stopLossPrice`/`takeProfitPrice`). On `market`/`limit` orders, `stopLossPrice`/`takeProfitPrice` are attached TP/SL. `triggerDirection` is derived for contracts unless given.
+- `stop_*` / `take_profit_*` create conditional orders from `triggerPrice` (or the matching `stopLossPrice`/`takeProfitPrice`). On opening `market`/`limit` orders, `stopLossPrice`/`takeProfitPrice` are attached TP/SL (spot: `limit` only). On a closing contract order (`reduceOnly`, or the hedge side being reduced) a single one of them makes the order itself conditional. `triggerDirection` is derived for contracts unless given.
+- Options take no trigger price or conditional type, and have no kline stream.
 - `trailing_stop_market` is contracts only: it sets the position's trading stop, needs `trailingDistance` (optional `activationPrice`; no `callbackRate`) and returns an order without an id.
 - `reduceOnly` and `positionSide` are contract only; `cost` is spot only. `closePosition` is contract only.
 - Option orders need a `clientOrderId`.

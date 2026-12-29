@@ -1,10 +1,128 @@
 # 升级指南
 
+- [从 v1.0.5 升级](#从-v105-升级)
 - [从 v1.0.4 升级](#从-v104-升级)
 - [从 v1.0.3 升级](#从-v103-升级)
 - [从 v1.0.2 升级](#从-v102-升级)
 - [从 v1.0.1 升级](#从-v101-升级)
 - 更早版本升级到 v1.0 系列：另读第 1–8 节（文中“上一发布版本”指 v1.0 之前的版本）。
+
+## 从 v1.0.5 升级
+
+需要调用方处理的破坏性变化：
+
+1. `Currency.Precision` 的推断规则变化（不少于 8 位），已持久化的账本小数位要沿用。
+2. 默认读取场所服务器时间；签名用场所时钟，时间类拒绝改为 `CodeClockSkew`。
+3. 下单结果未知的情形扩大，并统一带 `OrderUnknown`。
+4. K 线价格类型：没有对应序列时返回 `CodeNotSupport`，旧键 `price` 被拒绝。
+5. 部分 K 线起点改为 UTC，已落库数据需要重新下载。
+6. 资金费历史的 `since`/`limit` 语义统一。
+7. 批量行情、批量资金费不再返回未加载市场的行。
+8. Bybit 部分下单组合被拒绝或改变含义。
+9. 引入 `banexgtest` 的测试进程不能再访问非回环地址。
+
+### 币种精度（破坏性）
+
+- `Currency.Precision` 一律为小数位数（`PrecMode=DecimalPlace`）：场所币种列表含该币种时取列表精度，否则取市场声明的最细步长；不少于 8 位（`MinCurrencyDecimals`），不多于 18 位。结果与市场加载顺序无关。
+- 场所币种列表现在只覆盖它包含的币种，市场里出现而列表没有的币种仍在目录中（原来有列表时只保留列表内的币种）。
+- Binance、Bybit 由充提接口得到的 `Currency.Precision` 与 `ChainNetwork.Precision` 现按小数位数解释。
+- 由 `Currency.Precision` 派生并已持久化的值（如 `money_scale`）可能与现值不同。**已持久化的小数位继续有效，不要按新值改写或舍入**。调用方：
+  1. 打开已有账本时，按结算币取账本里存的小数位（同一币种多个值取最大），用 `Currency.LedgerDecimals(stored)` 作为该币种下所有品种（含新增品种）的小数位；
+  2. 没有账本记录时传 `-1`，取当前精度；
+  3. 与配置中声明值、已存描述的一致性比较都在套用上述结果之后进行。
+
+### 服务器时间（破坏性）
+
+- 私有请求、签名、nonce（含 `Exchange.Nonce()`）与过期时间使用 `VenueMilliSeconds()`（本地时间加测得的偏移）；`MilliSeconds()` 仍是本地时间。
+- 实例在第一个私有请求前向场所的公开时间接口发起测量（新增的出网请求；出网白名单需包含对应主机：Kraken 现货账户也读合约主机，Lighter 读 REST 域名根路径，对应新增的 host 键 `root`）。偏移每 10 分钟及被拒时重测，`ClockOffset()` 可读，`Options["TimeSync"]=false`（`banexg.OptTimeSync`）关闭。
+- 实现 `ServerClockFetcher` 的场所：Binance、Aster、OKX、Bybit、KuCoin、HTX、MEXC、Deribit、GRVT、Backpack、Coinbase、Kraken、Gate、Bitget、BingX、Lighter、Paradex、edgeX、dYdX、Hyperliquid（未成文接口）。Crypto.com、Pacifica、Extended 没有时间接口。
+- 时间类拒绝返回新错误码 `errs.CodeClockSkew`（原为各场所各自的错误码）；请求未被执行。只读请求在还有重试次数时重签一次，交易请求不重发。
+- 测量取 3 次采样的中位数并按往返时间的一半补偿。以下结果不采信，继续用上一次可信偏移（从未测到则用本机时间）：报错或无法解析、不像时间的值（秒、零、2020 年以前或 2100 年以后）、时间倒退、采样彼此不一致、偏移超过 24 小时；偏移或其变化超过 30 秒须第二轮采样确认。
+- 只有实例的第一次测量会被等待（上限 5 秒且不超过调用方的 context），之后都在后台进行。撤单、`reduceOnly`/`closePosition` 请求从不等待测量；自定义撤单路径可先调 `HurryClock()`。
+- 需要确认偏移可信时调用 `SyncClock(ctx)`：没有可信偏移返回 `errs.CodeClockSkew` 及原因。普通请求不会因此失败。
+- `FetchServerTime`：`ServerTimeBy` 读到不像毫秒时间的值返回 `CodeInvalidResponse`；HTX、KuCoin、MEXC 按市场类型读现货或合约接口；Kraken 改读合约接口（毫秒，原为现货的秒）。多数包 `MethodServerTime` 常量的字符串值有变化；HTX 的该常量不再注册到接口表，请调用 `FetchServerTime`。
+- SDK 用本地时间打戳的订单簿置 `LocalStamp=true`。
+
+### 下单结果未知（破坏性）
+
+- `CreateOrder` 的请求一旦可能到达场所，无法证明被拒绝的失败（无应答、408/5xx、HTTP 成功但应答无法解析或缺订单号）一律返回 `CodeExecutionUnknown`，且 `Error.Data` 是 `*banexg.OrderUnknown{ClientOrderID}`（用 `banexg.UnknownOrderOf(err)` 读取）。订单可能已存在：不得当作新订单重下，先按 client order id 查询。场所明确拒绝仍是原错误码。调用方没有传 client order id 且适配器不生成时该字段为空。
+- 撤单等其他交易请求的应答无法解析同样返回 `CodeExecutionUnknown`。
+- 原来返回其他错误码、现为 `CodeExecutionUnknown` 的情形：Binance 下单应答缺订单号、OKX 下单应答为空或缺 `algoId`、IG 受理后确认失败、Tradovate 请求超时或网络错误。
+- 仅校验的现货/杠杆下单（Binance `params.test`）场所应答为空即成功，返回的订单没有 ID。
+
+### K 线价格类型（破坏性）
+
+- 唯一参数名是 `params["priceType"]`（`banexg.ParamPriceType`），取值 `mark`、`index`、`premiumIndex`（别名 `premium`、`premium_index`）；空或 `last` 为成交 K 线。
+- 加密货币场所没有对应序列时返回 `CodeNotSupport` 且不发请求，旧键 `price` 返回 `CodeParamInvalid`；成交 K 线不会冒充其他序列。价格类 K 线的 `Volume`/`Quote` 恒为 0。IG、OANDA、Saxo 的 `priceType` 仍是 `mid`/`bid`/`ask`（见各自 readme）；其余股票、期货与数据源适配器不读该参数，返回成交 K 线。
+- 新增支持：BingX（mark）、MEXC、Paradex、GRVT、edgeX（mark、index）、Pacifica（mark）、HTX 合约（mark、index、premiumIndex，仅最新 2000 根）。
+
+### 日线起点与被污染的价格序列（需要重新下载）
+
+本库无法修复已落库的数据。下表中的旧数据应删除并重新下载；代码中用 `banexg.KlineRevisions(exgID)` 查询同一张表，`KlineRevision.Affects(market, timeframe, priceType)` 判断某条序列是否受影响，`banexg.MisalignedKline(timeframe, openMS)` 识别起点错位的成交 K 线。当前起点：不足一天的周期在 UTC 整倍数上，日及以上在 UTC 00:00。
+
+| 场所 | 市场 | 周期 | 旧起点 → 新起点（UTC） | 生效版本 |
+|---|---|---|---|---|
+| bitget | 现货、合约 | 6h、12h | 04:00 起的网格 → 00:00 起 | v1.0.2 |
+| bitget | 现货、合约 | 1d、3d、1w、1M | 前一日 16:00 → 00:00 | v1.0.2 |
+| htx | 现货、合约 | 1d、1w（仅现货）、1M | 前一日 16:00 → 00:00 | v1.0.6 |
+| deribit | 全部 | 3h、6h | 02:00 起的网格 → 00:00 起 | v1.0.6 |
+| deribit | 全部 | 12h、1d | 08:00 起的网格 → 00:00 起 | v1.0.6 |
+| bingx | 现货 | 1M（5 天以前的） | 上月末 16:00 → 当月 1 日 00:00 | v1.0.6（此前的发布版本读不到这段历史） |
+
+价格序列：直到 v1.0.5，bingx、coinbase、cryptocom、deribit、dydx、edgex、grvt、htx、hyperliquid、kucoin、lighter、mexc、pacifica、paradex 忽略 `priceType`，`mark`/`index`/`premiumIndex` 请求返回的是成交 K 线，存下的这些序列应整段删除。另外，用旧键 `price`（而不是 `banexg.ParamPriceType`）请求的调用方在**所有场所**拿到的都是成交 K 线。
+
+### K 线回补
+
+- 场所只保留有限历史时，早于保留期的 `since` 返回保留范围内最早的数据而不是报错（回补不中断），调用方按首条时间判断缺口：Kraken 现货 720 根、HTX 现货 2000 根（合约 mark/index/premiumIndex K 线同样仅最新 2000 根）、Hyperliquid 5000 根、Gate 10000 根 K 线与 180 天资金费、OKX/Bitget 资金费约 3 个月。
+- BingX 带 `since` 时从 `since` 起向后分页（未给 `limit` 时 500 根）；现货早于 5 天的部分读历史接口，其中大于 4h 的周期由 4h 合成。
+- Deribit 3h 及以上周期由 1h 合成，请求数相应增加。
+- Bitget 单次请求不超过 90 天的跨度；HTX 分页边界修正且遵守 `until`；Hyperliquid 第一根不早于 `since`。
+
+### 资金费历史（破坏性）
+
+- 结果按时间升序。`since>0`：从第一条 `>= since` 的记录开始；`limit<=0` 取到 `until`（缺省当前）的全部记录，`limit>0` 取最早的 `limit` 条。`since<=0`：最新的 `limit` 条（缺省一般为 100）。
+- 行为因此改变的场所包括 binance、bingx、cryptocom、deribit、dydx、edgex、extended、grvt、htx、hyperliquid、kucoin、lighter、pacifica：例如 Extended、KuCoin 带 `since` 和 `limit` 时原来返回最新的部分。只传很早的 `since` 而不传 `limit` 会产生多次请求；按页向后读的场所超过 2000 次请求仍未读到 `since` 时返回 `CodeRunTime`（edgeX 原来静默截断）。
+- Paradex 历史仍是 v1.0.2 起的小时结算，本版未变。
+
+### 批量行情与批量资金费（破坏性）
+
+- Binance、Bitget、Bybit、KuCoin、OKX（永续）的 `FetchFundingRates` 与 Bybit、HTX、OKX 的 `FetchTickers` 丢弃没有对应已加载市场的行（退市、预上市、其他类型）。新增 `banexg.FilterByMarketType`。
+- Binance `FetchTickers` 现按传入的 `symbols` 过滤。
+- Bybit 期权 `FetchTickers` 不传 `symbols` 时覆盖所有有期权市场的基础币；`FetchGreeks` 须传 `symbols`、`baseCoin` 或 `symbol`，否则 `CodeParamRequired`。
+- Crypto.com `FetchFundingRates` 并发读取，出错时同时返回已读到的部分与错误。Deribit 改为每个结算币一次请求。
+
+### 订单簿与行情时间
+
+- Binance、Deribit、KuCoin 只提供固定深度，现按请求的 `limit` 裁剪返回（新增 `OrderBook.Trim`）。
+- edgeX REST 订单簿 `TimeStamp` 用应答里的场所时间；Extended、Lighter 标记 `LocalStamp`。
+- `Ticker.TimeStamp` 优先取场所给出的时间（Bybit 为应答 `time`，HTX 现货列表为外层 `ts`，KuCoin 合约为 `allTickers` 的 `ts`）。场所在行情应答里不给时间时，取读取时的本地时间，此时“时间戳的年龄”只表示应答的年龄，不代表最后成交的年龄：Gate、Backpack、Coinbase、Kraken 现货、Binance 现货 `bookTicker`、Hyperliquid、Lighter、dYdX（未取到最新成交时）、Extended、IG、KIS；Alpaca、Massive、Webull、Tiger、Zerodha、BingX 仅在应答缺字段时回退本地时间。
+
+### 下单与推送
+
+- Binance/Aster 期权订单走 eapi，只接受 `limit`；`sor`、`marginMode`、非 `BOTH` 的 `positionSide`、`workingType`、`callbackRate`、`goodTillDate`、`activationPrice`、`closePosition` 返回 `CodeNotSupport`。期权订单应答按 eapi 文档解析（数值为字符串或数字，撤单应答用 `createDate`）。
+- Bybit 合约的平仓单（`reduceOnly`，或双向持仓下卖 `long`/买 `short`）带单个 `stopLossPrice`/`takeProfitPrice` 时成为条件单本身，两者同时给出拒绝；非平仓单上的价格仍是附带的止盈止损。现货不支持 `reduceOnly`。
+- Bybit 现货（含杠杆现货）市价单不支持附带止盈止损（官方只文档化限价单）：带 `takeProfitPrice`/`stopLossPrice` 或原生 `takeProfit`/`stopLoss`/`tpOrderType`/`slOrderType`/`tpLimitPrice`/`slLimitPrice` 时返回 `CodeNotSupport`，不发请求。改用限价单附带，或另下条件单。
+- Bybit 期权不支持条件单（stop/take_profit 类型与 `triggerPrice` 返回 `CodeNotSupport`），没有 K 线推送；成交推送只含已订阅的合约，退订一个合约不影响同基础币的其他合约。
+- Bybit 单向持仓账户收到带 `positionSide` 的平仓单时，以 `positionIdx=0` 加 `reduceOnly` 重发。
+- 错误码：Binance `-2008` 与 Aster “no agent found” 为 `CodeAccKeyError`；GRVT 登录失败按 HTTP 状态区分限频、超时、服务端错误与密钥错误。
+
+### 账户凭证与新增接口
+
+- Hyperliquid `VaultAddress`、Pacifica `ApiConfigKey` 现可按账户条目设置（其次顶层选项），edgeX `SignerKey` 行为不变；`AccountOpt(accID, key)` 为通用读取方式。
+- `ParamDoc` 新增 `Required`（私有接口必填）与 `Markets`（限定市场类型），已标记 edgeX `SignerKey`、Lighter `ApiKeyIndex`、Kraken 合约密钥；Hyperliquid、Pacifica 的 `CredKeys` 增加可选的 `ApiKey`。
+- 其他新增：`banexg.FundingBackward`/`TrimFunding`/`FundingWant`、`PopPriceType`、`ClearVolume`、`MergeKlines`、`OrderSend`、`SetProxyFunc`、`(*Exchange).HasWsChanRef`/`WsChanRefKeys`、`banexg.DefaultTimeSync`。
+
+### 其他
+
+- `utils.WriteCacheFile` 在用户缓存目录不存在时创建它（权限 0700），新建的系统账户不再写缓存失败。
+- `utils.TFToSecSafe` 不再缓存调用方传入字符串的底层内存（复用缓冲区时会查到别的周期）。
+- **测试（破坏性）**：引入 `banexgtest` 的测试进程默认关闭时间同步，任何指向非回环地址的请求或域名解析都会使进程崩溃；需要访问场所时设 `BANEXG_LIVE=1`（或 `OKX_LIVE=1`）。
+
+### 验证范围
+
+- 默认 `go test ./...` 用本地桩离线验证，不访问场所。
+- 仅用公开只读接口对真实场所检查过：上列时间接口的偏移测量、各加密场所的日线与 mark/index K 线、Bitget/HTX/Deribit/BingX 的 K 线起点、资金费历史的 `since`/`limit` 语义。
+- **未用真实账户验证**：任何私有接口、下单与撤单、用场所时钟签名、时间类拒绝码、WebSocket 私有推送。
 
 ## 从 v1.0.4 升级
 
@@ -360,77 +478,3 @@ ticker 同样改正：binance 币本位原来 `QuoteVolume` = 0；bybit、mexc �
 - 新增：ctrader 的 `FeeSpec`（品种佣金设置）；tqsdk 在 `china` 规则没有手续费表的品种上用合约列表的每手手续费；`Market.BoardLot()`、`Market.CheckBoardLot()`。
 - 修复：macOS 上 `utils.GetSystemProxy` 的 AppleScript 无效导致恒报错，改读 `scutil --proxy`；`docs` 包的生成脚本测试在缺少（未入库的）`docs/okx.md` 时跳过。
 - 仍为未知：A 股 ETF 的 T+N 与涨跌幅（tushare `fund_basic` 无法可靠区分基金类别）；tushare `.CSI` 等指数公司指数的 `ExgReal`/`Calendar`。
-
-
-## 9. 公共行情与下单的口径
-
-### K 线价格类型（破坏性）
-
-- 唯一参数名是 `params["priceType"]`（`banexg.ParamPriceType`），取值 `mark`、`index`、`premiumIndex`（别名 `premium`、`premium_index`）；空或 `last` 为成交 K 线。
-- 旧键 `price` 返回 `CodeParamInvalid`，不会被静默忽略。
-- 场所没有对应序列时返回 `CodeNotSupport` 且不发请求；成交 K 线不会冒充其他序列。价格类 K 线的 `Volume`/`Quote` 恒为 0。
-
-### 资金费历史
-
-- 结果按时间升序。`since>0`：从第一条 `>= since` 的记录开始；`limit<=0` 取到 `until`（缺省当前）的全部记录，`limit>0` 取最早的 `limit` 条。`since<=0`：最新的 `limit` 条。
-- Paradex 资金费连续累计，历史按整点的小时结算返回（见“资金费”相关条目），每条结算一次请求。
-
-### 历史数据的保留期
-
-场所只保留有限历史时，早于保留期的 `since` 返回保留范围内最早的数据而不是报错（回补不中断），调用方按首条时间判断缺口：Kraken 现货 720 根、HTX 现货 2000 根（合约 mark/index/premiumIndex K 线同样仅最新 2000 根）、Hyperliquid 5000 根、Gate 10000 根 K 线与 180 天资金费、OKX/Bitget 资金费约 3 个月。
-
-### 日线起点与被污染的价格序列（需要重新下载）
-
-本库无法修复已落库的数据。下表中的旧数据应删除并重新下载；代码中用 `banexg.KlineRevisions(exgID)` 查询同一张表，`KlineRevision.Affects(market, timeframe, priceType)` 判断某条序列是否受影响，`banexg.MisalignedKline(timeframe, openMS)` 识别起点错位的成交 K 线。当前起点：不足一天的周期在 UTC 整倍数上，日及以上在 UTC 00:00。
-
-| 场所 | 市场 | 周期 | 旧起点 → 新起点（UTC） | 生效版本 |
-|---|---|---|---|---|
-| bitget | 现货、合约 | 6h、12h | 04:00 起的网格 → 00:00 起 | v1.0.2 |
-| bitget | 现货、合约 | 1d、3d、1w、1M | 前一日 16:00 → 00:00 | v1.0.2 |
-| htx | 现货、合约 | 1d、1w（仅现货）、1M | 前一日 16:00 → 00:00 | v1.0.5 之后 |
-| deribit | 全部 | 3h、6h | 02:00 起的网格 → 00:00 起 | v1.0.5 之后 |
-| deribit | 全部 | 12h、1d | 08:00 起的网格 → 00:00 起 | v1.0.5 之后 |
-| bingx | 现货 | 1M（5 天以前的） | 上月末 16:00 → 当月 1 日 00:00 | v1.0.5 之后（此前的发布版本读不到这段历史） |
-
-价格序列：直到 v1.0.5，bingx、coinbase、cryptocom、deribit、dydx、edgex、grvt、htx、hyperliquid、kucoin、lighter、mexc、pacifica、paradex 忽略 `priceType`，`mark`/`index`/`premiumIndex` 请求返回的是成交 K 线，存下的这些序列应整段删除。另外，用旧键 `price`（而不是 `banexg.ParamPriceType`）请求的调用方在**所有场所**拿到的都是成交 K 线。
-
-### 行情时间（`Ticker.TimeStamp`）
-
-`TimeStamp` 优先取场所给出的时间（Bybit 为应答 `time`，HTX 现货列表为外层 `ts`，KuCoin 合约为 `allTickers` 的 `ts`）。场所在行情应答里不给时间时，取读取时的本地时间，此时“时间戳的年龄”只表示应答的年龄，不代表最后成交的年龄：Gate、Backpack、Coinbase、Kraken 现货、Binance 现货 `bookTicker`、Hyperliquid、Lighter、dYdX（未取到最新成交时）、Extended、IG、KIS；Alpaca、Massive、Webull、Tiger、Zerodha、BingX 仅在应答缺字段时回退本地时间。
-
-### 下单与推送
-
-- Binance/Aster 期权订单走 eapi；期权不支持的参数返回 `CodeNotSupport`。
-- Binance 期权订单应答按 eapi 文档解析（数量、价格、手续费为字符串或数字，撤单应答用 `createDate`）；订单数量与价格按第 2 节“期权口径”以基础币单位表示。
-- Bybit 合约的平仓单（`reduceOnly`，或双向持仓下卖 `long`/买 `short`）带单个 `stopLossPrice`/`takeProfitPrice` 时成为条件单本身，两者同时给出拒绝；非平仓单上的价格仍是附带的止盈止损。现货不支持 `reduceOnly`。
-- Bybit 现货（含杠杆现货）市价单不支持附带止盈止损（官方只文档化限价单）：带 `takeProfitPrice`/`stopLossPrice` 或原生 `takeProfit`/`stopLoss`/`tpOrderType`/`slOrderType`/`tpLimitPrice`/`slLimitPrice` 时返回 `CodeNotSupport`，不发请求。改用限价单附带，或另下条件单。
-- Bybit 期权不支持条件单（stop/take_profit 类型与 `triggerPrice` 返回 `CodeNotSupport`）。
-- Bybit 单向持仓账户收到带 `positionSide` 的平仓单时，以 `positionIdx=0` 加 `reduceOnly` 重发。
-- Binance 期权只接受 `limit` 订单。
-- Bybit 期权没有 K 线推送（`CodeNotSupport`）；成交推送只含已订阅的合约。
-
-## 10. 时间同步、账户凭证与币种精度
-
-### 币种精度（破坏性）
-
-- `Currency.Precision` 一律为小数位数（`PrecMode=DecimalPlace`）：场所币种列表含该币种时取列表精度，否则取市场声明的最细步长；不少于 8 位（`MinCurrencyDecimals`），不多于 18 位。结果与市场加载顺序无关。
-- 由 `Currency.Precision` 派生并已持久化的值（如 `money_scale`）可能与现值不同。**已持久化的小数位继续有效，不要按新值改写或舍入**。调用方：
-  1. 打开已有账本时，按结算币取账本里存的小数位（同一币种多个值取最大），用 `Currency.LedgerDecimals(stored)` 作为该币种下所有品种（含新增品种）的小数位；
-  2. 没有账本记录时传 `-1`，取当前精度；
-  3. 与配置中声明值、已存描述的一致性比较都在套用上述结果之后进行。
-
-### 服务器时间
-
-- 私有请求、签名、nonce 与过期时间使用 `VenueMilliSeconds()`（本地时间加测得的偏移）；`MilliSeconds()` 仍是本地时间。偏移每 10 分钟及被拒时重测，`ClockOffset()` 可读，`Options["TimeSync"]=false` 关闭。
-- 实现 `ServerClockFetcher` 的场所：Binance、Aster、OKX、Bybit、KuCoin、HTX、MEXC、Deribit、GRVT、Backpack、Coinbase、Kraken、Gate、Bitget、BingX、Lighter、Paradex、edgeX、dYdX、Hyperliquid（未成文接口）。
-- 时间类拒绝返回新错误码 `errs.CodeClockSkew`（只读请求自动重签一次，交易请求不重发）。Crypto.com、Pacifica、Extended 没有时间接口，只返回该错误。
-- SDK 用本地时间打戳的订单簿置 `LocalStamp=true`。
-- 测量取 3 次采样的中位数并按往返时间的一半补偿。以下结果不采信，继续用上一次可信偏移（从未测到则用本机时间）：报错或无法解析、不像时间的值（秒、零、2020 年以前或 2100 年以后）、时间倒退、采样彼此不一致、偏移超过 24 小时；偏移或其变化超过 30 秒须第二轮采样确认。
-- 只有实例的第一次测量会被等待（上限 5 秒且不超过调用方的 context），之后都在后台进行。撤单、`reduceOnly`/`closePosition` 请求从不等待测量；自定义撤单路径可先调 `HurryClock()`。
-- 需要确认偏移可信时调用 `SyncClock(ctx)`：没有可信偏移返回 `errs.CodeClockSkew` 及原因。普通请求不会因此失败。
-- `ServerTimeBy` 读到不像毫秒时间的值返回 `CodeInvalidResponse`。
-
-### 账户凭证
-
-- Hyperliquid `VaultAddress`、Pacifica `ApiConfigKey`、edgeX 钱包按账户条目读取（其次顶层选项）；`AccountOpt(accID, key)` 为通用读取方式。
-- `ParamDoc` 新增 `Required`（私有接口必填）与 `Markets`（限定市场类型），界面应据此提示必填项。

@@ -25,7 +25,7 @@ banexg/                    # 根包 = 核心，按主题分文件
 ## 二、不可违反的规则
 
 ### 下单安全
-- 下单类请求（`Entry.Risky`）在网络错误、超时、408、5xx 后**绝不重发**，返回 `CodeExecutionUnknown`；只有限频等能证明未执行的情况才重试。REST 流水线中 `Auth: true` 的非 GET 端点自动视为 Risky；自写 `Sign`、ws/RPC 下单要自行标记，并检查 `CheckNoTrade`。
+- 下单类请求（`Entry.Risky`）在网络错误、超时、408、5xx 后**绝不重发**，返回 `CodeExecutionUnknown`；只有限频等能证明未执行的情况才重试。REST 流水线中 `Auth: true` 的非 GET 端点自动视为 Risky；自写 `Sign`、ws/RPC 下单要自行标记，并检查 `CheckNoTrade`。`CreateOrder` 用 `banexg.OrderSend`（`defer Check`、发送前 `Mark`），结果未知时带出 client order id。
 - 时间戳与 nonce 不用 `time.Now()`：发给交易所签名/校验的用 `e.VenueMilliSeconds()`（流水线中为 `r.TS`，已按服务器时间校正），本地记录用 `e.MilliSeconds()`（订单簿用本地时间时置 `LocalStamp`）。有公开时间接口的适配器实现 `FetchServerTime`，时间类拒绝码登记到 `ClockRejects`。
 
 ### 订单语义（真实资金）
