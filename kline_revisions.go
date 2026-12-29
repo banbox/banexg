@@ -18,7 +18,7 @@ type KlineRevision struct {
 	// OldOpenMS is where the old bars opened, relative to the current grid (UTC 00:00 based): -8h means 16:00 UTC the
 	// day before. Alignment changes only.
 	OldOpenMS int64
-	// FixedIn is the first release with the current behaviour, "" when it is not in a release up to v1.0.5.
+	// FixedIn is the first release with the current behaviour.
 	FixedIn string
 }
 
@@ -36,15 +36,15 @@ func klineRevisionTable() []KlineRevision {
 	res := []KlineRevision{
 		{Exchange: "bitget", Markets: all, TimeFrames: []string{"6h", "12h"}, OldOpenMS: 4 * revHour, FixedIn: "v1.0.2"},
 		{Exchange: "bitget", Markets: all, TimeFrames: days, OldOpenMS: -8 * revHour, FixedIn: "v1.0.2"},
-		{Exchange: "htx", Markets: all, TimeFrames: []string{"1d", "1w", "1M"}, OldOpenMS: -8 * revHour},
-		{Exchange: "deribit", Markets: withOption, TimeFrames: []string{"3h", "6h"}, OldOpenMS: 2 * revHour},
-		{Exchange: "deribit", Markets: withOption, TimeFrames: []string{"12h", "1d"}, OldOpenMS: 8 * revHour},
+		{Exchange: "htx", Markets: all, TimeFrames: []string{"1d", "1w", "1M"}, OldOpenMS: -8 * revHour, FixedIn: "v1.0.6"},
+		{Exchange: "deribit", Markets: withOption, TimeFrames: []string{"3h", "6h"}, OldOpenMS: 2 * revHour, FixedIn: "v1.0.6"},
+		{Exchange: "deribit", Markets: withOption, TimeFrames: []string{"12h", "1d"}, OldOpenMS: 8 * revHour, FixedIn: "v1.0.6"},
 		// only months older than 5 days, which no release up to v1.0.5 could read
-		{Exchange: "bingx", Markets: []string{MarketSpot}, TimeFrames: []string{"1M"}, OldOpenMS: -8 * revHour},
+		{Exchange: "bingx", Markets: []string{MarketSpot}, TimeFrames: []string{"1M"}, OldOpenMS: -8 * revHour, FixedIn: "v1.0.6"},
 	}
 	for _, price := range []string{PriceTypeMark, PriceTypeIndex, PriceTypePremiumIndex} {
 		for _, venue := range priceTypeIgnored {
-			res = append(res, KlineRevision{Exchange: venue, Markets: contracts, PriceType: price})
+			res = append(res, KlineRevision{Exchange: venue, Markets: contracts, PriceType: price, FixedIn: "v1.0.6"})
 		}
 	}
 	return res
