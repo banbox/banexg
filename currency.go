@@ -37,7 +37,7 @@ func (e *Exchange) SafeCurrencyCode(currId string) string {
 }
 
 // A currency's precision is the number of decimals its amounts are kept with (PrecModeDecimalPlace). Callers
-// persist it and compare it across processes (a bot and its hub), so it must not depend on market order or (in
+// persist it and compare it across processes, so it must not depend on market order or (in
 // practice) on whether the process holds an API key. The rule:
 //
 //	the decimals of the venue's own currency list when it has the currency, else of the finest step the markets

@@ -5,7 +5,7 @@ import (
 	"testing"
 )
 
-// A process with a new, empty home directory (a supervised bot) has no user cache directory yet.
+// A process with a new, empty home directory (a service or container account) has no user cache directory yet.
 func TestWriteCacheFileCreatesTheCacheDirectory(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
